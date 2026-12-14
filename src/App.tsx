@@ -23,24 +23,23 @@ const TRANSLATIONS = {
     channels: 'Каналы',
     searchPlaceholder: 'Найти друга по имени или нику...',
     createChannel: 'Создать канал',
-    noChats: 'Пока нет диалогов. Введи никнейм друга в поиске выше, чтобы начать чат!',
-    noChannels: 'Каналов пока нет. Создай первый канал в QVEX!',
+    noChats: 'Векс ждёт твоих первых сообщений! Введи никнейм друга в поиске выше.',
+    noChannels: 'Эфир пуст. Создай первый авторский канал в QVEX!',
     publicChannel: 'Публичный канал QVEX',
     communityChannel: 'Канал сообщества',
     channelBadge: 'Канал',
     welcomeTitle: 'Добро пожаловать в QVEX',
-    welcomeDesc: 'Современный мессенджер без лишнего шума. Вот что здесь доступно:',
+    welcomeDesc: 'Тёмный, быстрый и без лишнего шума. Маскот Векс уже на связи — вот что доступно:',
     featChatsTitle: 'Личные чаты и ветки',
     featChatsDesc: 'Мгновенная переписка по @никнейму с удобными ветками ответов.',
     featChannelsTitle: 'Авторские каналы',
     featChannelsDesc: 'Создавай собственные ленты постов и читай каналы других авторов.',
     featBurnTitle: 'Исчезающие сообщения',
-    featBurnDesc: 'Отправляй секретные сообщения с таймером самоуничтожения и отложенной отправкой.',
-    featReactTitle: 'Реакции и закрепы',
-    featReactDesc: 'Ставь быстрые эмодзи-реакции и закрепляй важные сообщения вверху чата.',
-    welcomeHint: 'Выбери диалог слева или введи никнейм друга в поиске, чтобы начать общение.',
+    featBurnDesc: 'Секретные сообщения с таймером сгорания и отложенная отправка.',
+    featReactTitle: 'Металлические реакции и закрепы',
+    featReactDesc: 'Фирменные стальные реакции и закрепление важных мыслей вверху чата.',
+    welcomeHint: 'Выбери диалог слева или найди друга по никнейму, чтобы начать общение.',
     scheduledFor: 'Запланировано на',
-    expiresIn: 'Исчезнет через',
     sec: 'с',
     thread: 'Ветка',
     pin: 'Закрепить',
@@ -107,24 +106,23 @@ const TRANSLATIONS = {
     channels: 'Channels',
     searchPlaceholder: 'Find a friend by name or @username...',
     createChannel: 'Create channel',
-    noChats: 'No chats yet. Search for a friend by username above to start messaging!',
+    noChats: 'Vex is waiting for your first chats! Search for a friend by username above.',
     noChannels: 'No channels yet. Create the first channel on QVEX!',
     publicChannel: 'Public QVEX channel',
     communityChannel: 'Community channel',
     channelBadge: 'Channel',
     welcomeTitle: 'Welcome to QVEX',
-    welcomeDesc: 'Modern messenger without unnecessary noise. Here is what you can do:',
+    welcomeDesc: 'Dark, fast, and noise-free. Mascot Vex is online — here is what you can do:',
     featChatsTitle: 'Direct Chats & Threads',
     featChatsDesc: 'Instant real-time messaging by @username with clean reply threads.',
     featChannelsTitle: 'Creator Channels',
     featChannelsDesc: 'Launch your own post feeds and follow channels from other creators.',
     featBurnTitle: 'Disappearing & Scheduled',
     featBurnDesc: 'Send self-destructing secret messages or schedule messages for later.',
-    featReactTitle: 'Reactions & Pins',
-    featReactDesc: 'React with quick emojis and pin important messages at the top of chats.',
+    featReactTitle: 'Metallic Reactions & Pins',
+    featReactDesc: 'Signature steel reactions and pinned messages at the top of chats.',
     welcomeHint: 'Select a chat on the left or search for a friend to start talking.',
     scheduledFor: 'Scheduled for',
-    expiresIn: 'Disappears in',
     sec: 's',
     thread: 'Thread',
     pin: 'Pin',
@@ -178,8 +176,6 @@ const TRANSLATIONS = {
   },
 };
 
-const REACTION_EMOJIS = ['👍', '🔥', '❤️', '😂', '😮'];
-
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
@@ -198,6 +194,123 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
     <path d="M56 62L75 81L81 75L62 56L56 62Z" fill="url(#metalGrad)" />
   </svg>
 );
+
+// Маскот QVEX — кибер-кот «Векс» в графитово-металлическом стиле
+const QvexMascot = ({ size = 84 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
+    <defs>
+      <linearGradient id="vexBody" x1="20" y1="15" x2="100" y2="105" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#323744" />
+        <stop offset="50%" stopColor="#1d2028" />
+        <stop offset="100%" stopColor="#12141a" />
+      </linearGradient>
+      <linearGradient id="vexSteel" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#e5e7eb" />
+        <stop offset="55%" stopColor="#9ca3af" />
+        <stop offset="100%" stopColor="#4b5563" />
+      </linearGradient>
+    </defs>
+    {/* Свечение-подложка */}
+    <circle cx="60" cy="64" r="46" fill="#181b22" stroke="#2d323e" strokeWidth="1.5" />
+    {/* Левое и правое кибер-ухо */}
+    <path d="M27 52L23 21L47 36Z" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M93 52L97 21L73 36Z" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.2" strokeLinejoin="round" />
+    {/* Внутренние металлические вставки в ушах */}
+    <path d="M30 45L28 29L41 37Z" fill="url(#vexSteel)" opacity="0.65" />
+    <path d="M90 45L92 29L79 37Z" fill="url(#vexSteel)" opacity="0.65" />
+    {/* Голова-шлем */}
+    <rect x="24" y="34" width="72" height="56" rx="26" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.4" />
+    {/* Тёмный визор */}
+    <rect x="32" y="47" width="56" height="24" rx="12" fill="#0d0f13" stroke="#3b4150" strokeWidth="1.5" />
+    {/* Левый глаз-индикатор */}
+    <path d="M40 60C42 55 48 55 50 60" stroke="url(#vexSteel)" strokeWidth="3" strokeLinecap="round" />
+    {/* Правый глаз в виде фирменного кольца Q */}
+    <circle cx="74" cy="59" r="5.5" stroke="url(#vexSteel)" strokeWidth="2.5" />
+    <path d="M77.5 62.5L81 66" stroke="url(#vexSteel)" strokeWidth="2.5" strokeLinecap="round" />
+    {/* Носик и ухмылка */}
+    <path d="M57 76L60 79L63 76Z" fill="url(#vexSteel)" />
+    <path d="M52 82C55 85 65 85 68 82" stroke="url(#vexSteel)" strokeWidth="2" strokeLinecap="round" />
+    {/* Боковые наушники-антенны */}
+    <rect x="18" y="52" width="6" height="20" rx="3" fill="url(#vexSteel)" />
+    <rect x="96" y="52" width="6" height="20" rx="3" fill="url(#vexSteel)" />
+  </svg>
+);
+
+// Фирменные металлические реакции в цветах QVEX
+const QVEX_REACTIONS = [
+  { id: 'like', label: 'Топ' },
+  { id: 'fire', label: 'Огонь' },
+  { id: 'heart', label: 'Нравится' },
+  { id: 'bolt', label: 'Мощно' },
+  { id: 'crown', label: 'Легенда' },
+] as const;
+
+const MetallicReactionIcon = ({ id, active = false }: { id: string; active?: boolean }) => {
+  const strokeColor = active ? '#f3f4f6' : '#9ca3af';
+  const fillGrad = active ? 'url(#reactActiveGrad)' : 'none';
+
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="shrink-0">
+      <defs>
+        <linearGradient id="reactActiveGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#f9fafb" />
+          <stop offset="50%" stopColor="#9ca3af" />
+          <stop offset="100%" stopColor="#6b7280" />
+        </linearGradient>
+      </defs>
+      {id === 'like' && (
+        <path
+          d="M7 11v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4.2-6.3a1.5 1.5 0 0 1 2.7.9V10h4.6a2 2 0 0 1 1.9 2.5l-1.5 6A2 2 0 0 1 17 20H7"
+          stroke={strokeColor}
+          fill={fillGrad}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {id === 'fire' && (
+        <path
+          d="M12 2c.5 3.5-1.5 5.5-3 7-1.5 1.5-2 3.5-2 5.5a5 5 0 0 0 10 0c0-2.5-1.5-4.5-3-6 0 1.5-.8 2.5-1.8 2.5C11.2 11 11 8.5 12 2z"
+          stroke={strokeColor}
+          fill={fillGrad}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {id === 'heart' && (
+        <path
+          d="M12 20.5S4 15.2 4 9.5A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 5.7-8 11-8 11z"
+          stroke={strokeColor}
+          fill={fillGrad}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {id === 'bolt' && (
+        <path
+          d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"
+          stroke={strokeColor}
+          fill={fillGrad}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {id === 'crown' && (
+        <path
+          d="M3 18h18M4 15l2-9 6 5 6-5 2 9H4z"
+          stroke={strokeColor}
+          fill={fillGrad}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+};
 
 // Компонент аватарки пользователя
 const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | 'lg' }) => {
@@ -224,7 +337,7 @@ const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | '
 
 const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
-// Простой синтезатор звука уведомления без внешних файлов
+// Синтезатор звука уведомления
 const playNotifySound = () => {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -245,7 +358,6 @@ const playNotifySound = () => {
   }
 };
 
-// Проверка, запущено ли приложение как уже установленное PWA
 const checkIsInstalled = () => {
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -257,6 +369,10 @@ const checkIsInstalled = () => {
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+
+  // Флаг будущей подписки (1 реакция для обычных, до 3 для QVEX Pro)
+  const isPremium = Boolean(profile?.is_premium);
+  const maxReactionsPerUser = isPremium ? 3 : 1;
 
   // Состояние установки PWA
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -363,8 +479,8 @@ export default function App() {
 
   // Ветки, исчезающие сообщения, отложенная отправка и реакции
   const [replyTo, setReplyTo] = useState<any>(null);
-  const [burnSeconds, setBurnSeconds] = useState<number>(0); // 0, 15, 60, 3600
-  const [scheduleMinutes, setScheduleMinutes] = useState<number>(0); // 0, 10, 60
+  const [burnSeconds, setBurnSeconds] = useState<number>(0);
+  const [scheduleMinutes, setScheduleMinutes] = useState<number>(0);
   const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
 
@@ -675,11 +791,9 @@ export default function App() {
     let unlockAt: string | null = null;
 
     if (burnSeconds > 0) {
-      // Кодируем время самоуничтожения в unlock_at с маркером [BURN] в контенте (или через meta)
       unlockAt = new Date(Date.now() + burnSeconds * 1000).toISOString();
       finalContent = `__BURN__${finalContent}`;
     } else if (scheduleMinutes > 0) {
-      // Отложенная отправка: сообщение появится в чате в указанное время
       unlockAt = new Date(Date.now() + scheduleMinutes * 60 * 1000).toISOString();
       finalContent = `__SCHED__${finalContent}`;
     }
@@ -698,17 +812,30 @@ export default function App() {
     setScheduleMinutes(0);
   };
 
-  // Поставить / снять эмодзи-реакцию
-  const toggleReaction = async (msg: any, emoji: string) => {
+  // Поставить / заменить / снять реакцию (лимит: 1 реакция на сообщение для базового аккаунта)
+  const toggleReaction = async (msg: any, reactionId: string) => {
     const currentReactions: Record<string, string[]> = { ...(msg.reactions || {}) };
-    const users = currentReactions[emoji] || [];
     const myId = session.user.id;
+    const alreadyHadThis = (currentReactions[reactionId] || []).includes(myId);
 
-    if (users.includes(myId)) {
-      currentReactions[emoji] = users.filter((id) => id !== myId);
-      if (currentReactions[emoji].length === 0) delete currentReactions[emoji];
+    if (alreadyHadThis) {
+      // Снимаем текущую реакцию
+      currentReactions[reactionId] = currentReactions[reactionId].filter((id) => id !== myId);
+      if (currentReactions[reactionId].length === 0) delete currentReactions[reactionId];
     } else {
-      currentReactions[emoji] = [...users, myId];
+      // Проверяем, сколько реакций пользователь уже поставил на это сообщение
+      const myActiveTypes = Object.keys(currentReactions).filter((key) =>
+        (currentReactions[key] || []).includes(myId)
+      );
+
+      // Если лимит достигнут (1 для обычных), убираем самую раннюю реакцию и заменяем новой
+      while (myActiveTypes.length >= maxReactionsPerUser) {
+        const oldestKey = myActiveTypes.shift()!;
+        currentReactions[oldestKey] = currentReactions[oldestKey].filter((id) => id !== myId);
+        if (currentReactions[oldestKey].length === 0) delete currentReactions[oldestKey];
+      }
+
+      currentReactions[reactionId] = [...(currentReactions[reactionId] || []), myId];
     }
 
     setOpenReactionPickerId(null);
@@ -723,21 +850,19 @@ export default function App() {
     await supabase.from('messages').update({ is_pinned: nextPinned }).eq('id', msg.id);
   };
 
-  // Очистка служебных префиксов текста
   const cleanText = (raw: string) =>
     raw.replace(/^__BURN__/, '').replace(/^__SCHED__/, '');
 
-  // Фильтрация сообщений: убираем сгоревшие и скрываем чужие запланированные до наступления времени
   const visibleMessages = messages.filter((m) => {
     const isBurn = m.content?.startsWith('__BURN__');
     const isSched = m.content?.startsWith('__SCHED__');
     const isMine = m.sender_id === session?.user?.id;
 
     if (isBurn && m.unlock_at && new Date(m.unlock_at) <= now) {
-      return false; // Время вышло — сообщение исчезло
+      return false;
     }
     if (isSched && m.unlock_at && new Date(m.unlock_at) > now && !isMine) {
-      return false; // Собеседник не видит отложенное сообщение раньше срока
+      return false;
     }
     return true;
   });
@@ -943,8 +1068,9 @@ export default function App() {
         {/* Список диалогов / каналов */}
         <div className="flex-1 overflow-y-auto px-2 space-y-1">
           {rooms.length === 0 && (
-            <div className="text-center text-xs text-gray-500 mt-10 px-4">
-              {tab === 'chats' ? t.noChats : t.noChannels}
+            <div className="flex flex-col items-center text-center text-xs text-gray-500 mt-8 px-4 gap-3">
+              <QvexMascot size={60} />
+              <p>{tab === 'chats' ? t.noChats : t.noChannels}</p>
             </div>
           )}
           {rooms.map((r) => {
@@ -995,8 +1121,8 @@ export default function App() {
         {!activeRoom ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto">
             <div className="max-w-lg w-full text-center">
-              <div className="flex justify-center">
-                <QvexLogo size={72} />
+              <div className="flex items-center justify-center gap-3">
+                <QvexMascot size={84} />
               </div>
               <h2 className="text-2xl font-bold tracking-wide text-gray-100 mt-4">
                 {t.welcomeTitle}
@@ -1027,8 +1153,8 @@ export default function App() {
                 </div>
 
                 <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
-                  <div className="flex items-center gap-2 text-orange-400 font-semibold text-sm">
-                    <Flame size={16} />
+                  <div className="flex items-center gap-2 text-gray-200 font-semibold text-sm">
+                    <Flame size={16} className="text-gray-300" />
                     {t.featBurnTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
@@ -1137,7 +1263,7 @@ export default function App() {
                           : 'bg-[#16181f] border-[#242832] text-gray-200'
                       }`}
                     >
-                      {/* Ветка (цитата родительского сообщения) */}
+                      {/* Ветка */}
                       {parentMsg && (
                         <div className="mb-1.5 pl-2.5 border-l-2 border-gray-400 text-xs text-gray-400 bg-black/20 py-1 pr-2 rounded-r">
                           <span className="font-semibold">@{parentMsg.sender?.username}: </span>
@@ -1147,7 +1273,7 @@ export default function App() {
 
                       {/* Метка отложенной отправки */}
                       {isSched && (
-                        <div className="flex items-center gap-1.5 text-sky-300 text-[11px] mb-1">
+                        <div className="flex items-center gap-1.5 text-gray-300 text-[11px] mb-1">
                           <Clock size={12} />
                           <span>
                             {t.scheduledFor}{' '}
@@ -1161,35 +1287,35 @@ export default function App() {
                         {cleanText(m.content)}
                       </div>
 
-                      {/* Отображение поставленных реакций */}
+                      {/* Отображение поставленных металлических реакций QVEX */}
                       {Object.keys(reactionsObj).length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
-                          {Object.entries(reactionsObj).map(([emoji, userIds]) => {
+                          {Object.entries(reactionsObj).map(([rId, userIds]) => {
                             const iReacted = userIds.includes(session.user.id);
                             return (
                               <button
-                                key={emoji}
-                                onClick={(e) => { e.stopPropagation(); toggleReaction(m, emoji); }}
-                                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition ${
+                                key={rId}
+                                onClick={(e) => { e.stopPropagation(); toggleReaction(m, rId); }}
+                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
                                   iReacted
-                                    ? 'bg-gray-200/15 border-gray-400 text-white'
-                                    : 'bg-black/25 border-[#2f3441] text-gray-300 hover:border-gray-500'
+                                    ? 'bg-gradient-to-r from-[#2e3340] to-[#232731] border-gray-400 text-gray-100 shadow-sm'
+                                    : 'bg-[#12141a]/80 border-[#2b303d] text-gray-400 hover:border-gray-500 hover:text-gray-200'
                                 }`}
                               >
-                                <span>{emoji}</span>
-                                <span className="text-[10px]">{userIds.length}</span>
+                                <MetallicReactionIcon id={rId} active={iReacted} />
+                                <span className="text-[11px] font-medium">{userIds.length}</span>
                               </button>
                             );
                           })}
                         </div>
                       )}
 
-                      {/* Нижняя строка: время, таймер сгорания, ветка, закреп, реакции */}
+                      {/* Нижняя строка */}
                       <div className="flex items-center justify-between gap-3 mt-1.5 text-[10px] text-gray-400">
                         <div className="flex items-center gap-2">
                           <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           {isBurn && (
-                            <span className="flex items-center gap-0.5 text-orange-400 font-medium">
+                            <span className="flex items-center gap-0.5 text-gray-200 font-medium">
                               <Flame size={11} /> {secLeft}{t.sec}
                             </span>
                           )}
@@ -1203,7 +1329,7 @@ export default function App() {
                               setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
                             }}
                             className="hover:text-white flex items-center gap-1"
-                            title="Реакция"
+                            title="Реакция QVEX"
                           >
                             <SmilePlus size={12} />
                           </button>
@@ -1225,21 +1351,27 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Всплывающая панель выбора реакции */}
+                      {/* Всплывающая панель выбора металлической реакции (макс. 1 на пользователя) */}
                       {openReactionPickerId === m.id && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute -top-10 right-2 bg-[#1d2029] border border-[#343948] rounded-full px-2.5 py-1 shadow-xl flex items-center gap-1.5 z-20"
+                          className="absolute -top-11 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20"
                         >
-                          {REACTION_EMOJIS.map((em) => (
-                            <button
-                              key={em}
-                              onClick={() => toggleReaction(m, em)}
-                              className="hover:scale-125 transition text-base leading-none p-0.5"
-                            >
-                              {em}
-                            </button>
-                          ))}
+                          {QVEX_REACTIONS.map((item) => {
+                            const isSelected = (reactionsObj[item.id] || []).includes(session.user.id);
+                            return (
+                              <button
+                                key={item.id}
+                                onClick={() => toggleReaction(m, item.id)}
+                                title={item.label}
+                                className={`p-1 rounded-full transition hover:scale-115 ${
+                                  isSelected ? 'bg-[#2f3543] ring-1 ring-gray-400' : 'hover:bg-[#252935]'
+                                }`}
+                              >
+                                <MetallicReactionIcon id={item.id} active={isSelected} />
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -1262,13 +1394,13 @@ export default function App() {
                         </span>
                       )}
                       {burnSeconds > 0 && (
-                        <span className="flex items-center gap-1 text-orange-400">
+                        <span className="flex items-center gap-1 text-gray-200">
                           <Flame size={13} /> {t.burnTimer}{' '}
                           {burnSeconds < 60 ? `${burnSeconds} ${t.sec}` : `${burnSeconds / 60} ${t.min}`}
                         </span>
                       )}
                       {scheduleMinutes > 0 && (
-                        <span className="flex items-center gap-1 text-sky-300">
+                        <span className="flex items-center gap-1 text-gray-200">
                           <Clock size={13} /> {t.scheduleTimer} {scheduleMinutes} {t.min}
                         </span>
                       )}
@@ -1283,7 +1415,7 @@ export default function App() {
                 )}
 
                 <form onSubmit={sendMessage} className="flex items-center gap-2">
-                  {/* Кнопка исчезающего сообщения (15с -> 1м -> 1ч -> выкл) */}
+                  {/* Исчезающее сообщение */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1293,14 +1425,14 @@ export default function App() {
                     title={t.featBurnTitle}
                     className={`p-2.5 rounded-xl border transition ${
                       burnSeconds > 0
-                        ? 'bg-orange-500/20 border-orange-400 text-orange-300'
+                        ? 'bg-[#2d323e] border-gray-400 text-white'
                         : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
                     }`}
                   >
                     <Flame size={18} />
                   </button>
 
-                  {/* Кнопка отложенной отправки (10м -> 60м -> выкл) */}
+                  {/* Отложенная отправка */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1310,7 +1442,7 @@ export default function App() {
                     title={t.scheduleTimer}
                     className={`p-2.5 rounded-xl border transition ${
                       scheduleMinutes > 0
-                        ? 'bg-sky-500/20 border-sky-400 text-sky-300'
+                        ? 'bg-[#2d323e] border-gray-400 text-white'
                         : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
                     }`}
                   >
@@ -1522,12 +1654,12 @@ export default function App() {
                   if (next) playNotifySound();
                 }}
                 className={`w-11 h-6 rounded-full transition relative ${
-                  soundEnabled ? 'bg-emerald-500' : 'bg-gray-600'
+                  soundEnabled ? 'bg-gray-300' : 'bg-gray-700'
                 }`}
               >
                 <span
-                  className={`absolute top-1 w-4 h-4 rounded-full bg-white transition ${
-                    soundEnabled ? 'left-6' : 'left-1'
+                  className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                    soundEnabled ? 'left-6 bg-black' : 'left-1 bg-white'
                   }`}
                 />
               </button>
