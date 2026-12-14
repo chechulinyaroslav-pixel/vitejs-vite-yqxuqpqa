@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Lock, X, Camera, Settings, Trash2,
-  Globe, Palette, Volume2, Type, UserCog
+  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -77,6 +77,14 @@ const TRANSLATIONS = {
     soundDesc: 'Короткий сигнал при получении сообщения',
     editProfileShortcut: 'Редактировать профиль и аватарку',
     logout: 'Выйти',
+    downloadApp: 'Скачать на ПК и телефон',
+    installModalTitle: 'Установить приложение QVEX',
+    installModalDesc: 'Пользуйся QVEX как полноценным приложением на рабочем столе или главном экране смартфона без рамок браузера.',
+    installNowBtn: 'Установить в 1 клик',
+    installPcTitle: 'На компьютер (Windows / Mac)',
+    installPcSteps: 'Нажми на иконку установки (компьютер со стрелкой) в правой части адресной строки браузера Chrome / Edge или выбери в меню браузера «Установить QVEX».',
+    installPhoneTitle: 'На телефон (Android / iPhone)',
+    installPhoneSteps: 'Android: меню браузера (⋮) → «Установить приложение». iPhone (Safari): кнопка «Поделиться» внизу экрана → «На экран „Домой“».',
   },
   en: {
     subtitle: 'Next-generation messenger',
@@ -147,6 +155,14 @@ const TRANSLATIONS = {
     soundDesc: 'Play a subtle chime on incoming messages',
     editProfileShortcut: 'Edit profile & avatar',
     logout: 'Log out',
+    downloadApp: 'Download for PC & Mobile',
+    installModalTitle: 'Install QVEX App',
+    installModalDesc: 'Use QVEX as a standalone desktop or mobile app with quick icon access and no browser bars.',
+    installNowBtn: 'Install in 1 Click',
+    installPcTitle: 'Desktop (Windows / Mac)',
+    installPcSteps: 'Click the install icon in the right side of the Chrome / Edge address bar, or open the browser menu and select "Install QVEX".',
+    installPhoneTitle: 'Mobile (Android / iPhone)',
+    installPhoneSteps: 'Android: browser menu (⋮) → "Install app". iPhone (Safari): tap the Share button at the bottom → "Add to Home Screen".',
   },
 };
 
@@ -218,6 +234,31 @@ const playNotifySound = () => {
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+
+  // Событие установки PWA (ПК / Android)
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    } else {
+      setShowInstallModal(true);
+    }
+  };
 
   // Базовые настройки приложения (сохраняются в localStorage)
   const [lang, setLang] = useState<'ru' | 'en'>(() => (localStorage.getItem('qvex_lang') as 'ru' | 'en') || 'ru');
@@ -668,6 +709,13 @@ export default function App() {
           >
             {isRegister ? t.hasAccount : t.noAccount}
           </button>
+
+          <button
+            onClick={handleInstallClick}
+            className="w-full mt-4 pt-4 border-t border-[#23262f] flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition"
+          >
+            <Download size={14} /> {t.downloadApp}
+          </button>
         </div>
       </div>
     );
@@ -811,6 +859,17 @@ export default function App() {
               </button>
             );
           })}
+        </div>
+
+        {/* Кнопка скачивания приложения на ПК и телефон */}
+        <div className="p-3 border-t border-[#23262f]">
+          <button
+            onClick={handleInstallClick}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-[#1b1f28] hover:bg-[#252a36] border border-[#303543] rounded-xl text-xs font-medium text-gray-200 transition"
+          >
+            <Download size={15} className="text-gray-300" />
+            <span>{t.downloadApp}</span>
+          </button>
         </div>
       </div>
 
@@ -1030,6 +1089,63 @@ export default function App() {
           </>
         )}
       </div>
+
+      {/* МОДАЛЬНОЕ ОКНО: УСТАНОВКА ПРИЛОЖЕНИЯ НА ПК И ТЕЛЕФОН */}
+      {showInstallModal && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <QvexLogo size={32} />
+                <h3 className="font-bold text-lg">{t.installModalTitle}</h3>
+              </div>
+              <button onClick={() => setShowInstallModal(false)} className="text-gray-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-400 leading-relaxed">
+              {t.installModalDesc}
+            </p>
+
+            {deferredPrompt && (
+              <button
+                onClick={async () => {
+                  deferredPrompt.prompt();
+                  await deferredPrompt.userChoice;
+                  setDeferredPrompt(null);
+                  setShowInstallModal(false);
+                }}
+                className="w-full py-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold rounded-xl hover:opacity-90 transition flex items-center justify-center gap-2 text-sm"
+              >
+                <Download size={16} /> {t.installNowBtn}
+              </button>
+            )}
+
+            <div className="space-y-3 pt-1">
+              <div className="p-3.5 bg-[#1e212b] border border-[#313644] rounded-xl">
+                <div className="flex items-center gap-2 font-semibold text-sm text-gray-100">
+                  <Monitor size={16} className="text-gray-300" />
+                  {t.installPcTitle}
+                </div>
+                <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                  {t.installPcSteps}
+                </p>
+              </div>
+
+              <div className="p-3.5 bg-[#1e212b] border border-[#313644] rounded-xl">
+                <div className="flex items-center gap-2 font-semibold text-sm text-gray-100">
+                  <Smartphone size={16} className="text-gray-300" />
+                  {t.installPhoneTitle}
+                </div>
+                <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                  {t.installPhoneSteps}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* МОДАЛЬНОЕ ОКНО: БАЗОВЫЕ НАСТРОЙКИ ПРИЛОЖЕНИЯ */}
       {showSettingsModal && (
