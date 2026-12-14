@@ -621,4 +621,335 @@ export default function App() {
           <>
             {/* Шапка чата */}
             <div className="h-16 px-4 border-b border-[#23262f] bg-[#13151a] flex items-center justify-between">
-              <div class
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setActiveRoom(null)}
+                  className="md:hidden text-gray-400 hover:text-white pr-2"
+                >
+                  ←
+                </button>
+                <div
+                  onClick={() => !activeRoom.is_channel && activeRoom.peer && setViewedProfile(activeRoom.peer)}
+                  className={`flex items-center gap-3 ${!activeRoom.is_channel ? 'cursor-pointer hover:opacity-85' : ''}`}
+                >
+                  {!activeRoom.is_channel && <Avatar profile={activeRoom.peer} size="sm" />}
+                  <div>
+                    <div className="font-semibold text-sm flex items-center gap-2">
+                      {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
+                      {activeRoom.is_channel && (
+                        <span className="text-[10px] uppercase tracking-wider bg-[#262a34] text-gray-300 px-2 py-0.5 rounded">
+                          Канал
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      {activeRoom.is_channel
+                        ? activeRoom.description || 'Канал сообщества'
+                        : activeRoom.peer?.custom_status || `@${activeRoom.peer?.username}`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Сообщения */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {messages.map((m) => {
+                const isMine = m.sender_id === session.user.id;
+                const isLocked = m.unlock_at && new Date(m.unlock_at) > now;
+                const parentMsg = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
+
+                return (
+                  <div key={m.id} className={`flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`max-w-[80%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border ${
+                        activeRoom.is_channel
+                          ? 'w-full max-w-2xl bg-[#161920] border-[#282c37]'
+                          : isMine
+                          ? 'bg-[#252934] border-[#383e4d] text-gray-100'
+                          : 'bg-[#16181f] border-[#242832] text-gray-200'
+                      }`}
+                    >
+                      {parentMsg && (
+                        <div className="mb-1.5 pl-2.5 border-l-2 border-gray-400 text-xs text-gray-400 bg-black/20 py-1 pr-2 rounded-r">
+                          <span className="font-semibold">@{parentMsg.sender?.username}: </span>
+                          {parentMsg.content.slice(0, 60)}
+                        </div>
+                      )}
+
+                      {isLocked ? (
+                        <div className="flex items-center gap-2 text-amber-300/90 text-sm py-1">
+                          <Lock size={15} />
+                          <span>
+                            Капсула времени откроется в{' '}
+                            {new Date(m.unlock_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-sm whitespace-pre-wrap break-words">{m.content}</div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-4 mt-1.5 text-[10px] text-gray-400">
+                        <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        {!isLocked && (
+                          <button
+                            onClick={() => setReplyTo(m)}
+                            className="hover:text-white flex items-center gap-1"
+                            title="Ответить в ветку"
+                          >
+                            <CornerDownRight size={11} /> Ветка
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Ввод сообщения */}
+            {canPost ? (
+              <div className="p-3 bg-[#13151a] border-t border-[#23262f]">
+                {(replyTo || capsuleMinutes > 0) && (
+                  <div className="flex items-center justify-between bg-[#1b1e26] px-3 py-1.5 rounded-lg mb-2 text-xs text-gray-300">
+                    <div className="flex items-center gap-3">
+                      {replyTo && (
+                        <span className="flex items-center gap-1">
+                          <CornerDownRight size={13} className="text-gray-400" />
+                          Ветка к: «{replyTo.content.slice(0, 30)}...»
+                        </span>
+                      )}
+                      {capsuleMinutes > 0 && (
+                        <span className="flex items-center gap-1 text-amber-300">
+                          <Clock size={13} /> Капсула на {capsuleMinutes} мин.
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => { setReplyTo(null); setCapsuleMinutes(0); }}
+                      className="text-gray-400 hover:text-white"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+
+                <form onSubmit={sendMessage} className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCapsuleMinutes(capsuleMinutes === 0 ? 1 : capsuleMinutes === 1 ? 60 : 0)}
+                    title="Капсула времени"
+                    className={`p-2.5 rounded-xl border transition ${
+                      capsuleMinutes > 0
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                        : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    <Clock size={18} />
+                  </button>
+
+                  <input
+                    type="text"
+                    placeholder={activeRoom.is_channel ? 'Написать пост в канал...' : 'Сообщение в QVEX...'}
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    className="flex-1 bg-[#1b1e25] border border-[#2a2e39] rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-500"
+                  />
+
+                  <button
+                    type="submit"
+                    className="p-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black rounded-xl hover:opacity-90 transition"
+                  >
+                    <Send size={18} />
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="p-3 bg-[#13151a] border-t border-[#23262f] text-center text-xs text-gray-500">
+                Только владелец канала может публиковать посты
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ */}
+      {showProfileModal && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-lg">Профиль QVEX</h3>
+              <button onClick={() => setShowProfileModal(false)} className="text-gray-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              {/* Аватарка */}
+              <div className="flex flex-col items-center gap-3">
+                <div className="relative group">
+                  <Avatar profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }} size="lg" />
+                  <label className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
+                    <Camera size={22} className="text-white" />
+                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                  </label>
+                </div>
+                <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
+                  Выбрать фото с устройства
+                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Отображаемое имя</label>
+                <input
+                  type="text"
+                  placeholder="Например: Ярослав"
+                  value={pDisplayName}
+                  onChange={(e) => setPDisplayName(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Никнейм (@username)</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="chech_ya"
+                  value={pUsername}
+                  onChange={(e) => setPUsername(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Статус (необязательно)</label>
+                <input
+                  type="text"
+                  placeholder="Оставь пустым или впиши статус..."
+                  value={pStatus}
+                  onChange={(e) => setPStatus(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 mb-2"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {STATUS_PRESETS.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setPStatus(st)}
+                      className="text-xs bg-[#222631] hover:bg-[#2c313f] border border-[#343949] px-2.5 py-1 rounded-lg text-gray-300 transition"
+                    >
+                      {st}
+                    </button>
+                  ))}
+                  {pStatus && (
+                    <button
+                      type="button"
+                      onClick={() => setPStatus('')}
+                      className="text-xs bg-[#2a1d21] hover:bg-[#38242a] border border-[#4a2e36] px-2.5 py-1 rounded-lg text-red-300 transition"
+                    >
+                      Убрать статус
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">О себе</label>
+                <textarea
+                  rows={2}
+                  placeholder="Пара слов о себе или ссылка..."
+                  value={pBio}
+                  onChange={(e) => setPBio(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-2.5 rounded-xl hover:opacity-90 transition"
+              >
+                {savingProfile ? 'Сохранение...' : 'Сохранить профиль'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* МОДАЛЬНОЕ ОКНО: ПРОСМОТР КАРТОЧКИ СОБЕСЕДНИКА */}
+      {viewedProfile && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-sm text-center relative shadow-2xl">
+            <button
+              onClick={() => setViewedProfile(null)}
+              className="absolute right-4 top-4 text-gray-400 hover:text-white"
+            >
+              <X size={20} />
+            </button>
+            <div className="flex justify-center mb-3">
+              <Avatar profile={viewedProfile} size="lg" />
+            </div>
+            <h3 className="font-bold text-lg">{viewedProfile.display_name || viewedProfile.username}</h3>
+            <p className="text-xs text-gray-400">@{viewedProfile.username}</p>
+            {viewedProfile.custom_status && (
+              <div className="inline-block mt-2 text-xs bg-[#222631] border border-[#343949] px-3 py-1 rounded-full text-gray-200">
+                {viewedProfile.custom_status}
+              </div>
+            )}
+            {viewedProfile.bio && (
+              <p className="text-sm text-gray-300 mt-4 bg-[#1c2029] p-3 rounded-xl border border-[#2a2f3c]">
+                {viewedProfile.bio}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА */}
+      {showCreateChannel && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-lg">Новый канал в QVEX</h3>
+              <button onClick={() => setShowCreateChannel(false)} className="text-gray-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateChannel} className="space-y-4">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Название канала</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Например: QVEX News"
+                  value={channelName}
+                  onChange={(e) => setChannelName(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3 py-2.5 text-sm focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Описание</label>
+                <input
+                  type="text"
+                  placeholder="О чем этот канал?"
+                  value={channelDesc}
+                  onChange={(e) => setChannelDesc(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3 py-2.5 text-sm focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-gray-200 text-black font-semibold py-2.5 rounded-xl hover:bg-white transition"
+              >
+                Создать канал
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
