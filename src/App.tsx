@@ -2,8 +2,153 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
-  CornerDownRight, Clock, Lock, X, Camera, Settings, Trash2
+  CornerDownRight, Clock, Lock, X, Camera, Settings, Trash2,
+  Globe, Palette, Volume2, Type, UserCog
 } from 'lucide-react';
+
+// Словарь локализации (RU / EN)
+const TRANSLATIONS = {
+  ru: {
+    subtitle: 'Мессенджер нового поколения',
+    nickname: 'Никнейм',
+    nickPlaceholder: 'например: chech_ya',
+    passwordPlaceholder: 'Минимум 6 символов',
+    password: 'Пароль',
+    loading: 'Загрузка...',
+    createAccount: 'Создать аккаунт QVEX',
+    loginBtn: 'Войти в QVEX',
+    hasAccount: 'Уже есть аккаунт? Войти',
+    noAccount: 'Нет аккаунта? Зарегистрироваться',
+    chats: 'Личные',
+    channels: 'Каналы',
+    searchPlaceholder: 'Найти друга по имени или нику...',
+    createChannel: 'Создать канал',
+    noChats: 'Пока нет диалогов. Введи никнейм друга в поиске выше, чтобы начать чат!',
+    noChannels: 'Каналов пока нет. Создай первый канал в QVEX!',
+    publicChannel: 'Публичный канал QVEX',
+    communityChannel: 'Канал сообщества',
+    channelBadge: 'Канал',
+    welcomeTitle: 'Добро пожаловать в QVEX',
+    welcomeDesc: 'Современный мессенджер без лишнего шума. Вот что здесь доступно:',
+    featChatsTitle: 'Личные чаты',
+    featChatsDesc: 'Мгновенная переписка с друзьями по @никнейму в реальном времени.',
+    featChannelsTitle: 'Авторские каналы',
+    featChannelsDesc: 'Создавай собственные ленты постов и читай каналы других авторов.',
+    featCapsuleTitle: 'Капсулы времени',
+    featCapsuleDesc: 'Запечатай сообщение на 1 или 60 минут — оно откроется строго по таймеру.',
+    featThreadsTitle: 'Ветки обсуждений',
+    featThreadsDesc: 'Отвечай на конкретные сообщения в чатах и каналах, не теряя нить диалога.',
+    welcomeHint: 'Выбери диалог слева или введи никнейм друга в поиске, чтобы начать общение.',
+    capsuleOpensAt: 'Капсула времени откроется в',
+    thread: 'Ветка',
+    threadTo: 'Ветка к:',
+    capsuleFor: 'Капсула на',
+    min: 'мин.',
+    postPlaceholder: 'Написать пост в канал...',
+    msgPlaceholder: 'Сообщение в QVEX...',
+    onlyOwnerPost: 'Только владелец канала может публиковать посты',
+    profileTitle: 'Профиль QVEX',
+    choosePhoto: 'Выбрать фото',
+    deletePhoto: 'Удалить фото',
+    displayName: 'Отображаемое имя',
+    displayNamePlaceholder: 'Например: Ярослав',
+    usernameLabel: 'Никнейм (@username)',
+    statusLabel: 'Статус (необязательно)',
+    statusPlaceholder: 'Оставь пустым или впиши статус...',
+    removeStatus: 'Убрать статус',
+    bioLabel: 'О себе',
+    bioPlaceholder: 'Пара слов о себе или ссылка...',
+    saving: 'Сохранение...',
+    saveProfile: 'Сохранить профиль',
+    newChannelTitle: 'Новый канал в QVEX',
+    channelNameLabel: 'Название канала',
+    channelDescLabel: 'Описание',
+    channelDescPlaceholder: 'О чем этот канал?',
+    settingsTitle: 'Настройки QVEX',
+    langLabel: 'Язык интерфейса',
+    themeLabel: 'Тема оформления',
+    themeGraphite: 'Графит (стандарт)',
+    themeOled: 'Чистый чёрный (OLED)',
+    fontSizeLabel: 'Размер текста сообщений',
+    fontSm: 'Мелкий',
+    fontMd: 'Обычный',
+    fontLg: 'Крупный',
+    soundLabel: 'Звук новых сообщений',
+    soundDesc: 'Короткий сигнал при получении сообщения',
+    editProfileShortcut: 'Редактировать профиль и аватарку',
+    logout: 'Выйти',
+  },
+  en: {
+    subtitle: 'Next-generation messenger',
+    nickname: 'Username',
+    nickPlaceholder: 'e.g. alex_dev',
+    passwordPlaceholder: 'At least 6 characters',
+    password: 'Password',
+    loading: 'Loading...',
+    createAccount: 'Create QVEX Account',
+    loginBtn: 'Sign in to QVEX',
+    hasAccount: 'Already have an account? Sign in',
+    noAccount: 'No account yet? Register',
+    chats: 'Direct',
+    channels: 'Channels',
+    searchPlaceholder: 'Find a friend by name or @username...',
+    createChannel: 'Create channel',
+    noChats: 'No chats yet. Search for a friend by username above to start messaging!',
+    noChannels: 'No channels yet. Create the first channel on QVEX!',
+    publicChannel: 'Public QVEX channel',
+    communityChannel: 'Community channel',
+    channelBadge: 'Channel',
+    welcomeTitle: 'Welcome to QVEX',
+    welcomeDesc: 'Modern messenger without unnecessary noise. Here is what you can do:',
+    featChatsTitle: 'Direct Chats',
+    featChatsDesc: 'Instant real-time messaging with friends using their @username.',
+    featChannelsTitle: 'Creator Channels',
+    featChannelsDesc: 'Launch your own post feeds and follow channels from other creators.',
+    featCapsuleTitle: 'Time Capsules',
+    featCapsuleDesc: 'Seal a message for 1 or 60 minutes — it unlocks strictly on timer.',
+    featThreadsTitle: 'Discussion Threads',
+    featThreadsDesc: 'Reply to specific messages in chats and channels without losing context.',
+    welcomeHint: 'Select a chat on the left or search for a friend to start talking.',
+    capsuleOpensAt: 'Time capsule unlocks at',
+    thread: 'Thread',
+    threadTo: 'Thread to:',
+    capsuleFor: 'Capsule for',
+    min: 'min.',
+    postPlaceholder: 'Write a channel post...',
+    msgPlaceholder: 'Message in QVEX...',
+    onlyOwnerPost: 'Only the channel owner can publish posts',
+    profileTitle: 'QVEX Profile',
+    choosePhoto: 'Choose photo',
+    deletePhoto: 'Remove photo',
+    displayName: 'Display Name',
+    displayNamePlaceholder: 'e.g. Alex',
+    usernameLabel: 'Username (@username)',
+    statusLabel: 'Status (optional)',
+    statusPlaceholder: 'Leave empty or enter a custom status...',
+    removeStatus: 'Clear status',
+    bioLabel: 'Bio',
+    bioPlaceholder: 'A few words about yourself or a link...',
+    saving: 'Saving...',
+    saveProfile: 'Save Profile',
+    newChannelTitle: 'New QVEX Channel',
+    channelNameLabel: 'Channel Name',
+    channelDescLabel: 'Description',
+    channelDescPlaceholder: 'What is this channel about?',
+    settingsTitle: 'QVEX Settings',
+    langLabel: 'Interface Language',
+    themeLabel: 'Appearance Theme',
+    themeGraphite: 'Graphite (Default)',
+    themeOled: 'Pure Black (OLED)',
+    fontSizeLabel: 'Message Text Size',
+    fontSm: 'Small',
+    fontMd: 'Medium',
+    fontLg: 'Large',
+    soundLabel: 'Notification Sound',
+    soundDesc: 'Play a subtle chime on incoming messages',
+    editProfileShortcut: 'Edit profile & avatar',
+    logout: 'Log out',
+  },
+};
 
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
@@ -49,12 +194,58 @@ const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | '
 
 const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
+// Простой синтезатор звука уведомления без внешних файлов
+const playNotifySound = () => {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  } catch {
+    // Игнорируем, если браузер заблокировал автозвук
+  }
+};
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
 
-  // Окно редактирования своего профиля и просмотра чужого
+  // Базовые настройки приложения (сохраняются в localStorage)
+  const [lang, setLang] = useState<'ru' | 'en'>(() => (localStorage.getItem('qvex_lang') as 'ru' | 'en') || 'ru');
+  const [theme, setTheme] = useState<'graphite' | 'oled'>(() => (localStorage.getItem('qvex_theme') as 'graphite' | 'oled') || 'graphite');
+  const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>(() => (localStorage.getItem('qvex_font') as 'sm' | 'md' | 'lg') || 'md');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => localStorage.getItem('qvex_sound') !== 'false');
+
+  const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    localStorage.setItem('qvex_lang', lang);
+  }, [lang]);
+
+  useEffect(() => {
+    localStorage.setItem('qvex_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('qvex_font', fontSize);
+  }, [fontSize]);
+
+  useEffect(() => {
+    localStorage.setItem('qvex_sound', String(soundEnabled));
+  }, [soundEnabled]);
+
+  // Модальные окна
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [viewedProfile, setViewedProfile] = useState<any>(null);
 
   // Поля формы профиля
@@ -356,6 +547,9 @@ export default function App() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${activeRoom.id}` },
         async (payload) => {
+          if (payload.new.sender_id !== session?.user?.id && soundEnabled) {
+            playNotifySound();
+          }
           const { data: senderData } = await supabase
             .from('profiles')
             .select('*')
@@ -369,7 +563,7 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeRoom]);
+  }, [activeRoom, soundEnabled]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -395,25 +589,39 @@ export default function App() {
     setCapsuleMinutes(0);
   };
 
+  // Цвета в зависимости от выбранной темы
+  const bgMain = theme === 'oled' ? 'bg-black' : 'bg-[#0e0f12]';
+  const bgSidebar = theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#13151a]';
+  const bgCard = theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
+  const msgFontClass = fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm';
+
   // ЭКРАН ВХОДА / РЕГИСТРАЦИИ
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
-        <div className="w-full max-w-md bg-[#14161b] border border-[#262932] rounded-2xl p-8 shadow-2xl">
+        <div className="w-full max-w-md bg-[#14161b] border border-[#262932] rounded-2xl p-8 shadow-2xl relative">
+          {/* Переключатель языка прямо на экране входа */}
+          <button
+            onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
+            className="absolute right-5 top-5 text-xs bg-[#1e2129] hover:bg-[#2a2e39] border border-[#323744] px-2.5 py-1 rounded-lg text-gray-300 flex items-center gap-1.5"
+          >
+            <Globe size={13} /> {lang.toUpperCase()}
+          </button>
+
           <div className="flex flex-col items-center mb-6">
             <QvexLogo size={64} />
             <h1 className="text-2xl font-bold tracking-[0.2em] text-gray-100 mt-4">QVEX</h1>
-            <p className="text-sm text-gray-400 mt-1">Мессенджер нового поколения</p>
+            <p className="text-sm text-gray-400 mt-1">{t.subtitle}</p>
           </div>
 
           <form onSubmit={handleAuth} className="space-y-4">
             {isRegister && (
               <div>
-                <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">Никнейм</label>
+                <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">{t.nickname}</label>
                 <input
                   type="text"
                   required
-                  placeholder="например: chech_ya"
+                  placeholder={t.nickPlaceholder}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full bg-[#1c1f26] border border-[#2e323d] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-gray-400"
@@ -432,11 +640,11 @@ export default function App() {
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">Пароль</label>
+              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">{t.password}</label>
               <input
                 type="password"
                 required
-                placeholder="Минимум 6 символов"
+                placeholder={t.passwordPlaceholder}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-[#1c1f26] border border-[#2e323d] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-gray-400"
@@ -450,7 +658,7 @@ export default function App() {
               disabled={loading}
               className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-3 rounded-xl hover:opacity-90 transition"
             >
-              {loading ? 'Загрузка...' : isRegister ? 'Создать аккаунт QVEX' : 'Войти в QVEX'}
+              {loading ? t.loading : isRegister ? t.createAccount : t.loginBtn}
             </button>
           </form>
 
@@ -458,7 +666,7 @@ export default function App() {
             onClick={() => setIsRegister(!isRegister)}
             className="w-full text-center text-sm text-gray-400 hover:text-gray-200 mt-5"
           >
-            {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
+            {isRegister ? t.hasAccount : t.noAccount}
           </button>
         </div>
       </div>
@@ -468,20 +676,20 @@ export default function App() {
   const canPost = !activeRoom?.is_channel || activeRoom?.owner_id === session.user.id;
 
   return (
-    <div className="h-screen flex bg-[#0e0f12] text-gray-100 overflow-hidden">
+    <div className={`h-screen flex ${bgMain} text-gray-100 overflow-hidden`}>
       {/* ЛЕВАЯ ПАНЕЛЬ */}
-      <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col bg-[#13151a] border-r border-[#23262f]`}>
+      <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r border-[#23262f]`}>
         {/* Карточка текущего пользователя */}
         <div className="p-3.5 border-b border-[#23262f] flex items-center justify-between gap-2">
           <button
             onClick={openMyProfile}
             className="flex items-center gap-3 text-left hover:bg-[#1b1e26] p-1.5 rounded-xl transition flex-1 min-w-0"
-            title="Настроить профиль QVEX"
+            title={t.profileTitle}
           >
             <Avatar profile={profile} size="md" />
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-sm truncate flex items-center gap-1.5">
-                {profile?.display_name || profile?.username || 'Профиль'}
+                {profile?.display_name || profile?.username || 'QVEX'}
               </div>
               <div className="text-xs text-gray-400 truncate">
                 {profile?.custom_status || `@${profile?.username}`}
@@ -491,15 +699,15 @@ export default function App() {
 
           <div className="flex items-center gap-1">
             <button
-              onClick={openMyProfile}
-              title="Настройки профиля"
+              onClick={() => setShowSettingsModal(true)}
+              title={t.settingsTitle}
               className="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-[#1e2129]"
             >
               <Settings size={17} />
             </button>
             <button
               onClick={() => supabase.auth.signOut()}
-              title="Выйти"
+              title={t.logout}
               className="p-2 text-gray-400 hover:text-red-400 rounded-lg hover:bg-[#1e2129]"
             >
               <LogOut size={17} />
@@ -508,14 +716,14 @@ export default function App() {
         </div>
 
         {/* Переключатель: Личные / Каналы */}
-        <div className="grid grid-cols-2 gap-1 p-2 bg-[#0e0f12] m-3 rounded-xl border border-[#23262f]">
+        <div className={`grid grid-cols-2 gap-1 p-2 ${bgMain} m-3 rounded-xl border border-[#23262f]`}>
           <button
             onClick={() => { setTab('chats'); setActiveRoom(null); }}
             className={`flex items-center justify-center gap-2 py-2 text-xs font-medium rounded-lg transition ${
               tab === 'chats' ? 'bg-[#232731] text-white shadow' : 'text-gray-400 hover:text-gray-200'
             }`}
           >
-            <MessageSquare size={15} /> Личные
+            <MessageSquare size={15} /> {t.chats}
           </button>
           <button
             onClick={() => { setTab('channels'); setActiveRoom(null); }}
@@ -523,7 +731,7 @@ export default function App() {
               tab === 'channels' ? 'bg-[#232731] text-white shadow' : 'text-gray-400 hover:text-gray-200'
             }`}
           >
-            <Radio size={15} /> Каналы
+            <Radio size={15} /> {t.channels}
           </button>
         </div>
 
@@ -534,7 +742,7 @@ export default function App() {
               <Search size={16} className="text-gray-400 mr-2" />
               <input
                 type="text"
-                placeholder="Найти друга по имени или нику..."
+                placeholder={t.searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-transparent text-sm w-full focus:outline-none text-gray-200"
@@ -564,7 +772,7 @@ export default function App() {
               onClick={() => setShowCreateChannel(true)}
               className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#1e222b] hover:bg-[#282c37] border border-[#323744] rounded-xl text-sm font-medium transition"
             >
-              <Plus size={16} /> Создать канал
+              <Plus size={16} /> {t.createChannel}
             </button>
           </div>
         )}
@@ -573,13 +781,11 @@ export default function App() {
         <div className="flex-1 overflow-y-auto px-2 space-y-1">
           {rooms.length === 0 && (
             <div className="text-center text-xs text-gray-500 mt-10 px-4">
-              {tab === 'chats'
-                ? 'Пока нет диалогов. Введи никнейм друга в поиске выше, чтобы начать чат!'
-                : 'Каналов пока нет. Создай первый канал в QVEX!'}
+              {tab === 'chats' ? t.noChats : t.noChannels}
             </div>
           )}
           {rooms.map((r) => {
-            const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'Собеседник'}`;
+            const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'User'}`;
             const isSelected = activeRoom?.id === r.id;
             return (
               <button
@@ -599,7 +805,7 @@ export default function App() {
                 <div className="overflow-hidden">
                   <div className="font-medium text-sm truncate">{title}</div>
                   <div className="text-xs text-gray-400 truncate">
-                    {r.is_channel ? r.description || 'Публичный канал QVEX' : r.peer?.custom_status || `@${r.peer?.username}`}
+                    {r.is_channel ? r.description || t.publicChannel : r.peer?.custom_status || `@${r.peer?.username}`}
                   </div>
                 </div>
               </button>
@@ -609,71 +815,71 @@ export default function App() {
       </div>
 
       {/* ПРАВАЯ ПАНЕЛЬ */}
-      <div className={`${!activeRoom ? 'hidden md:flex' : 'flex'} flex-1 flex-col bg-[#0e0f12]`}>
+      <div className={`${!activeRoom ? 'hidden md:flex' : 'flex'} flex-1 flex-col ${bgMain}`}>
         {!activeRoom ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6">
+          <div className="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto">
             <div className="max-w-lg w-full text-center">
               <div className="flex justify-center">
                 <QvexLogo size={72} />
               </div>
               <h2 className="text-2xl font-bold tracking-wide text-gray-100 mt-4">
-                Добро пожаловать в QVEX
+                {t.welcomeTitle}
               </h2>
               <p className="text-sm text-gray-400 mt-1.5">
-                Современный мессенджер без лишнего шума. Вот что здесь доступно:
+                {t.welcomeDesc}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 text-left">
-                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
                     <MessageSquare size={16} className="text-gray-300" />
-                    Личные чаты
+                    {t.featChatsTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    Мгновенная переписка с друзьями по @никнейму в реальном времени.
+                    {t.featChatsDesc}
                   </p>
                 </div>
 
-                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
                     <Radio size={16} className="text-gray-300" />
-                    Авторские каналы
+                    {t.featChannelsTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    Создавай собственные ленты постов и читай каналы других авторов.
+                    {t.featChannelsDesc}
                   </p>
                 </div>
 
-                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
                     <Clock size={16} />
-                    Капсулы времени
+                    {t.featCapsuleTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    Запечатай сообщение на 1 или 60 минут — оно откроется строго по таймеру.
+                    {t.featCapsuleDesc}
                   </p>
                 </div>
 
-                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
                     <CornerDownRight size={16} className="text-gray-300" />
-                    Ветки обсуждений
+                    {t.featThreadsTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    Отвечай на конкретные сообщения в чатах и каналах, не теряя нить диалога.
+                    {t.featThreadsDesc}
                   </p>
                 </div>
               </div>
 
               <p className="text-xs text-gray-500 mt-6">
-                Выбери диалог слева или введи никнейм друга в поиске, чтобы начать общение.
+                {t.welcomeHint}
               </p>
             </div>
           </div>
         ) : (
           <>
             {/* Шапка чата */}
-            <div className="h-16 px-4 border-b border-[#23262f] bg-[#13151a] flex items-center justify-between">
+            <div className={`h-16 px-4 border-b border-[#23262f] ${bgSidebar} flex items-center justify-between`}>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setActiveRoom(null)}
@@ -691,13 +897,13 @@ export default function App() {
                       {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
                       {activeRoom.is_channel && (
                         <span className="text-[10px] uppercase tracking-wider bg-[#262a34] text-gray-300 px-2 py-0.5 rounded">
-                          Канал
+                          {t.channelBadge}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-gray-400">
                       {activeRoom.is_channel
-                        ? activeRoom.description || 'Канал сообщества'
+                        ? activeRoom.description || t.communityChannel
                         : activeRoom.peer?.custom_status || `@${activeRoom.peer?.username}`}
                     </div>
                   </div>
@@ -734,12 +940,12 @@ export default function App() {
                         <div className="flex items-center gap-2 text-amber-300/90 text-sm py-1">
                           <Lock size={15} />
                           <span>
-                            Капсула времени откроется в{' '}
+                            {t.capsuleOpensAt}{' '}
                             {new Date(m.unlock_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
                       ) : (
-                        <div className="text-sm whitespace-pre-wrap break-words">{m.content}</div>
+                        <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>{m.content}</div>
                       )}
 
                       <div className="flex items-center justify-between gap-4 mt-1.5 text-[10px] text-gray-400">
@@ -748,9 +954,8 @@ export default function App() {
                           <button
                             onClick={() => setReplyTo(m)}
                             className="hover:text-white flex items-center gap-1"
-                            title="Ответить в ветку"
                           >
-                            <CornerDownRight size={11} /> Ветка
+                            <CornerDownRight size={11} /> {t.thread}
                           </button>
                         )}
                       </div>
@@ -763,19 +968,19 @@ export default function App() {
 
             {/* Ввод сообщения */}
             {canPost ? (
-              <div className="p-3 bg-[#13151a] border-t border-[#23262f]">
+              <div className={`p-3 ${bgSidebar} border-t border-[#23262f]`}>
                 {(replyTo || capsuleMinutes > 0) && (
                   <div className="flex items-center justify-between bg-[#1b1e26] px-3 py-1.5 rounded-lg mb-2 text-xs text-gray-300">
                     <div className="flex items-center gap-3">
                       {replyTo && (
                         <span className="flex items-center gap-1">
                           <CornerDownRight size={13} className="text-gray-400" />
-                          Ветка к: «{replyTo.content.slice(0, 30)}...»
+                          {t.threadTo} «{replyTo.content.slice(0, 30)}...»
                         </span>
                       )}
                       {capsuleMinutes > 0 && (
                         <span className="flex items-center gap-1 text-amber-300">
-                          <Clock size={13} /> Капсула на {capsuleMinutes} мин.
+                          <Clock size={13} /> {t.capsuleFor} {capsuleMinutes} {t.min}
                         </span>
                       )}
                     </div>
@@ -792,7 +997,6 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setCapsuleMinutes(capsuleMinutes === 0 ? 1 : capsuleMinutes === 1 ? 60 : 0)}
-                    title="Капсула времени"
                     className={`p-2.5 rounded-xl border transition ${
                       capsuleMinutes > 0
                         ? 'bg-amber-500/20 border-amber-400 text-amber-300'
@@ -804,7 +1008,7 @@ export default function App() {
 
                   <input
                     type="text"
-                    placeholder={activeRoom.is_channel ? 'Написать пост в канал...' : 'Сообщение в QVEX...'}
+                    placeholder={activeRoom.is_channel ? t.postPlaceholder : t.msgPlaceholder}
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     className="flex-1 bg-[#1b1e25] border border-[#2a2e39] rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-500"
@@ -819,20 +1023,158 @@ export default function App() {
                 </form>
               </div>
             ) : (
-              <div className="p-3 bg-[#13151a] border-t border-[#23262f] text-center text-xs text-gray-500">
-                Только владелец канала может публиковать посты
+              <div className={`p-3 ${bgSidebar} border-t border-[#23262f] text-center text-xs text-gray-500`}>
+                {t.onlyOwnerPost}
               </div>
             )}
           </>
         )}
       </div>
 
+      {/* МОДАЛЬНОЕ ОКНО: БАЗОВЫЕ НАСТРОЙКИ ПРИЛОЖЕНИЯ */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-lg flex items-center gap-2">
+                <Settings size={19} /> {t.settingsTitle}
+              </h3>
+              <button onClick={() => setShowSettingsModal(false)} className="text-gray-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Быстрый переход к профилю */}
+            <button
+              onClick={() => { setShowSettingsModal(false); openMyProfile(); }}
+              className="w-full flex items-center justify-between p-3 bg-[#1e212b] hover:bg-[#262a37] border border-[#313644] rounded-xl transition"
+            >
+              <div className="flex items-center gap-3">
+                <Avatar profile={profile} size="sm" />
+                <div className="text-left">
+                  <div className="text-sm font-semibold">{profile?.display_name || profile?.username}</div>
+                  <div className="text-xs text-gray-400">{t.editProfileShortcut}</div>
+                </div>
+              </div>
+              <UserCog size={18} className="text-gray-400" />
+            </button>
+
+            {/* 1. Язык интерфейса */}
+            <div>
+              <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
+                <Globe size={14} /> {t.langLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setLang('ru')}
+                  className={`py-2.5 px-3 rounded-xl border text-sm font-medium transition ${
+                    lang === 'ru'
+                      ? 'bg-gray-200 text-black border-gray-200'
+                      : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                  }`}
+                >
+                  🇷🇺 Русский
+                </button>
+                <button
+                  onClick={() => setLang('en')}
+                  className={`py-2.5 px-3 rounded-xl border text-sm font-medium transition ${
+                    lang === 'en'
+                      ? 'bg-gray-200 text-black border-gray-200'
+                      : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                  }`}
+                >
+                  🇬🇧 English
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Тема оформления */}
+            <div>
+              <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
+                <Palette size={14} /> {t.themeLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setTheme('graphite')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-medium transition ${
+                    theme === 'graphite'
+                      ? 'bg-gray-200 text-black border-gray-200'
+                      : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                  }`}
+                >
+                  {t.themeGraphite}
+                </button>
+                <button
+                  onClick={() => setTheme('oled')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-medium transition ${
+                    theme === 'oled'
+                      ? 'bg-gray-200 text-black border-gray-200'
+                      : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                  }`}
+                >
+                  {t.themeOled}
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Размер шрифта сообщений */}
+            <div>
+              <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
+                <Type size={14} /> {t.fontSizeLabel}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['sm', 'md', 'lg'] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    onClick={() => setFontSize(sz)}
+                    className={`py-2 px-3 rounded-xl border text-xs font-medium transition ${
+                      fontSize === sz
+                        ? 'bg-gray-200 text-black border-gray-200'
+                        : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                    }`}
+                  >
+                    {sz === 'sm' ? t.fontSm : sz === 'md' ? t.fontMd : t.fontLg}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Звук уведомлений */}
+            <div className="flex items-center justify-between p-3 bg-[#1e212b] border border-[#313644] rounded-xl">
+              <div className="flex items-center gap-3">
+                <Volume2 size={18} className="text-gray-300" />
+                <div>
+                  <div className="text-sm font-medium">{t.soundLabel}</div>
+                  <div className="text-xs text-gray-400">{t.soundDesc}</div>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) playNotifySound();
+                }}
+                className={`w-11 h-6 rounded-full transition relative ${
+                  soundEnabled ? 'bg-emerald-500' : 'bg-gray-600'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 w-4 h-4 rounded-full bg-white transition ${
+                    soundEnabled ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ */}
       {showProfileModal && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg">Профиль QVEX</h3>
+              <h3 className="font-bold text-lg">{t.profileTitle}</h3>
               <button onClick={() => setShowProfileModal(false)} className="text-gray-400 hover:text-white">
                 <X size={20} />
               </button>
@@ -850,7 +1192,7 @@ export default function App() {
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
-                    Выбрать фото
+                    {t.choosePhoto}
                     <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                   </label>
                   {pAvatar && (
@@ -859,17 +1201,17 @@ export default function App() {
                       onClick={() => setPAvatar('')}
                       className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 underline"
                     >
-                      <Trash2 size={12} /> Удалить фото
+                      <Trash2 size={12} /> {t.deletePhoto}
                     </button>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Отображаемое имя</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.displayName}</label>
                 <input
                   type="text"
-                  placeholder="Например: Ярослав"
+                  placeholder={t.displayNamePlaceholder}
                   value={pDisplayName}
                   onChange={(e) => setPDisplayName(e.target.value)}
                   className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
@@ -877,7 +1219,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Никнейм (@username)</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.usernameLabel}</label>
                 <input
                   type="text"
                   required
@@ -889,10 +1231,10 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Статус (необязательно)</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.statusLabel}</label>
                 <input
                   type="text"
-                  placeholder="Оставь пустым или впиши статус..."
+                  placeholder={t.statusPlaceholder}
                   value={pStatus}
                   onChange={(e) => setPStatus(e.target.value)}
                   className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 mb-2"
@@ -914,17 +1256,17 @@ export default function App() {
                       onClick={() => setPStatus('')}
                       className="text-xs bg-[#2a1d21] hover:bg-[#38242a] border border-[#4a2e36] px-2.5 py-1 rounded-lg text-red-300 transition"
                     >
-                      Убрать статус
+                      {t.removeStatus}
                     </button>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-gray-400 mb-1">О себе</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.bioLabel}</label>
                 <textarea
                   rows={2}
-                  placeholder="Пара слов о себе или ссылка..."
+                  placeholder={t.bioPlaceholder}
                   value={pBio}
                   onChange={(e) => setPBio(e.target.value)}
                   className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none"
@@ -936,7 +1278,7 @@ export default function App() {
                 disabled={savingProfile}
                 className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-2.5 rounded-xl hover:opacity-90 transition"
               >
-                {savingProfile ? 'Сохранение...' : 'Сохранить профиль'}
+                {savingProfile ? t.saving : t.saveProfile}
               </button>
             </form>
           </div>
@@ -977,28 +1319,28 @@ export default function App() {
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
           <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-lg">Новый канал в QVEX</h3>
+              <h3 className="font-bold text-lg">{t.newChannelTitle}</h3>
               <button onClick={() => setShowCreateChannel(false)} className="text-gray-400 hover:text-white">
                 <X size={20} />
               </button>
             </div>
             <form onSubmit={handleCreateChannel} className="space-y-4">
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Название канала</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.channelNameLabel}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Например: QVEX News"
+                  placeholder="QVEX News"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
                   className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3 py-2.5 text-sm focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Описание</label>
+                <label className="block text-xs text-gray-400 mb-1">{t.channelDescLabel}</label>
                 <input
                   type="text"
-                  placeholder="О чем этот канал?"
+                  placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
                   className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3 py-2.5 text-sm focus:outline-none"
@@ -1008,7 +1350,7 @@ export default function App() {
                 type="submit"
                 className="w-full bg-gray-200 text-black font-semibold py-2.5 rounded-xl hover:bg-white transition"
               >
-                Создать канал
+                {t.createChannel}
               </button>
             </form>
           </div>
