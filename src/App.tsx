@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
-  CornerDownRight, Clock, Lock, X, Camera, Settings
+  CornerDownRight, Clock, Lock, X, Camera, Settings, Trash2
 } from 'lucide-react';
 
 // Векторная версия логотипа QVEX
@@ -169,6 +169,7 @@ export default function App() {
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   // Сохранение профиля в базу
@@ -787,7 +788,7 @@ export default function App() {
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
               {/* Аватарка */}
-              <div className="flex flex-col items-center gap-3">
+              <div className="flex flex-col items-center gap-2.5">
                 <div className="relative group">
                   <Avatar profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }} size="lg" />
                   <label className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
@@ -795,10 +796,21 @@ export default function App() {
                     <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                   </label>
                 </div>
-                <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
-                  Выбрать фото с устройства
-                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                </label>
+                <div className="flex items-center gap-3">
+                  <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
+                    Выбрать фото
+                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                  </label>
+                  {pAvatar && (
+                    <button
+                      type="button"
+                      onClick={() => setPAvatar('')}
+                      className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 underline"
+                    >
+                      <Trash2 size={12} /> Удалить фото
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
