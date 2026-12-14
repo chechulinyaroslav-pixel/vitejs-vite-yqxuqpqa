@@ -611,12 +611,64 @@ export default function App() {
       {/* ПРАВАЯ ПАНЕЛЬ */}
       <div className={`${!activeRoom ? 'hidden md:flex' : 'flex'} flex-1 flex-col bg-[#0e0f12]`}>
         {!activeRoom ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-gray-500 p-6 text-center">
-            <QvexLogo size={72} />
-            <h2 className="text-lg font-semibold text-gray-300 mt-4">Добро пожаловать в QVEX</h2>
-            <p className="text-sm max-w-sm mt-1">
-              Нажми на свою аватарку слева вверху, чтобы настроить профиль, статус и описание, или выбери чат.
-            </p>
+          <div className="flex-1 flex flex-col items-center justify-center p-6">
+            <div className="max-w-lg w-full text-center">
+              <div className="flex justify-center">
+                <QvexLogo size={72} />
+              </div>
+              <h2 className="text-2xl font-bold tracking-wide text-gray-100 mt-4">
+                Добро пожаловать в QVEX
+              </h2>
+              <p className="text-sm text-gray-400 mt-1.5">
+                Современный мессенджер без лишнего шума. Вот что здесь доступно:
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 text-left">
+                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                  <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
+                    <MessageSquare size={16} className="text-gray-300" />
+                    Личные чаты
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    Мгновенная переписка с друзьями по @никнейму в реальном времени.
+                  </p>
+                </div>
+
+                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                  <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
+                    <Radio size={16} className="text-gray-300" />
+                    Авторские каналы
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    Создавай собственные ленты постов и читай каналы других авторов.
+                  </p>
+                </div>
+
+                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                  <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+                    <Clock size={16} />
+                    Капсулы времени
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    Запечатай сообщение на 1 или 60 минут — оно откроется строго по таймеру.
+                  </p>
+                </div>
+
+                <div className="bg-[#14171e] border border-[#252934] rounded-2xl p-4">
+                  <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
+                    <CornerDownRight size={16} className="text-gray-300" />
+                    Ветки обсуждений
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    Отвечай на конкретные сообщения в чатах и каналах, не теряя нить диалога.
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs text-gray-500 mt-6">
+                Выбери диалог слева или введи никнейм друга в поиске, чтобы начать общение.
+              </p>
+            </div>
           </div>
         ) : (
           <>
