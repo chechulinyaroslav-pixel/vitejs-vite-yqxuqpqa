@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
-  CornerDownRight, Clock, Lock, User, X, Edit2, Check
+  CornerDownRight, Clock, Lock, User, X, Camera, Settings, Sparkles
 } from 'lucide-react';
 
-// Векторная версия логотипа QVEX
+// Векторный логотип QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
     <defs>
@@ -24,13 +24,46 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
   </svg>
 );
 
+// Компонент аватарки пользователя
+const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | 'lg' }) => {
+  const dims = size === 'sm' ? 'w-9 h-9 text-xs' : size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm';
+  const letter = (profile?.display_name || profile?.username || 'Q')[0]?.toUpperCase();
+
+  if (profile?.avatar_url) {
+    return (
+      <img
+        src={profile.avatar_url}
+        alt="avatar"
+        className={`${dims} rounded-full object-cover border border-gray-600 shrink-0`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${dims} rounded-full bg-gradient-to-br from-gray-600 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-gray-200 shrink-0`}
+    >
+      {letter}
+    </div>
+  );
+};
+
+const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
 
-  // Редактирование никнейма в шапке
-  const [editingNick, setEditingNick] = useState(false);
-  const [newNickInput, setNewNickInput] = useState('');
+  // Окно редактирования своего профиля и просмотра чужого
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [viewedProfile, setViewedProfile] = useState<any>(null);
+
+  // Поля формы профиля
+  const [pUsername, setPUsername] = useState('');
+  const [pDisplayName, setPDisplayName] = useState('');
+  const [pBio, setPBio] = useState('');
+  const [pStatus, setPStatus] = useState('🟢 В сети');
+  const [pAvatar, setPAvatar] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Авторизация
   const [isRegister, setIsRegister] = useState(false);
@@ -47,14 +80,14 @@ export default function App() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
 
-  // Поиск и модальные окна
+  // Поиск и создание канала
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [channelName, setChannelName] = useState('');
   const [channelDesc, setChannelDesc] = useState('');
 
-  // Уникальные фишки: Ветки и Капсула времени
+  // Ветки и капсула времени
   const [replyTo, setReplyTo] = useState<any>(null);
   const [capsuleMinutes, setCapsuleMinutes] = useState<number>(0);
   const [now, setNow] = useState(new Date());
@@ -78,7 +111,7 @@ export default function App() {
 
       const { data: created } = await supabase
         .from('profiles')
-        .upsert({ id: userId, username: autoNick })
+        .upsert({ id: userId, username: autoNick, display_name: autoNick, custom_status: '🟢 В сети' })
         .select()
         .single();
 
@@ -104,19 +137,67 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const handleSaveNick = async () => {
-    const clean = newNickInput.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (!clean || !session) return;
+  // Открыть окно редактирования своего профиля
+  const openMyProfile = () => {
+    setPUsername(profile?.username || '');
+    setPDisplayName(profile?.display_name || '');
+    setPBio(profile?.bio || '');
+    setPStatus(profile?.custom_status || '🟢 В сети');
+    setPAvatar(profile?.avatar_url || '');
+    setShowProfileModal(true);
+  };
+
+  // Сжатие и загрузка аватарки с устройства
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 180;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx?.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setPAvatar(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Сохранение профиля в базу
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+    const cleanNick = pUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!cleanNick) return alert('Укажи корректный никнейм (латиница и цифры)');
+
+    setSavingProfile(true);
     const { data, error } = await supabase
       .from('profiles')
-      .upsert({ id: session.user.id, username: clean })
+      .upsert({
+        id: session.user.id,
+        username: cleanNick,
+        display_name: pDisplayName.trim() || cleanNick,
+        bio: pBio.trim(),
+        custom_status: pStatus.trim() || '🟢 В сети',
+        avatar_url: pAvatar || null,
+      })
       .select()
       .single();
-    if (!error && data) {
+
+    setSavingProfile(false);
+    if (error) {
+      alert('Этот @никнейм уже занят другим пользователем');
+    } else if (data) {
       setProfile(data);
-      setEditingNick(false);
-    } else if (error) {
-      alert('Этот никнейм уже занят или недопустим');
+      setShowProfileModal(false);
     }
   };
 
@@ -131,15 +212,11 @@ export default function App() {
         localStorage.setItem('qvex_pending_nick', username.trim().toLowerCase());
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
-        if (data.user) {
-          await fetchProfile(data.user.id, email);
-        }
+        if (data.user) await fetchProfile(data.user.id, email);
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        if (data.user) {
-          await fetchProfile(data.user.id, email);
-        }
+        if (data.user) await fetchProfile(data.user.id, email);
       }
     } catch (err: any) {
       setAuthError(err.message || 'Ошибка входа');
@@ -195,7 +272,7 @@ export default function App() {
       const { data } = await supabase
         .from('profiles')
         .select('*')
-        .ilike('username', `%${searchQuery.trim()}%`)
+        .or(`username.ilike.%${searchQuery.trim()}%,display_name.ilike.%${searchQuery.trim()}%`)
         .neq('id', session.user.id)
         .limit(5);
       setSearchResults(data || []);
@@ -264,7 +341,7 @@ export default function App() {
     const fetchMessages = async () => {
       const { data } = await supabase
         .from('messages')
-        .select('*, sender:profiles(username)')
+        .select('*, sender:profiles(*)')
         .eq('room_id', activeRoom.id)
         .order('created_at', { ascending: true });
       setMessages(data || []);
@@ -280,7 +357,7 @@ export default function App() {
         async (payload) => {
           const { data: senderData } = await supabase
             .from('profiles')
-            .select('username')
+            .select('*')
             .eq('id', payload.new.sender_id)
             .single();
           setMessages((prev) => [...prev, { ...payload.new, sender: senderData }]);
@@ -317,6 +394,7 @@ export default function App() {
     setCapsuleMinutes(0);
   };
 
+  // ЭКРАН ВХОДА / РЕГИСТРАЦИИ
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
@@ -392,49 +470,40 @@ export default function App() {
     <div className="h-screen flex bg-[#0e0f12] text-gray-100 overflow-hidden">
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col bg-[#13151a] border-r border-[#23262f]`}>
-        <div className="p-4 border-b border-[#23262f] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <QvexLogo size={36} />
-            <div>
-              <div className="font-bold tracking-widest text-sm">QVEX</div>
-              {editingNick ? (
-                <div className="flex items-center gap-1 mt-0.5">
-                  <input
-                    type="text"
-                    value={newNickInput}
-                    onChange={(e) => setNewNickInput(e.target.value)}
-                    placeholder="новый_ник"
-                    className="bg-[#1e2129] border border-[#363b48] rounded px-1.5 py-0.5 text-xs w-28 focus:outline-none"
-                  />
-                  <button onClick={handleSaveNick} className="text-emerald-400 hover:text-emerald-300">
-                    <Check size={14} />
-                  </button>
-                  <button onClick={() => setEditingNick(false)} className="text-gray-400 hover:text-white">
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => {
-                    setNewNickInput(profile?.username || '');
-                    setEditingNick(true);
-                  }}
-                  className="text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1"
-                  title="Изменить никнейм"
-                >
-                  <span>@{profile?.username || 'загрузка...'}</span>
-                  <Edit2 size={10} />
-                </button>
-              )}
-            </div>
-          </div>
+        {/* Карточка текущего пользователя (кликабельная для настройки профиля) */}
+        <div className="p-3.5 border-b border-[#23262f] flex items-center justify-between gap-2">
           <button
-            onClick={() => supabase.auth.signOut()}
-            title="Выйти"
-            className="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-[#1e2129]"
+            onClick={openMyProfile}
+            className="flex items-center gap-3 text-left hover:bg-[#1b1e26] p-1.5 rounded-xl transition flex-1 min-w-0"
+            title="Настроить профиль QVEX"
           >
-            <LogOut size={18} />
+            <Avatar profile={profile} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-sm truncate flex items-center gap-1.5">
+                {profile?.display_name || profile?.username || 'Профиль'}
+              </div>
+              <div className="text-xs text-gray-400 truncate">
+                {profile?.custom_status || `@${profile?.username}`}
+              </div>
+            </div>
           </button>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={openMyProfile}
+              title="Настройки профиля"
+              className="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-[#1e2129]"
+            >
+              <Settings size={17} />
+            </button>
+            <button
+              onClick={() => supabase.auth.signOut()}
+              title="Выйти"
+              className="p-2 text-gray-400 hover:text-red-400 rounded-lg hover:bg-[#1e2129]"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
         </div>
 
         {/* Переключатель: Личные / Каналы */}
@@ -464,7 +533,7 @@ export default function App() {
               <Search size={16} className="text-gray-400 mr-2" />
               <input
                 type="text"
-                placeholder="Найти друга по нику..."
+                placeholder="Найти друга по имени или нику..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-transparent text-sm w-full focus:outline-none text-gray-200"
@@ -476,10 +545,13 @@ export default function App() {
                   <button
                     key={u.id}
                     onClick={() => startDirectChat(u)}
-                    className="w-full px-4 py-2.5 text-left text-sm hover:bg-[#2a2e39] flex items-center gap-2"
+                    className="w-full px-3 py-2.5 text-left text-sm hover:bg-[#2a2e39] flex items-center gap-2.5"
                   >
-                    <User size={15} className="text-gray-400" />
-                    <span>@{u.username}</span>
+                    <Avatar profile={u} size="sm" />
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{u.display_name || u.username}</div>
+                      <div className="text-xs text-gray-400 truncate">@{u.username}</div>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -506,7 +578,7 @@ export default function App() {
             </div>
           )}
           {rooms.map((r) => {
-            const title = r.is_channel ? r.name : `@${r.peer?.username || 'Собеседник'}`;
+            const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'Собеседник'}`;
             const isSelected = activeRoom?.id === r.id;
             return (
               <button
@@ -516,13 +588,17 @@ export default function App() {
                   isSelected ? 'bg-[#232731] border border-[#343946]' : 'hover:bg-[#1a1d24]'
                 }`}
               >
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-sm text-gray-200 shrink-0">
-                  {title.replace('@', '')[0]?.toUpperCase()}
-                </div>
+                {r.is_channel ? (
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-sm text-gray-200 shrink-0">
+                    {r.name?.[0]?.toUpperCase()}
+                  </div>
+                ) : (
+                  <Avatar profile={r.peer} size="md" />
+                )}
                 <div className="overflow-hidden">
                   <div className="font-medium text-sm truncate">{title}</div>
                   <div className="text-xs text-gray-400 truncate">
-                    {r.is_channel ? r.description || 'Публичный канал QVEX' : 'Личный чат'}
+                    {r.is_channel ? r.description || 'Публичный канал QVEX' : r.peer?.custom_status || `@${r.peer?.username}`}
                   </div>
                 </div>
               </button>
@@ -538,11 +614,12 @@ export default function App() {
             <QvexLogo size={72} />
             <h2 className="text-lg font-semibold text-gray-300 mt-4">Добро пожаловать в QVEX</h2>
             <p className="text-sm max-w-sm mt-1">
-              Выбери чат слева или найди друга по никнейму. Используй ветки ответов и капсулы времени прямо в переписке.
+              Нажми на свою аватарку слева вверху, чтобы настроить профиль, статус и описание, или выбери чат.
             </p>
           </div>
         ) : (
           <>
+            {/* Шапка чата (нажатие на собеседника открывает его профиль) */}
             <div className="h-16 px-4 border-b border-[#23262f] bg-[#13151a] flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
@@ -551,22 +628,31 @@ export default function App() {
                 >
                   ←
                 </button>
-                <div>
-                  <div className="font-semibold text-sm flex items-center gap-2">
-                    {activeRoom.is_channel ? activeRoom.name : `@${activeRoom.peer?.username}`}
-                    {activeRoom.is_channel && (
-                      <span className="text-[10px] uppercase tracking-wider bg-[#262a34] text-gray-300 px-2 py-0.5 rounded">
-                        Канал
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    {activeRoom.is_channel ? activeRoom.description || 'Канал сообщества' : 'В сети • Защищено QVEX'}
+                <div
+                  onClick={() => !activeRoom.is_channel && activeRoom.peer && setViewedProfile(activeRoom.peer)}
+                  className={`flex items-center gap-3 ${!activeRoom.is_channel ? 'cursor-pointer hover:opacity-85' : ''}`}
+                >
+                  {!activeRoom.is_channel && <Avatar profile={activeRoom.peer} size="sm" />}
+                  <div>
+                    <div className="font-semibold text-sm flex items-center gap-2">
+                      {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
+                      {activeRoom.is_channel && (
+                        <span className="text-[10px] uppercase tracking-wider bg-[#262a34] text-gray-300 px-2 py-0.5 rounded">
+                          Канал
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      {activeRoom.is_channel
+                        ? activeRoom.description || 'Канал сообщества'
+                        : activeRoom.peer?.custom_status || `@${activeRoom.peer?.username}`}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
+            {/* Сообщения */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages.map((m) => {
                 const isMine = m.sender_id === session.user.id;
@@ -622,6 +708,7 @@ export default function App() {
               <div ref={messagesEndRef} />
             </div>
 
+            {/* Ввод сообщения */}
             {canPost ? (
               <div className="p-3 bg-[#13151a] border-t border-[#23262f]">
                 {(replyTo || capsuleMinutes > 0) && (
@@ -652,7 +739,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setCapsuleMinutes(capsuleMinutes === 0 ? 1 : capsuleMinutes === 1 ? 60 : 0)}
-                    title="Капсула времени (сообщение с отложенным открытием)"
+                    title="Капсула времени"
                     className={`p-2.5 rounded-xl border transition ${
                       capsuleMinutes > 0
                         ? 'bg-amber-500/20 border-amber-400 text-amber-300'
@@ -686,6 +773,131 @@ export default function App() {
           </>
         )}
       </div>
+
+      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ */}
+      {showProfileModal && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-lg">Профиль QVEX</h3>
+              <button onClick={() => setShowProfileModal(false)} className="text-gray-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              {/* Аватарка */}
+              <div className="flex flex-col items-center gap-3">
+                <div className="relative group">
+                  <Avatar profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }} size="lg" />
+                  <label className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
+                    <Camera size={22} className="text-white" />
+                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                  </label>
+                </div>
+                <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
+                  Выбрать фото с устройства
+                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Отображаемое имя</label>
+                <input
+                  type="text"
+                  placeholder="Например: Ярослав"
+                  value={pDisplayName}
+                  onChange={(e) => setPDisplayName(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Никнейм (@username)</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="chech_ya"
+                  value={pUsername}
+                  onChange={(e) => setPUsername(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Статус</label>
+                <input
+                  type="text"
+                  placeholder="Что делаешь сейчас?"
+                  value={pStatus}
+                  onChange={(e) => setPStatus(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 mb-2"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {STATUS_PRESETS.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setPStatus(st)}
+                      className="text-xs bg-[#222631] hover:bg-[#2c313f] border border-[#343949] px-2.5 py-1 rounded-lg text-gray-300 transition"
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">О себе</label>
+                <textarea
+                  rows={2}
+                  placeholder="Пара слов о себе или ссылка..."
+                  value={pBio}
+                  onChange={(e) => setPBio(e.target.value)}
+                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-2.5 rounded-xl hover:opacity-90 transition"
+              >
+                {savingProfile ? 'Сохранение...' : 'Сохранить профиль'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* МОДАЛЬНОЕ ОКНО: ПРОСМОТР КАРТОЧКИ СОБЕСЕДНИКА */}
+      {viewedProfile && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-sm text-center relative shadow-2xl">
+            <button
+              onClick={() => setViewedProfile(null)}
+              className="absolute right-4 top-4 text-gray-400 hover:text-white"
+            >
+              <X size={20} />
+            </button>
+            <div className="flex justify-center mb-3">
+              <Avatar profile={viewedProfile} size="lg" />
+            </div>
+            <h3 className="font-bold text-lg">{viewedProfile.display_name || viewedProfile.username}</h3>
+            <p className="text-xs text-gray-400">@{viewedProfile.username}</p>
+            {viewedProfile.custom_status && (
+              <div className="inline-block mt-2 text-xs bg-[#222631] border border-[#343949] px-3 py-1 rounded-full text-gray-200">
+                {viewedProfile.custom_status}
+              </div>
+            )}
+            {viewedProfile.bio && (
+              <p className="text-sm text-gray-300 mt-4 bg-[#1c2029] p-3 rounded-xl border border-[#2a2f3c]">
+                {viewedProfile.bio}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА */}
       {showCreateChannel && (
