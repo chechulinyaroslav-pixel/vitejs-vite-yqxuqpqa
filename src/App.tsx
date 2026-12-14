@@ -231,21 +231,59 @@ const playNotifySound = () => {
   }
 };
 
+// Проверка, запущено ли приложение как уже установленное PWA
+const checkIsInstalled = () => {
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as any).standalone === true ||
+    document.referrer.includes('android-app://');
+  return isStandalone || localStorage.getItem('qvex_installed') === 'true';
+};
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
 
-  // Событие установки PWA (ПК / Android)
+  // Состояние установки PWA (ПК / Android / iOS)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(checkIsInstalled);
 
   useEffect(() => {
-    const handler = (e: any) => {
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    const onDisplayModeChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setIsAppInstalled(true);
+        localStorage.setItem('qvex_installed', 'true');
+      }
+    };
+
+    const onBeforeInstall = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
+      // Если браузер сам предлагает установку, значит приложение ещё не установлено в этом браузере
+      if (!window.matchMedia('(display-mode: standalone)').matches) {
+        setIsAppInstalled(false);
+        localStorage.removeItem('qvex_installed');
+      }
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+
+    const onAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsAppInstalled(true);
+      setShowInstallModal(false);
+      localStorage.setItem('qvex_installed', 'true');
+    };
+
+    mediaQuery.addEventListener('change', onDisplayModeChange);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    return () => {
+      mediaQuery.removeEventListener('change', onDisplayModeChange);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, []);
 
   const handleInstallClick = async () => {
@@ -254,6 +292,8 @@ export default function App() {
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
         setDeferredPrompt(null);
+        setIsAppInstalled(true);
+        localStorage.setItem('qvex_installed', 'true');
       }
     } else {
       setShowInstallModal(true);
@@ -710,12 +750,14 @@ export default function App() {
             {isRegister ? t.hasAccount : t.noAccount}
           </button>
 
-          <button
-            onClick={handleInstallClick}
-            className="w-full mt-4 pt-4 border-t border-[#23262f] flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition"
-          >
-            <Download size={14} /> {t.downloadApp}
-          </button>
+          {!isAppInstalled && (
+            <button
+              onClick={handleInstallClick}
+              className="w-full mt-4 pt-4 border-t border-[#23262f] flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition"
+            >
+              <Download size={14} /> {t.downloadApp}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -861,16 +903,18 @@ export default function App() {
           })}
         </div>
 
-        {/* Кнопка скачивания приложения на ПК и телефон */}
-        <div className="p-3 border-t border-[#23262f]">
-          <button
-            onClick={handleInstallClick}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-[#1b1f28] hover:bg-[#252a36] border border-[#303543] rounded-xl text-xs font-medium text-gray-200 transition"
-          >
-            <Download size={15} className="text-gray-300" />
-            <span>{t.downloadApp}</span>
-          </button>
-        </div>
+        {/* Кнопка скачивания приложения (скрывается после установки и внутри PWA) */}
+        {!isAppInstalled && (
+          <div className="p-3 border-t border-[#23262f]">
+            <button
+              onClick={handleInstallClick}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-[#1b1f28] hover:bg-[#252a36] border border-[#303543] rounded-xl text-xs font-medium text-gray-200 transition"
+            >
+              <Download size={15} className="text-gray-300" />
+              <span>{t.downloadApp}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ПРАВАЯ ПАНЕЛЬ */}
@@ -1112,8 +1156,12 @@ export default function App() {
               <button
                 onClick={async () => {
                   deferredPrompt.prompt();
-                  await deferredPrompt.userChoice;
-                  setDeferredPrompt(null);
+                  const { outcome } = await deferredPrompt.userChoice;
+                  if (outcome === 'accepted') {
+                    setDeferredPrompt(null);
+                    setIsAppInstalled(true);
+                    localStorage.setItem('qvex_installed', 'true');
+                  }
                   setShowInstallModal(false);
                 }}
                 className="w-full py-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold rounded-xl hover:opacity-90 transition flex items-center justify-center gap-2 text-sm"
