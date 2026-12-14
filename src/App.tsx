@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
-  CornerDownRight, Clock, Lock, User, X, Camera, Settings, Sparkles
+  CornerDownRight, Clock, Lock, X, Camera, Settings
 } from 'lucide-react';
 
-// Векторный логотип QVEX
+// Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
     <defs>
@@ -470,7 +470,7 @@ export default function App() {
     <div className="h-screen flex bg-[#0e0f12] text-gray-100 overflow-hidden">
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col bg-[#13151a] border-r border-[#23262f]`}>
-        {/* Карточка текущего пользователя (кликабельная для настройки профиля) */}
+        {/* Карточка текущего пользователя */}
         <div className="p-3.5 border-b border-[#23262f] flex items-center justify-between gap-2">
           <button
             onClick={openMyProfile}
@@ -619,7 +619,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            {/* Шапка чата (нажатие на собеседника открывает его профиль) */}
+            {/* Шапка чата */}
             <div className="h-16 px-4 border-b border-[#23262f] bg-[#13151a] flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
