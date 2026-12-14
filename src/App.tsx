@@ -3,7 +3,8 @@ import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
-  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus
+  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus,
+  Link2, Copy, Check, QrCode
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -63,6 +64,12 @@ const TRANSLATIONS = {
     removeStatus: 'Убрать статус',
     bioLabel: 'О себе',
     bioPlaceholder: 'Пара слов о себе или ссылка...',
+    inviteSectionTitle: 'Ссылка и QR-код для быстрого чата',
+    inviteHint: 'Отправь ссылку другу или покажи QR-код — чат откроется автоматически.',
+    copied: 'Скопировано!',
+    copyLink: 'Копировать',
+    showQr: 'QR-код',
+    hideQr: 'Скрыть QR',
     saving: 'Сохранение...',
     saveProfile: 'Сохранить профиль',
     newChannelTitle: 'Новый канал в QVEX',
@@ -146,6 +153,12 @@ const TRANSLATIONS = {
     removeStatus: 'Clear status',
     bioLabel: 'Bio',
     bioPlaceholder: 'A few words about yourself or a link...',
+    inviteSectionTitle: 'Direct Invite Link & QR Code',
+    inviteHint: 'Share this link or scan the QR code to start a chat instantly.',
+    copied: 'Copied!',
+    copyLink: 'Copy',
+    showQr: 'QR Code',
+    hideQr: 'Hide QR',
     saving: 'Saving...',
     saveProfile: 'Save Profile',
     newChannelTitle: 'New QVEX Channel',
@@ -195,44 +208,83 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
   </svg>
 );
 
-// Маскот QVEX — кибер-кот «Векс» в графитово-металлическом стиле
+// Минималистичный маскот QVEX «Векс» в духе классического Спотти, но в графитово-серебристой эстетике
 const QvexMascot = ({ size = 84 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
     <defs>
-      <linearGradient id="vexBody" x1="20" y1="15" x2="100" y2="105" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#323744" />
-        <stop offset="50%" stopColor="#1d2028" />
-        <stop offset="100%" stopColor="#12141a" />
-      </linearGradient>
-      <linearGradient id="vexSteel" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#e5e7eb" />
+      <linearGradient id="vexSteelBg" x1="20" y1="15" x2="100" y2="105" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#d1d5db" />
         <stop offset="55%" stopColor="#9ca3af" />
-        <stop offset="100%" stopColor="#4b5563" />
+        <stop offset="100%" stopColor="#6b7280" />
+      </linearGradient>
+      <linearGradient id="vexDarkFur" x1="30" y1="20" x2="90" y2="110" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#262a34" />
+        <stop offset="100%" stopColor="#13151b" />
       </linearGradient>
     </defs>
-    {/* Свечение-подложка */}
-    <circle cx="60" cy="64" r="46" fill="#181b22" stroke="#2d323e" strokeWidth="1.5" />
-    {/* Левое и правое кибер-ухо */}
-    <path d="M27 52L23 21L47 36Z" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d="M93 52L97 21L73 36Z" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.2" strokeLinejoin="round" />
-    {/* Внутренние металлические вставки в ушах */}
-    <path d="M30 45L28 29L41 37Z" fill="url(#vexSteel)" opacity="0.65" />
-    <path d="M90 45L92 29L79 37Z" fill="url(#vexSteel)" opacity="0.65" />
-    {/* Голова-шлем */}
-    <rect x="24" y="34" width="72" height="56" rx="26" fill="url(#vexBody)" stroke="url(#vexSteel)" strokeWidth="2.4" />
-    {/* Тёмный визор */}
-    <rect x="32" y="47" width="56" height="24" rx="12" fill="#0d0f13" stroke="#3b4150" strokeWidth="1.5" />
-    {/* Левый глаз-индикатор */}
-    <path d="M40 60C42 55 48 55 50 60" stroke="url(#vexSteel)" strokeWidth="3" strokeLinecap="round" />
-    {/* Правый глаз в виде фирменного кольца Q */}
-    <circle cx="74" cy="59" r="5.5" stroke="url(#vexSteel)" strokeWidth="2.5" />
-    <path d="M77.5 62.5L81 66" stroke="url(#vexSteel)" strokeWidth="2.5" strokeLinecap="round" />
-    {/* Носик и ухмылка */}
-    <path d="M57 76L60 79L63 76Z" fill="url(#vexSteel)" />
-    <path d="M52 82C55 85 65 85 68 82" stroke="url(#vexSteel)" strokeWidth="2" strokeLinecap="round" />
-    {/* Боковые наушники-антенны */}
-    <rect x="18" y="52" width="6" height="20" rx="3" fill="url(#vexSteel)" />
-    <rect x="96" y="52" width="6" height="20" rx="3" fill="url(#vexSteel)" />
+
+    {/* Круглая серебристая подложка-медальон */}
+    <circle cx="60" cy="60" r="48" fill="url(#vexSteelBg)" />
+    <circle cx="60" cy="60" r="46" stroke="#181a20" strokeWidth="2" opacity="0.25" />
+
+    {/* Хвостик */}
+    <path
+      d="M78 90C88 89 94 81 91 74"
+      stroke="url(#vexDarkFur)"
+      strokeWidth="6.5"
+      strokeLinecap="round"
+    />
+
+    {/* Тело-капля */}
+    <path
+      d="M41 101C41 85 48 75 60 75C72 75 79 85 79 101H41Z"
+      fill="url(#vexDarkFur)"
+    />
+
+    {/* Светлая грудка */}
+    <path
+      d="M52 101C52 91 55 85 60 85C65 85 68 91 68 101H52Z"
+      fill="#e5e7eb"
+    />
+
+    {/* Левое и правое мягкое ушко (как у Спотти) */}
+    <path
+      d="M36 47C30 35 33 25 42 29C46 31 48 36 49 41"
+      fill="url(#vexDarkFur)"
+    />
+    <path
+      d="M84 47C90 35 87 25 78 29C74 31 72 36 71 41"
+      fill="url(#vexDarkFur)"
+    />
+
+    {/* Большая выразительная голова */}
+    <ellipse cx="60" cy="56" rx="26" ry="22" fill="url(#vexDarkFur)" />
+
+    {/* Фирменное «пятно» на правом глазу в стальном оттенке (отсылка к Спотти) */}
+    <ellipse cx="70" cy="54" rx="9.5" ry="8.5" fill="#4b5563" opacity="0.65" />
+
+    {/* Минималистичные глаза-точки */}
+    <circle cx="50" cy="54" r="3" fill="#f3f4f6" />
+    <circle cx="70" cy="54" r="3" fill="#f3f4f6" />
+
+    {/* Носик и добрая улыбка */}
+    <ellipse cx="60" cy="61.5" rx="3.2" ry="2.2" fill="#d1d5db" />
+    <path
+      d="M55.5 65.5C57.5 67.5 62.5 67.5 64.5 65.5"
+      stroke="#d1d5db"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+
+    {/* Ошейник и миниатюрный жетон Q */}
+    <path
+      d="M47 77C52 79.5 68 79.5 73 77"
+      stroke="#9ca3af"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+    />
+    <circle cx="60" cy="81.5" r="3.5" fill="#181b22" stroke="#e5e7eb" strokeWidth="1.6" />
+    <path d="M62 83.5L64 85.5" stroke="#e5e7eb" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
 
@@ -374,6 +426,16 @@ export default function App() {
   const isPremium = Boolean(profile?.is_premium);
   const maxReactionsPerUser = isPremium ? 3 : 1;
 
+  // Перехват пригласительной ссылки ?add=username из адресной строки
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const addNick = params.get('add');
+    if (addNick) {
+      localStorage.setItem('qvex_invite_add', addNick.trim().toLowerCase());
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
   // Состояние установки PWA
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
@@ -447,13 +509,15 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [viewedProfile, setViewedProfile] = useState<any>(null);
 
-  // Поля формы профиля
+  // Поля формы профиля + QR и копирование ссылки
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
   const [pBio, setPBio] = useState('');
   const [pStatus, setPStatus] = useState('');
   const [pAvatar, setPAvatar] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [showProfileQr, setShowProfileQr] = useState(false);
 
   // Авторизация
   const [isRegister, setIsRegister] = useState(false);
@@ -535,6 +599,8 @@ export default function App() {
     setPBio(profile?.bio || '');
     setPStatus(profile?.custom_status || '');
     setPAvatar(profile?.avatar_url || '');
+    setCopiedInvite(false);
+    setShowProfileQr(false);
     setShowProfileModal(true);
   };
 
@@ -646,6 +712,41 @@ export default function App() {
         }
       }
       setRooms(list);
+
+      // Если пользователь перешёл по пригласительной ссылке ?add=username
+      const pendingInvite = localStorage.getItem('qvex_invite_add');
+      if (pendingInvite) {
+        localStorage.removeItem('qvex_invite_add');
+        const alreadyInList = list.find((r) => r.peer?.username === pendingInvite);
+        if (alreadyInList) {
+          setActiveRoom(alreadyInList);
+        } else {
+          const { data: targetUser } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('username', pendingInvite)
+            .neq('id', session.user.id)
+            .maybeSingle();
+
+          if (targetUser) {
+            const { data: newRoom } = await supabase
+              .from('rooms')
+              .insert({ is_channel: false, owner_id: session.user.id })
+              .select()
+              .single();
+
+            if (newRoom) {
+              await supabase.from('room_members').insert([
+                { room_id: newRoom.id, user_id: session.user.id, role: 'admin' },
+                { room_id: newRoom.id, user_id: targetUser.id, role: 'member' },
+              ]);
+              const roomObj = { ...newRoom, peer: targetUser };
+              setRooms((prev) => [roomObj, ...prev]);
+              setActiveRoom(roomObj);
+            }
+          }
+        }
+      }
     }
   };
 
@@ -819,16 +920,13 @@ export default function App() {
     const alreadyHadThis = (currentReactions[reactionId] || []).includes(myId);
 
     if (alreadyHadThis) {
-      // Снимаем текущую реакцию
       currentReactions[reactionId] = currentReactions[reactionId].filter((id) => id !== myId);
       if (currentReactions[reactionId].length === 0) delete currentReactions[reactionId];
     } else {
-      // Проверяем, сколько реакций пользователь уже поставил на это сообщение
       const myActiveTypes = Object.keys(currentReactions).filter((key) =>
         (currentReactions[key] || []).includes(myId)
       );
 
-      // Если лимит достигнут (1 для обычных), убираем самую раннюю реакцию и заменяем новой
       while (myActiveTypes.length >= maxReactionsPerUser) {
         const oldestKey = myActiveTypes.shift()!;
         currentReactions[oldestKey] = currentReactions[oldestKey].filter((id) => id !== myId);
@@ -874,6 +972,17 @@ export default function App() {
   const bgSidebar = theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#13151a]';
   const bgCard = theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
   const msgFontClass = fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm';
+
+  // Пригласительная ссылка для текущего профиля
+  const currentNickForLink = (pUsername || profile?.username || '').trim().toLowerCase();
+  const inviteLink = `${window.location.origin}/?add=${encodeURIComponent(currentNickForLink)}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&bgcolor=161920&color=e5e7eb&margin=8&data=${encodeURIComponent(inviteLink)}`;
+
+  const handleCopyInviteLink = () => {
+    navigator.clipboard.writeText(inviteLink);
+    setCopiedInvite(true);
+    setTimeout(() => setCopiedInvite(false), 2000);
+  };
 
   // ЭКРАН ВХОДА / РЕГИСТРАЦИИ
   if (!session) {
@@ -1069,7 +1178,7 @@ export default function App() {
         <div className="flex-1 overflow-y-auto px-2 space-y-1">
           {rooms.length === 0 && (
             <div className="flex flex-col items-center text-center text-xs text-gray-500 mt-8 px-4 gap-3">
-              <QvexMascot size={60} />
+              <QvexMascot size={62} />
               <p>{tab === 'chats' ? t.noChats : t.noChannels}</p>
             </div>
           )}
@@ -1122,7 +1231,7 @@ export default function App() {
           <div className="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto">
             <div className="max-w-lg w-full text-center">
               <div className="flex items-center justify-center gap-3">
-                <QvexMascot size={84} />
+                <QvexMascot size={88} />
               </div>
               <h2 className="text-2xl font-bold tracking-wide text-gray-100 mt-4">
                 {t.welcomeTitle}
@@ -1263,7 +1372,6 @@ export default function App() {
                           : 'bg-[#16181f] border-[#242832] text-gray-200'
                       }`}
                     >
-                      {/* Ветка */}
                       {parentMsg && (
                         <div className="mb-1.5 pl-2.5 border-l-2 border-gray-400 text-xs text-gray-400 bg-black/20 py-1 pr-2 rounded-r">
                           <span className="font-semibold">@{parentMsg.sender?.username}: </span>
@@ -1271,7 +1379,6 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Метка отложенной отправки */}
                       {isSched && (
                         <div className="flex items-center gap-1.5 text-gray-300 text-[11px] mb-1">
                           <Clock size={12} />
@@ -1282,12 +1389,10 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Текст сообщения */}
                       <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
                         {cleanText(m.content)}
                       </div>
 
-                      {/* Отображение поставленных металлических реакций QVEX */}
                       {Object.keys(reactionsObj).length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
                           {Object.entries(reactionsObj).map(([rId, userIds]) => {
@@ -1310,7 +1415,6 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Нижняя строка */}
                       <div className="flex items-center justify-between gap-3 mt-1.5 text-[10px] text-gray-400">
                         <div className="flex items-center gap-2">
                           <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -1351,7 +1455,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Всплывающая панель выбора металлической реакции (макс. 1 на пользователя) */}
                       {openReactionPickerId === m.id && (
                         <div
                           onClick={(e) => e.stopPropagation()}
@@ -1415,7 +1518,6 @@ export default function App() {
                 )}
 
                 <form onSubmit={sendMessage} className="flex items-center gap-2">
-                  {/* Исчезающее сообщение */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1432,7 +1534,6 @@ export default function App() {
                     <Flame size={18} />
                   </button>
 
-                  {/* Отложенная отправка */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1668,7 +1769,7 @@ export default function App() {
         </div>
       )}
 
-      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ */}
+      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ + ССЫЛКА И QR-КОД */}
       {showProfileModal && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
@@ -1704,6 +1805,59 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              {/* Блок пригласительной ссылки и QR-кода */}
+              {currentNickForLink && (
+                <div className="p-3.5 bg-[#1b1e27] border border-[#2e3342] rounded-xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
+                      <Link2 size={14} className="text-gray-400" /> {t.inviteSectionTitle}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowProfileQr(!showProfileQr)}
+                      className="text-xs text-gray-300 hover:text-white bg-[#252936] border border-[#353b4d] px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+                    >
+                      <QrCode size={13} /> {showProfileQr ? t.hideQr : t.showQr}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={inviteLink}
+                      onClick={(e) => (e.target as HTMLInputElement).select()}
+                      className="flex-1 bg-[#13151c] border border-[#2a2f3d] rounded-lg px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none truncate"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCopyInviteLink}
+                      className="px-3 py-1.5 bg-[#282d3b] hover:bg-[#323849] border border-[#3b4256] rounded-lg text-xs font-medium text-gray-100 flex items-center gap-1.5 shrink-0 transition"
+                    >
+                      {copiedInvite ? <Check size={13} className="text-gray-200" /> : <Copy size={13} />}
+                      {copiedInvite ? t.copied : t.copyLink}
+                    </button>
+                  </div>
+
+                  {showProfileQr && (
+                    <div className="pt-2 flex flex-col items-center gap-2">
+                      <div className="p-2.5 bg-[#161920] border border-[#343a4b] rounded-2xl shadow-inner">
+                        <img
+                          src={qrImageUrl}
+                          alt="QVEX QR"
+                          className="w-40 h-40 rounded-lg"
+                        />
+                      </div>
+                      <span className="text-[11px] text-gray-400 text-center">@{currentNickForLink}</span>
+                    </div>
+                  )}
+
+                  <p className="text-[11px] text-gray-500 leading-snug">
+                    {t.inviteHint}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs text-gray-400 mb-1">{t.displayName}</label>
