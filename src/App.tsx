@@ -208,83 +208,68 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
   </svg>
 );
 
-// Минималистичный маскот QVEX «Векс» в духе классического Спотти, но в графитово-серебристой эстетике
-const QvexMascot = ({ size = 84 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
-    <defs>
-      <linearGradient id="vexSteelBg" x1="20" y1="15" x2="100" y2="105" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#d1d5db" />
-        <stop offset="55%" stopColor="#9ca3af" />
-        <stop offset="100%" stopColor="#6b7280" />
-      </linearGradient>
-      <linearGradient id="vexDarkFur" x1="30" y1="20" x2="90" y2="110" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#262a34" />
-        <stop offset="100%" stopColor="#13151b" />
-      </linearGradient>
-    </defs>
+// Маскот Векс: Ультра-минималистичная пиксельная техно-кошка (Концепт 2)
+// С контрастным серебристым контуром, чтобы не сливаться с тёмным фоном, и светящимся Q-глазом.
+const QvexMascot = ({ size = 88 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 28 28"
+    fill="none"
+    shapeRendering="crispEdges"
+    className="shrink-0 drop-shadow-[0_4px_12px_rgba(255,255,255,0.06)]"
+  >
+    {/* Контур головы (серебристый/светло-серый, чтобы выделяться на тёмном фоне) */}
+    {/* Уши контур */}
+    <rect x="5" y="4" width="2" height="1" fill="#cbd5e1" />
+    <rect x="4" y="5" width="3" height="1" fill="#cbd5e1" />
+    <rect x="4" y="6" width="3" height="1" fill="#cbd5e1" />
+    <rect x="5" y="7" width="2" height="1" fill="#cbd5e1" />
+    <rect x="21" y="4" width="2" height="1" fill="#cbd5e1" />
+    <rect x="21" y="5" width="3" height="1" fill="#cbd5e1" />
+    <rect x="21" y="6" width="3" height="1" fill="#cbd5e1" />
+    <rect x="21" y="7" width="2" height="1" fill="#cbd5e1" />
 
-    {/* Круглая серебристая подложка-медальон */}
-    <circle cx="60" cy="60" r="48" fill="url(#vexSteelBg)" />
-    <circle cx="60" cy="60" r="46" stroke="#181a20" strokeWidth="2" opacity="0.25" />
+    {/* Основной контур черепа */}
+    <rect x="6" y="8" width="16" height="1" fill="#cbd5e1" />
+    <rect x="4" y="9" width="2" height="4" fill="#cbd5e1" />
+    <rect x="22" y="9" width="2" height="4" fill="#cbd5e1" />
+    <rect x="3" y="13" width="1" height="5" fill="#cbd5e1" />
+    <rect x="24" y="13" width="1" height="5" fill="#cbd5e1" />
+    <rect x="4" y="18" width="2" height="1" fill="#cbd5e1" />
+    <rect x="22" y="18" width="2" height="1" fill="#cbd5e1" />
+    <rect x="5" y="19" width="18" height="1" fill="#cbd5e1" />
 
-    {/* Хвостик */}
-    <path
-      d="M78 90C88 89 94 81 91 74"
-      stroke="url(#vexDarkFur)"
-      strokeWidth="6.5"
-      strokeLinecap="round"
-    />
+    {/* Заливка ушей (тёмный графит + внутренний акцент) */}
+    <rect x="5" y="5" width="1" height="3" fill="#1b1e26" />
+    <rect x="6" y="6" width="1" height="2" fill="#1b1e26" />
+    <rect x="7" y="7" width="1" height="1" fill="#2d323f" />
+    <rect x="22" y="5" width="1" height="3" fill="#1b1e26" />
+    <rect x="21" y="6" width="1" height="2" fill="#1b1e26" />
+    <rect x="20" y="7" width="1" height="1" fill="#2d323f" />
 
-    {/* Тело-капля */}
-    <path
-      d="M41 101C41 85 48 75 60 75C72 75 79 85 79 101H41Z"
-      fill="url(#vexDarkFur)"
-    />
+    {/* Заливка головы (тёмный графит #16181f / #1b1e26) */}
+    <rect x="6" y="9" width="16" height="10" fill="#14161b" />
+    <rect x="5" y="10" width="18" height="8" fill="#14161b" />
+    <rect x="4" y="12" width="20" height="5" fill="#14161b" />
 
-    {/* Светлая грудка */}
-    <path
-      d="M52 101C52 91 55 85 60 85C65 85 68 91 68 101H52Z"
-      fill="#e5e7eb"
-    />
+    {/* Правый глаз (простая светлая пиксельная точка) */}
+    <rect x="8" y="12" width="1" height="1" fill="#8e95a5" />
 
-    {/* Левое и правое мягкое ушко (как у Спотти) */}
-    <path
-      d="M36 47C30 35 33 25 42 29C46 31 48 36 49 41"
-      fill="url(#vexDarkFur)"
-    />
-    <path
-      d="M84 47C90 35 87 25 78 29C74 31 72 36 71 41"
-      fill="url(#vexDarkFur)"
-    />
+    {/* ЛЕВЫЙ ГЛАЗ: СВЕТЯЩАЯСЯ БУКВА Q (фирменный акцент QVEX) */}
+    <rect x="15" y="11" width="5" height="1" fill="#ffffff" />
+    <rect x="15" y="15" width="5" height="1" fill="#ffffff" />
+    <rect x="14" y="12" width="1" height="3" fill="#ffffff" />
+    <rect x="20" y="12" width="1" height="3" fill="#ffffff" />
+    {/* Хвостик буквы Q */}
+    <rect x="19" y="15" width="2" height="2" fill="#ffffff" />
 
-    {/* Большая выразительная голова */}
-    <ellipse cx="60" cy="56" rx="26" ry="22" fill="url(#vexDarkFur)" />
+    {/* Маленький пиксельный носик */}
+    <rect x="12" y="14" width="1" height="1" fill="#cbd5e1" />
 
-    {/* Фирменное «пятно» на правом глазу в стальном оттенке (отсылка к Спотти) */}
-    <ellipse cx="70" cy="54" rx="9.5" ry="8.5" fill="#4b5563" opacity="0.65" />
-
-    {/* Минималистичные глаза-точки */}
-    <circle cx="50" cy="54" r="3" fill="#f3f4f6" />
-    <circle cx="70" cy="54" r="3" fill="#f3f4f6" />
-
-    {/* Носик и добрая улыбка */}
-    <ellipse cx="60" cy="61.5" rx="3.2" ry="2.2" fill="#d1d5db" />
-    <path
-      d="M55.5 65.5C57.5 67.5 62.5 67.5 64.5 65.5"
-      stroke="#d1d5db"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-
-    {/* Ошейник и миниатюрный жетон Q */}
-    <path
-      d="M47 77C52 79.5 68 79.5 73 77"
-      stroke="#9ca3af"
-      strokeWidth="3.5"
-      strokeLinecap="round"
-    />
-    <circle cx="60" cy="81.5" r="3.5" fill="#181b22" stroke="#e5e7eb" strokeWidth="1.6" />
-    <path d="M62 83.5L64 85.5" stroke="#e5e7eb" strokeWidth="1.6" strokeLinecap="round" />
+    {/* Пиксельный ошейник со стальным жетоном (чтобы голова не летела в воздухе) */}
+    <rect x="9" y="20" width="10" height="1" fill="#474d5b" />
+    <rect x="13" y="21" width="2" height="2" fill="#cbd5e1" />
   </svg>
 );
 
@@ -1178,7 +1163,7 @@ export default function App() {
         <div className="flex-1 overflow-y-auto px-2 space-y-1">
           {rooms.length === 0 && (
             <div className="flex flex-col items-center text-center text-xs text-gray-500 mt-8 px-4 gap-3">
-              <QvexMascot size={62} />
+              <QvexMascot size={64} />
               <p>{tab === 'chats' ? t.noChats : t.noChannels}</p>
             </div>
           )}
@@ -1231,7 +1216,7 @@ export default function App() {
           <div className="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto">
             <div className="max-w-lg w-full text-center">
               <div className="flex items-center justify-center gap-3">
-                <QvexMascot size={88} />
+                <QvexMascot size={92} />
               </div>
               <h2 className="text-2xl font-bold tracking-wide text-gray-100 mt-4">
                 {t.welcomeTitle}
