@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
-  CornerDownRight, Clock, Lock, X, Camera, Settings, Trash2,
-  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor
+  CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
+  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -30,19 +30,25 @@ const TRANSLATIONS = {
     channelBadge: 'Канал',
     welcomeTitle: 'Добро пожаловать в QVEX',
     welcomeDesc: 'Современный мессенджер без лишнего шума. Вот что здесь доступно:',
-    featChatsTitle: 'Личные чаты',
-    featChatsDesc: 'Мгновенная переписка с друзьями по @никнейму в реальном времени.',
+    featChatsTitle: 'Личные чаты и ветки',
+    featChatsDesc: 'Мгновенная переписка по @никнейму с удобными ветками ответов.',
     featChannelsTitle: 'Авторские каналы',
     featChannelsDesc: 'Создавай собственные ленты постов и читай каналы других авторов.',
-    featCapsuleTitle: 'Капсулы времени',
-    featCapsuleDesc: 'Запечатай сообщение на 1 или 60 минут — оно откроется строго по таймеру.',
-    featThreadsTitle: 'Ветки обсуждений',
-    featThreadsDesc: 'Отвечай на конкретные сообщения в чатах и каналах, не теряя нить диалога.',
+    featBurnTitle: 'Исчезающие сообщения',
+    featBurnDesc: 'Отправляй секретные сообщения с таймером самоуничтожения и отложенной отправкой.',
+    featReactTitle: 'Реакции и закрепы',
+    featReactDesc: 'Ставь быстрые эмодзи-реакции и закрепляй важные сообщения вверху чата.',
     welcomeHint: 'Выбери диалог слева или введи никнейм друга в поиске, чтобы начать общение.',
-    capsuleOpensAt: 'Капсула времени откроется в',
+    scheduledFor: 'Запланировано на',
+    expiresIn: 'Исчезнет через',
+    sec: 'с',
     thread: 'Ветка',
+    pin: 'Закрепить',
+    unpin: 'Открепить',
+    pinnedMsg: 'Закреплённое сообщение',
     threadTo: 'Ветка к:',
-    capsuleFor: 'Капсула на',
+    burnTimer: 'Сгорит через',
+    scheduleTimer: 'Отправить через',
     min: 'мин.',
     postPlaceholder: 'Написать пост в канал...',
     msgPlaceholder: 'Сообщение в QVEX...',
@@ -108,19 +114,25 @@ const TRANSLATIONS = {
     channelBadge: 'Channel',
     welcomeTitle: 'Welcome to QVEX',
     welcomeDesc: 'Modern messenger without unnecessary noise. Here is what you can do:',
-    featChatsTitle: 'Direct Chats',
-    featChatsDesc: 'Instant real-time messaging with friends using their @username.',
+    featChatsTitle: 'Direct Chats & Threads',
+    featChatsDesc: 'Instant real-time messaging by @username with clean reply threads.',
     featChannelsTitle: 'Creator Channels',
     featChannelsDesc: 'Launch your own post feeds and follow channels from other creators.',
-    featCapsuleTitle: 'Time Capsules',
-    featCapsuleDesc: 'Seal a message for 1 or 60 minutes — it unlocks strictly on timer.',
-    featThreadsTitle: 'Discussion Threads',
-    featThreadsDesc: 'Reply to specific messages in chats and channels without losing context.',
+    featBurnTitle: 'Disappearing & Scheduled',
+    featBurnDesc: 'Send self-destructing secret messages or schedule messages for later.',
+    featReactTitle: 'Reactions & Pins',
+    featReactDesc: 'React with quick emojis and pin important messages at the top of chats.',
     welcomeHint: 'Select a chat on the left or search for a friend to start talking.',
-    capsuleOpensAt: 'Time capsule unlocks at',
+    scheduledFor: 'Scheduled for',
+    expiresIn: 'Disappears in',
+    sec: 's',
     thread: 'Thread',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    pinnedMsg: 'Pinned message',
     threadTo: 'Thread to:',
-    capsuleFor: 'Capsule for',
+    burnTimer: 'Self-destruct in',
+    scheduleTimer: 'Send later in',
     min: 'min.',
     postPlaceholder: 'Write a channel post...',
     msgPlaceholder: 'Message in QVEX...',
@@ -165,6 +177,8 @@ const TRANSLATIONS = {
     installPhoneSteps: 'Android: browser menu (⋮) → "Install app". iPhone (Safari): tap the Share button at the bottom → "Add to Home Screen".',
   },
 };
+
+const REACTION_EMOJIS = ['👍', '🔥', '❤️', '😂', '😮'];
 
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
@@ -227,7 +241,7 @@ const playNotifySound = () => {
     osc.start();
     osc.stop(ctx.currentTime + 0.18);
   } catch {
-    // Игнорируем, если браузер заблокировал автозвук
+    // Игнорируем блокировку автозвука
   }
 };
 
@@ -244,7 +258,7 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
 
-  // Состояние установки PWA (ПК / Android / iOS)
+  // Состояние установки PWA
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [isAppInstalled, setIsAppInstalled] = useState<boolean>(checkIsInstalled);
@@ -261,7 +275,6 @@ export default function App() {
     const onBeforeInstall = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      // Если браузер сам предлагает установку, значит приложение ещё не установлено в этом браузере
       if (!window.matchMedia('(display-mode: standalone)').matches) {
         setIsAppInstalled(false);
         localStorage.removeItem('qvex_installed');
@@ -300,7 +313,7 @@ export default function App() {
     }
   };
 
-  // Базовые настройки приложения (сохраняются в localStorage)
+  // Базовые настройки приложения
   const [lang, setLang] = useState<'ru' | 'en'>(() => (localStorage.getItem('qvex_lang') as 'ru' | 'en') || 'ru');
   const [theme, setTheme] = useState<'graphite' | 'oled'>(() => (localStorage.getItem('qvex_theme') as 'graphite' | 'oled') || 'graphite');
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>(() => (localStorage.getItem('qvex_font') as 'sm' | 'md' | 'lg') || 'md');
@@ -308,21 +321,10 @@ export default function App() {
 
   const t = TRANSLATIONS[lang];
 
-  useEffect(() => {
-    localStorage.setItem('qvex_lang', lang);
-  }, [lang]);
-
-  useEffect(() => {
-    localStorage.setItem('qvex_theme', theme);
-  }, [theme]);
-
-  useEffect(() => {
-    localStorage.setItem('qvex_font', fontSize);
-  }, [fontSize]);
-
-  useEffect(() => {
-    localStorage.setItem('qvex_sound', String(soundEnabled));
-  }, [soundEnabled]);
+  useEffect(() => { localStorage.setItem('qvex_lang', lang); }, [lang]);
+  useEffect(() => { localStorage.setItem('qvex_theme', theme); }, [theme]);
+  useEffect(() => { localStorage.setItem('qvex_font', fontSize); }, [fontSize]);
+  useEffect(() => { localStorage.setItem('qvex_sound', String(soundEnabled)); }, [soundEnabled]);
 
   // Модальные окна
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -359,9 +361,11 @@ export default function App() {
   const [channelName, setChannelName] = useState('');
   const [channelDesc, setChannelDesc] = useState('');
 
-  // Ветки и капсула времени
+  // Ветки, исчезающие сообщения, отложенная отправка и реакции
   const [replyTo, setReplyTo] = useState<any>(null);
-  const [capsuleMinutes, setCapsuleMinutes] = useState<number>(0);
+  const [burnSeconds, setBurnSeconds] = useState<number>(0); // 0, 15, 60, 3600
+  const [scheduleMinutes, setScheduleMinutes] = useState<number>(0); // 0, 10, 60
+  const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -409,7 +413,6 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Открыть окно редактирования своего профиля
   const openMyProfile = () => {
     setPUsername(profile?.username || '');
     setPDisplayName(profile?.display_name || '');
@@ -419,7 +422,6 @@ export default function App() {
     setShowProfileModal(true);
   };
 
-  // Сжатие и загрузка аватарки с устройства
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -444,7 +446,6 @@ export default function App() {
     e.target.value = '';
   };
 
-  // Сохранение профиля в базу
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -639,6 +640,22 @@ export default function App() {
           setMessages((prev) => [...prev, { ...payload.new, sender: senderData }]);
         }
       )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${activeRoom.id}` },
+        (payload) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m))
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'messages', filter: `room_id=eq.${activeRoom.id}` },
+        (payload) => {
+          setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
+        }
+      )
       .subscribe();
 
     return () => {
@@ -648,29 +665,86 @@ export default function App() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages.length]);
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !activeRoom) return;
 
-    const unlockAt =
-      capsuleMinutes > 0 ? new Date(Date.now() + capsuleMinutes * 60 * 1000).toISOString() : null;
+    let finalContent = newMessage.trim();
+    let unlockAt: string | null = null;
+
+    if (burnSeconds > 0) {
+      // Кодируем время самоуничтожения в unlock_at с маркером [BURN] в контенте (или через meta)
+      unlockAt = new Date(Date.now() + burnSeconds * 1000).toISOString();
+      finalContent = `__BURN__${finalContent}`;
+    } else if (scheduleMinutes > 0) {
+      // Отложенная отправка: сообщение появится в чате в указанное время
+      unlockAt = new Date(Date.now() + scheduleMinutes * 60 * 1000).toISOString();
+      finalContent = `__SCHED__${finalContent}`;
+    }
 
     await supabase.from('messages').insert({
       room_id: activeRoom.id,
       sender_id: session.user.id,
-      content: newMessage.trim(),
+      content: finalContent,
       reply_to_id: replyTo?.id || null,
       unlock_at: unlockAt,
     });
 
     setNewMessage('');
     setReplyTo(null);
-    setCapsuleMinutes(0);
+    setBurnSeconds(0);
+    setScheduleMinutes(0);
   };
 
-  // Цвета в зависимости от выбранной темы
+  // Поставить / снять эмодзи-реакцию
+  const toggleReaction = async (msg: any, emoji: string) => {
+    const currentReactions: Record<string, string[]> = { ...(msg.reactions || {}) };
+    const users = currentReactions[emoji] || [];
+    const myId = session.user.id;
+
+    if (users.includes(myId)) {
+      currentReactions[emoji] = users.filter((id) => id !== myId);
+      if (currentReactions[emoji].length === 0) delete currentReactions[emoji];
+    } else {
+      currentReactions[emoji] = [...users, myId];
+    }
+
+    setOpenReactionPickerId(null);
+    setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, reactions: currentReactions } : m)));
+    await supabase.from('messages').update({ reactions: currentReactions }).eq('id', msg.id);
+  };
+
+  // Закрепить / открепить сообщение
+  const togglePin = async (msg: any) => {
+    const nextPinned = !msg.is_pinned;
+    setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, is_pinned: nextPinned } : m)));
+    await supabase.from('messages').update({ is_pinned: nextPinned }).eq('id', msg.id);
+  };
+
+  // Очистка служебных префиксов текста
+  const cleanText = (raw: string) =>
+    raw.replace(/^__BURN__/, '').replace(/^__SCHED__/, '');
+
+  // Фильтрация сообщений: убираем сгоревшие и скрываем чужие запланированные до наступления времени
+  const visibleMessages = messages.filter((m) => {
+    const isBurn = m.content?.startsWith('__BURN__');
+    const isSched = m.content?.startsWith('__SCHED__');
+    const isMine = m.sender_id === session?.user?.id;
+
+    if (isBurn && m.unlock_at && new Date(m.unlock_at) <= now) {
+      return false; // Время вышло — сообщение исчезло
+    }
+    if (isSched && m.unlock_at && new Date(m.unlock_at) > now && !isMine) {
+      return false; // Собеседник не видит отложенное сообщение раньше срока
+    }
+    return true;
+  });
+
+  const pinnedMessage = [...visibleMessages].reverse().find((m) => m.is_pinned);
+
+  // Цвета темы
   const bgMain = theme === 'oled' ? 'bg-black' : 'bg-[#0e0f12]';
   const bgSidebar = theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#13151a]';
   const bgCard = theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
@@ -681,7 +755,6 @@ export default function App() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
         <div className="w-full max-w-md bg-[#14161b] border border-[#262932] rounded-2xl p-8 shadow-2xl relative">
-          {/* Переключатель языка прямо на экране входа */}
           <button
             onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
             className="absolute right-5 top-5 text-xs bg-[#1e2129] hover:bg-[#2a2e39] border border-[#323744] px-2.5 py-1 rounded-lg text-gray-300 flex items-center gap-1.5"
@@ -903,7 +976,7 @@ export default function App() {
           })}
         </div>
 
-        {/* Кнопка скачивания приложения (скрывается после установки и внутри PWA) */}
+        {/* Кнопка скачивания приложения */}
         {!isAppInstalled && (
           <div className="p-3 border-t border-[#23262f]">
             <button
@@ -954,22 +1027,22 @@ export default function App() {
                 </div>
 
                 <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
-                  <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
-                    <Clock size={16} />
-                    {t.featCapsuleTitle}
+                  <div className="flex items-center gap-2 text-orange-400 font-semibold text-sm">
+                    <Flame size={16} />
+                    {t.featBurnTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    {t.featCapsuleDesc}
+                    {t.featBurnDesc}
                   </p>
                 </div>
 
                 <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
-                    <CornerDownRight size={16} className="text-gray-300" />
-                    {t.featThreadsTitle}
+                    <Pin size={16} className="text-gray-300" />
+                    {t.featReactTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                    {t.featThreadsDesc}
+                    {t.featReactDesc}
                   </p>
                 </div>
               </div>
@@ -1014,17 +1087,49 @@ export default function App() {
               </div>
             </div>
 
+            {/* Плашка закреплённого сообщения */}
+            {pinnedMessage && (
+              <div className="px-4 py-2 bg-[#171a22] border-b border-[#262a35] flex items-center justify-between gap-3 text-xs">
+                <div
+                  onClick={() => document.getElementById(`msg-${pinnedMessage.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1"
+                >
+                  <Pin size={14} className="text-gray-300 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">{t.pinnedMsg}</div>
+                    <div className="text-gray-200 truncate">{cleanText(pinnedMessage.content)}</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => togglePin(pinnedMessage)}
+                  title={t.unpin}
+                  className="text-gray-400 hover:text-white p-1"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+
             {/* Сообщения */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.map((m) => {
+            <div className="flex-1 overflow-y-auto p-4 space-y-3" onClick={() => setOpenReactionPickerId(null)}>
+              {visibleMessages.map((m) => {
                 const isMine = m.sender_id === session.user.id;
-                const isLocked = m.unlock_at && new Date(m.unlock_at) > now;
-                const parentMsg = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
+                const isBurn = m.content?.startsWith('__BURN__');
+                const isSched = m.content?.startsWith('__SCHED__') && m.unlock_at && new Date(m.unlock_at) > now;
+                const parentMsg = m.reply_to_id ? visibleMessages.find((x) => x.id === m.reply_to_id) : null;
+                const secLeft = isBurn && m.unlock_at ? Math.max(0, Math.ceil((new Date(m.unlock_at).getTime() - now.getTime()) / 1000)) : 0;
+                const reactionsObj: Record<string, string[]> = m.reactions || {};
 
                 return (
-                  <div key={m.id} className={`flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}>
+                  <div
+                    id={`msg-${m.id}`}
+                    key={m.id}
+                    className={`group flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}
+                  >
                     <div
-                      className={`max-w-[80%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border ${
+                      className={`relative max-w-[82%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
+                        m.is_pinned ? 'ring-1 ring-gray-500/60' : ''
+                      } ${
                         activeRoom.is_channel
                           ? 'w-full max-w-2xl bg-[#161920] border-[#282c37]'
                           : isMine
@@ -1032,36 +1137,111 @@ export default function App() {
                           : 'bg-[#16181f] border-[#242832] text-gray-200'
                       }`}
                     >
+                      {/* Ветка (цитата родительского сообщения) */}
                       {parentMsg && (
                         <div className="mb-1.5 pl-2.5 border-l-2 border-gray-400 text-xs text-gray-400 bg-black/20 py-1 pr-2 rounded-r">
                           <span className="font-semibold">@{parentMsg.sender?.username}: </span>
-                          {parentMsg.content.slice(0, 60)}
+                          {cleanText(parentMsg.content).slice(0, 60)}
                         </div>
                       )}
 
-                      {isLocked ? (
-                        <div className="flex items-center gap-2 text-amber-300/90 text-sm py-1">
-                          <Lock size={15} />
+                      {/* Метка отложенной отправки */}
+                      {isSched && (
+                        <div className="flex items-center gap-1.5 text-sky-300 text-[11px] mb-1">
+                          <Clock size={12} />
                           <span>
-                            {t.capsuleOpensAt}{' '}
+                            {t.scheduledFor}{' '}
                             {new Date(m.unlock_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                      ) : (
-                        <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>{m.content}</div>
                       )}
 
-                      <div className="flex items-center justify-between gap-4 mt-1.5 text-[10px] text-gray-400">
-                        <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {!isLocked && (
+                      {/* Текст сообщения */}
+                      <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
+                        {cleanText(m.content)}
+                      </div>
+
+                      {/* Отображение поставленных реакций */}
+                      {Object.keys(reactionsObj).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {Object.entries(reactionsObj).map(([emoji, userIds]) => {
+                            const iReacted = userIds.includes(session.user.id);
+                            return (
+                              <button
+                                key={emoji}
+                                onClick={(e) => { e.stopPropagation(); toggleReaction(m, emoji); }}
+                                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition ${
+                                  iReacted
+                                    ? 'bg-gray-200/15 border-gray-400 text-white'
+                                    : 'bg-black/25 border-[#2f3441] text-gray-300 hover:border-gray-500'
+                                }`}
+                              >
+                                <span>{emoji}</span>
+                                <span className="text-[10px]">{userIds.length}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Нижняя строка: время, таймер сгорания, ветка, закреп, реакции */}
+                      <div className="flex items-center justify-between gap-3 mt-1.5 text-[10px] text-gray-400">
+                        <div className="flex items-center gap-2">
+                          <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          {isBurn && (
+                            <span className="flex items-center gap-0.5 text-orange-400 font-medium">
+                              <Flame size={11} /> {secLeft}{t.sec}
+                            </span>
+                          )}
+                          {m.is_pinned && <Pin size={10} className="text-gray-300" />}
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
+                            }}
+                            className="hover:text-white flex items-center gap-1"
+                            title="Реакция"
+                          >
+                            <SmilePlus size={12} />
+                          </button>
+
+                          <button
+                            onClick={() => togglePin(m)}
+                            className="hover:text-white flex items-center gap-1"
+                            title={m.is_pinned ? t.unpin : t.pin}
+                          >
+                            <Pin size={11} />
+                          </button>
+
                           <button
                             onClick={() => setReplyTo(m)}
                             className="hover:text-white flex items-center gap-1"
                           >
                             <CornerDownRight size={11} /> {t.thread}
                           </button>
-                        )}
+                        </div>
                       </div>
+
+                      {/* Всплывающая панель выбора реакции */}
+                      {openReactionPickerId === m.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute -top-10 right-2 bg-[#1d2029] border border-[#343948] rounded-full px-2.5 py-1 shadow-xl flex items-center gap-1.5 z-20"
+                        >
+                          {REACTION_EMOJIS.map((em) => (
+                            <button
+                              key={em}
+                              onClick={() => toggleReaction(m, em)}
+                              className="hover:scale-125 transition text-base leading-none p-0.5"
+                            >
+                              {em}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -1072,23 +1252,29 @@ export default function App() {
             {/* Ввод сообщения */}
             {canPost ? (
               <div className={`p-3 ${bgSidebar} border-t border-[#23262f]`}>
-                {(replyTo || capsuleMinutes > 0) && (
+                {(replyTo || burnSeconds > 0 || scheduleMinutes > 0) && (
                   <div className="flex items-center justify-between bg-[#1b1e26] px-3 py-1.5 rounded-lg mb-2 text-xs text-gray-300">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-wrap">
                       {replyTo && (
                         <span className="flex items-center gap-1">
                           <CornerDownRight size={13} className="text-gray-400" />
-                          {t.threadTo} «{replyTo.content.slice(0, 30)}...»
+                          {t.threadTo} «{cleanText(replyTo.content).slice(0, 28)}...»
                         </span>
                       )}
-                      {capsuleMinutes > 0 && (
-                        <span className="flex items-center gap-1 text-amber-300">
-                          <Clock size={13} /> {t.capsuleFor} {capsuleMinutes} {t.min}
+                      {burnSeconds > 0 && (
+                        <span className="flex items-center gap-1 text-orange-400">
+                          <Flame size={13} /> {t.burnTimer}{' '}
+                          {burnSeconds < 60 ? `${burnSeconds} ${t.sec}` : `${burnSeconds / 60} ${t.min}`}
+                        </span>
+                      )}
+                      {scheduleMinutes > 0 && (
+                        <span className="flex items-center gap-1 text-sky-300">
+                          <Clock size={13} /> {t.scheduleTimer} {scheduleMinutes} {t.min}
                         </span>
                       )}
                     </div>
                     <button
-                      onClick={() => { setReplyTo(null); setCapsuleMinutes(0); }}
+                      onClick={() => { setReplyTo(null); setBurnSeconds(0); setScheduleMinutes(0); }}
                       className="text-gray-400 hover:text-white"
                     >
                       <X size={14} />
@@ -1097,12 +1283,34 @@ export default function App() {
                 )}
 
                 <form onSubmit={sendMessage} className="flex items-center gap-2">
+                  {/* Кнопка исчезающего сообщения (15с -> 1м -> 1ч -> выкл) */}
                   <button
                     type="button"
-                    onClick={() => setCapsuleMinutes(capsuleMinutes === 0 ? 1 : capsuleMinutes === 1 ? 60 : 0)}
+                    onClick={() => {
+                      setScheduleMinutes(0);
+                      setBurnSeconds(burnSeconds === 0 ? 15 : burnSeconds === 15 ? 60 : burnSeconds === 60 ? 3600 : 0);
+                    }}
+                    title={t.featBurnTitle}
                     className={`p-2.5 rounded-xl border transition ${
-                      capsuleMinutes > 0
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                      burnSeconds > 0
+                        ? 'bg-orange-500/20 border-orange-400 text-orange-300'
+                        : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    <Flame size={18} />
+                  </button>
+
+                  {/* Кнопка отложенной отправки (10м -> 60м -> выкл) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBurnSeconds(0);
+                      setScheduleMinutes(scheduleMinutes === 0 ? 10 : scheduleMinutes === 10 ? 60 : 0);
+                    }}
+                    title={t.scheduleTimer}
+                    className={`p-2.5 rounded-xl border transition ${
+                      scheduleMinutes > 0
+                        ? 'bg-sky-500/20 border-sky-400 text-sky-300'
                         : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
                     }`}
                   >
@@ -1208,7 +1416,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Быстрый переход к профилю */}
             <button
               onClick={() => { setShowSettingsModal(false); openMyProfile(); }}
               className="w-full flex items-center justify-between p-3 bg-[#1e212b] hover:bg-[#262a37] border border-[#313644] rounded-xl transition"
@@ -1223,7 +1430,6 @@ export default function App() {
               <UserCog size={18} className="text-gray-400" />
             </button>
 
-            {/* 1. Язык интерфейса */}
             <div>
               <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
                 <Globe size={14} /> {t.langLabel}
@@ -1252,7 +1458,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 2. Тема оформления */}
             <div>
               <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
                 <Palette size={14} /> {t.themeLabel}
@@ -1281,7 +1486,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 3. Размер шрифта сообщений */}
             <div>
               <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
                 <Type size={14} /> {t.fontSizeLabel}
@@ -1303,7 +1507,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 4. Звук уведомлений */}
             <div className="flex items-center justify-between p-3 bg-[#1e212b] border border-[#313644] rounded-xl">
               <div className="flex items-center gap-3">
                 <Volume2 size={18} className="text-gray-300" />
@@ -1345,7 +1548,6 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
-              {/* Аватарка */}
               <div className="flex flex-col items-center gap-2.5">
                 <div className="relative group">
                   <Avatar profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }} size="lg" />
