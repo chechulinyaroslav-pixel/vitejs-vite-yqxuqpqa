@@ -1,0 +1,19 @@
+{
+  "name": "QVEX — Мессенджер",
+  "short_name": "QVEX",
+  "description": "Мессенджер нового поколения",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0f12",
+  "theme_color": "#13151a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
