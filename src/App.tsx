@@ -90,7 +90,7 @@ const TRANSLATIONS = {
     vibrateLabel: 'Вибрация при сообщениях',
     vibrateDesc: 'Виброотклик смартфона при входящем сообщении',
     pushLabel: 'Всплывающие уведомления',
-    pushDesc: 'Показывать шторку уведомлений и счётчик на иконке',
+    pushDesc: 'Показывать шторку уведомлений, когда чат свёрнут',
     pushEnabled: 'Включены',
     pushEnableBtn: 'Разрешить',
     pushBlocked: 'Заблокировано в браузере',
@@ -186,7 +186,7 @@ const TRANSLATIONS = {
     vibrateLabel: 'Vibration on Messages',
     vibrateDesc: 'Vibrate smartphone on incoming messages',
     pushLabel: 'Pop-up Notifications',
-    pushDesc: 'Show system notification banner and app icon badge',
+    pushDesc: 'Show system notification banner when chat is minimized',
     pushEnabled: 'Enabled',
     pushEnableBtn: 'Allow',
     pushBlocked: 'Blocked in browser',
@@ -377,33 +377,6 @@ const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | '
 
 const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
-// Синхронизация значка с числом непрочитанных на иконке приложения (Badging API)
-const syncAppBadge = async (totalUnread: number) => {
-  try {
-    if (totalUnread > 0) {
-      if ('setAppBadge' in navigator && typeof (navigator as any).setAppBadge === 'function') {
-        await (navigator as any).setAppBadge(totalUnread);
-      } else if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        if ('setAppBadge' in reg && typeof (reg as any).setAppBadge === 'function') {
-          await (reg as any).setAppBadge(totalUnread);
-        }
-      }
-    } else {
-      if ('clearAppBadge' in navigator && typeof (navigator as any).clearAppBadge === 'function') {
-        await (navigator as any).clearAppBadge();
-      } else if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        if ('clearAppBadge' in reg && typeof (reg as any).clearAppBadge === 'function') {
-          await (reg as any).clearAppBadge();
-        }
-      }
-    }
-  } catch {
-    // Игнорируем на устройствах без поддержки Badging API
-  }
-};
-
 // Единый AudioContext для разблокировки звука на мобильных браузерах
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -481,15 +454,6 @@ export default function App() {
   const isPremium = Boolean(profile?.is_premium);
   const maxReactionsPerUser = isPremium ? 3 : 1;
 
-  // Счётчик непрочитанных сообщений по комнатам (и для значка на иконке приложения)
-  const [unreadByRoom, setUnreadByRoom] = useState<Record<string, number>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('qvex_unread_by_room') || '{}');
-    } catch {
-      return {};
-    }
-  });
-
   // Разблокировка AudioContext при первом же тапе по экрану телефона
   useEffect(() => {
     const unlockAudio = () => {
@@ -503,16 +467,12 @@ export default function App() {
     };
   }, []);
 
-  // Перехват пригласительной ссылки ?add=username или ?room=id из адресной строки
+  // Перехват пригласительной ссылки ?add=username из адресной строки
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const addNick = params.get('add');
-    const roomFromUrl = params.get('room');
     if (addNick) {
       localStorage.setItem('qvex_invite_add', addNick.trim().toLowerCase());
-      window.history.replaceState({}, '', window.location.pathname);
-    } else if (roomFromUrl) {
-      localStorage.setItem('qvex_open_room_id', roomFromUrl);
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
@@ -640,30 +600,17 @@ export default function App() {
   const activeRoomRef = useRef<any>(null);
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   const vibrateEnabledRef = useRef<boolean>(vibrateEnabled);
-  const unreadRef = useRef<Record<string, number>>(unreadByRoom);
-
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
   useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
   useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
-  useEffect(() => { unreadRef.current = unreadByRoom; }, [unreadByRoom]);
 
-  // Открытие чата с записью в историю браузера + сброс счётчика непрочитанных этой комнаты
   const openRoom = (room: any) => {
     if (!activeRoom) {
       window.history.pushState({ qvexView: 'room' }, '');
     }
     setActiveRoom(room);
-    if (room?.id) {
-      setUnreadByRoom((prev) => {
-        if (!prev[room.id]) return prev;
-        const next = { ...prev };
-        delete next[room.id];
-        return next;
-      });
-    }
   };
 
-  // Закрытие чата кнопкой в шапке
   const closeRoom = () => {
     if (window.history.state?.qvexView === 'room') {
       window.history.back();
@@ -671,55 +618,6 @@ export default function App() {
       setActiveRoom(null);
     }
   };
-
-  // Синхронизация числа непрочитанных на иконке приложения и в заголовке вкладки
-  useEffect(() => {
-    const total = Object.values(unreadByRoom).reduce((sum, n) => sum + (n || 0), 0);
-    localStorage.setItem('qvex_unread_by_room', JSON.stringify(unreadByRoom));
-    syncAppBadge(total);
-    document.title = total > 0 ? `(${total}) QVEX` : 'QVEX';
-  }, [unreadByRoom]);
-
-  // Сбрасываем счётчик активного чата, когда пользователь открывает приложение / возвращается во вкладку
-  useEffect(() => {
-    const clearCurrentRoomUnread = () => {
-      if (!document.hidden && activeRoomRef.current?.id) {
-        const id = activeRoomRef.current.id;
-        setUnreadByRoom((prev) => {
-          if (!prev[id]) return prev;
-          const next = { ...prev };
-          delete next[id];
-          return next;
-        });
-      }
-    };
-    clearCurrentRoomUnread();
-    document.addEventListener('visibilitychange', clearCurrentRoomUnread);
-    window.addEventListener('focus', clearCurrentRoomUnread);
-    return () => {
-      document.removeEventListener('visibilitychange', clearCurrentRoomUnread);
-      window.removeEventListener('focus', clearCurrentRoomUnread);
-    };
-  }, [activeRoom?.id]);
-
-  // Слушаем сообщения от Service Worker при клике на пуш-уведомление
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
-    const onSwMessage = async (event: MessageEvent) => {
-      if (event.data?.type === 'QVEX_OPEN_ROOM' && event.data?.roomId) {
-        const targetId = event.data.roomId;
-        const found = rooms.find((r) => r.id === targetId);
-        if (found) {
-          openRoom(found);
-        } else {
-          const { data: roomData } = await supabase.from('rooms').select('*').eq('id', targetId).maybeSingle();
-          if (roomData) openRoom(roomData);
-        }
-      }
-    };
-    navigator.serviceWorker.addEventListener('message', onSwMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
-  }, [rooms]);
 
   // Поиск и создание канала
   const [searchQuery, setSearchQuery] = useState('');
@@ -737,7 +635,6 @@ export default function App() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Перехват системной кнопки «Назад» на телефоне (треугольник на Android / свайп назад)
   useEffect(() => {
     const handlePopState = () => {
       if (viewedProfile) {
@@ -932,15 +829,6 @@ export default function App() {
       }
       setRooms(list);
 
-      // Если перешли по уведомлению ?room=id
-      const roomToOpen = localStorage.getItem('qvex_open_room_id');
-      if (roomToOpen) {
-        localStorage.removeItem('qvex_open_room_id');
-        const found = list.find((r) => r.id === roomToOpen);
-        if (found) openRoom(found);
-      }
-
-      // Если пользователь перешёл по пригласительной ссылке ?add=username
       const pendingInvite = localStorage.getItem('qvex_invite_add');
       if (pendingInvite) {
         localStorage.removeItem('qvex_invite_add');
@@ -1003,34 +891,21 @@ export default function App() {
 
           if (!membership) return;
 
-          // 1. Громкий звук
           if (soundEnabledRef.current) {
             playNotifySound();
           }
 
-          // 2. Вибрация
           if (vibrateEnabledRef.current) {
             triggerVibration();
           }
 
-          // 3. Обновляем счётчик непрочитанных и число на иконке приложения
-          const isCurrentOpen = !document.hidden && activeRoomRef.current?.id === msg.room_id;
-          let nextTotalUnread = Object.values(unreadRef.current).reduce((s, n) => s + (n || 0), 0);
-
-          if (!isCurrentOpen) {
-            const nextMap = {
-              ...unreadRef.current,
-              [msg.room_id]: (unreadRef.current[msg.room_id] || 0) + 1,
-            };
-            nextTotalUnread = Object.values(nextMap).reduce((s, n) => s + (n || 0), 0);
-            setUnreadByRoom(nextMap);
-          }
-
           loadRooms();
 
-          // 4. Системное всплывающее уведомление (если экран свёрнут или открыт другой чат)
+          const isAnotherChatOrHidden =
+            document.hidden || activeRoomRef.current?.id !== msg.room_id;
+
           if (
-            !isCurrentOpen &&
+            isAnotherChatOrHidden &&
             typeof Notification !== 'undefined' &&
             Notification.permission === 'granted'
           ) {
@@ -1054,8 +929,6 @@ export default function App() {
               .replace(/^__BURN__/, '🔥 ')
               .replace(/^__SCHED__/, '');
 
-            syncAppBadge(nextTotalUnread);
-
             try {
               const notif = new Notification(title, {
                 body: bodyText,
@@ -1075,7 +948,6 @@ export default function App() {
                   reg.showNotification(title, {
                     body: bodyText,
                     icon: '/icon.svg',
-                    data: { roomId: msg.room_id },
                     vibrate: vibrateEnabledRef.current ? [180, 90, 180] : undefined,
                   } as any);
                 }).catch(() => {});
@@ -1299,7 +1171,6 @@ export default function App() {
 
   const pinnedMessage = [...visibleMessages].reverse().find((m) => m.is_pinned);
 
-  // Цвета темы
   const bgMain = theme === 'oled' ? 'bg-black' : 'bg-[#0e0f12]';
   const bgSidebar = theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#13151a]';
   const bgCard = theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
@@ -1315,9 +1186,6 @@ export default function App() {
     setTimeout(() => setCopiedInvite(false), 2000);
   };
 
-  const totalUnreadCount = Object.values(unreadByRoom).reduce((sum, n) => sum + (n || 0), 0);
-
-  // ЭКРАН ВХОДА / РЕГИСТРАЦИИ
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
@@ -1454,11 +1322,6 @@ export default function App() {
             }`}
           >
             <MessageSquare size={15} /> {t.chats}
-            {totalUnreadCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.2 bg-gray-200 text-black text-[10px] font-bold rounded-full">
-                {totalUnreadCount}
-              </span>
-            )}
           </button>
           <button
             onClick={() => { setTab('channels'); setActiveRoom(null); }}
@@ -1523,37 +1386,27 @@ export default function App() {
           {rooms.map((r) => {
             const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'User'}`;
             const isSelected = activeRoom?.id === r.id;
-            const unreadCount = unreadByRoom[r.id] || 0;
-
             return (
               <button
                 key={r.id}
                 onClick={() => openRoom(r)}
-                className={`w-full flex items-center justify-between gap-3 p-3 rounded-xl text-left transition ${
+                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition ${
                   isSelected ? 'bg-[#232731] border border-[#343946]' : 'hover:bg-[#1a1d24]'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  {r.is_channel ? (
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-sm text-gray-200 shrink-0">
-                      {r.name?.[0]?.toUpperCase()}
-                    </div>
-                  ) : (
-                    <Avatar profile={r.peer} size="md" />
-                  )}
-                  <div className="overflow-hidden">
-                    <div className="font-medium text-sm truncate">{title}</div>
-                    <div className="text-xs text-gray-400 truncate">
-                      {r.is_channel ? r.description || t.publicChannel : r.peer?.custom_status || `@${r.peer?.username}`}
-                    </div>
+                {r.is_channel ? (
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-sm text-gray-200 shrink-0">
+                    {r.name?.[0]?.toUpperCase()}
+                  </div>
+                ) : (
+                  <Avatar profile={r.peer} size="md" />
+                )}
+                <div className="overflow-hidden">
+                  <div className="font-medium text-sm truncate">{title}</div>
+                  <div className="text-xs text-gray-400 truncate">
+                    {r.is_channel ? r.description || t.publicChannel : r.peer?.custom_status || `@${r.peer?.username}`}
                   </div>
                 </div>
-
-                {unreadCount > 0 && (
-                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-r from-gray-200 to-gray-400 text-black text-[11px] font-bold flex items-center justify-center shrink-0">
-                    {unreadCount}
-                  </span>
-                )}
               </button>
             );
           })}
