@@ -29,6 +29,8 @@ const TRANSLATIONS = {
     publicChannel: 'Публичный канал QVEX',
     communityChannel: 'Канал сообщества',
     channelBadge: 'Канал',
+    onlineStatus: 'В сети',
+    offlineStatus: 'Не в сети',
     welcomeTitle: 'Добро пожаловать в QVEX',
     welcomeDesc: 'Тёмный, быстрый и без лишнего шума. Маскот Векс уже на связи — вот что доступно:',
     featChatsTitle: 'Личные чаты и ветки',
@@ -131,6 +133,8 @@ const TRANSLATIONS = {
     publicChannel: 'Public QVEX channel',
     communityChannel: 'Community channel',
     channelBadge: 'Channel',
+    onlineStatus: 'Online',
+    offlineStatus: 'Offline',
     welcomeTitle: 'Welcome to QVEX',
     welcomeDesc: 'Dark, fast, and noise-free. Mascot Vex is online — here is what you can do:',
     featChatsTitle: 'Direct Chats & Threads',
@@ -372,30 +376,48 @@ const MetallicReactionIcon = ({
   );
 };
 
-// Компонент аватарки пользователя
-const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | 'lg' }) => {
+// Компонент аватарки пользователя (с опциональным индикатором онлайн)
+const Avatar = ({
+  profile,
+  size = 'md',
+  isOnline,
+}: {
+  profile: any;
+  size?: 'sm' | 'md' | 'lg';
+  isOnline?: boolean;
+}) => {
   const dims = size === 'sm' ? 'w-9 h-9 text-xs' : size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm';
+  const dotSize = size === 'lg' ? 'w-4 h-4 border-2' : 'w-3 h-3 border-2';
   const letter = (profile?.display_name || profile?.username || 'Q')[0]?.toUpperCase();
 
-  if (profile?.avatar_url) {
-    return (
-      <img
-        src={profile.avatar_url}
-        alt="avatar"
-        className={`${dims} rounded-full object-cover border border-gray-600 shrink-0`}
-      />
-    );
-  }
   return (
-    <div
-      className={`${dims} rounded-full bg-gradient-to-br from-gray-600 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-gray-200 shrink-0`}
-    >
-      {letter}
+    <div className="relative shrink-0 inline-flex">
+      {profile?.avatar_url ? (
+        <img
+          src={profile.avatar_url}
+          alt="avatar"
+          className={`${dims} rounded-full object-cover border border-gray-600 shrink-0`}
+        />
+      ) : (
+        <div
+          className={`${dims} rounded-full bg-gradient-to-br from-gray-600 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-gray-200 shrink-0`}
+        >
+          {letter}
+        </div>
+      )}
+      {typeof isOnline === 'boolean' && (
+        <span
+          className={`absolute bottom-0 right-0 ${dotSize} rounded-full border-[#13151a] ${
+            isOnline ? 'bg-emerald-400' : 'bg-gray-500'
+          }`}
+        />
+      )}
     </div>
   );
 };
 
-const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
+// Убрали «🟢 В сети» из пресетов, чтобы кастомный статус не сливался с реальным статусом онлайн
+const STATUS_PRESETS = ['✨ На связи', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
 // Единый AudioContext для разблокировки звука на мобильных браузерах
 let sharedAudioCtx: AudioContext | null = null;
@@ -470,9 +492,41 @@ const checkIsInstalled = () => {
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
 
   const isPremium = Boolean(profile?.is_premium);
   const maxReactionsPerUser = isPremium ? 3 : 1;
+
+  // Отслеживание реального статуса «в сети» через Supabase Presence
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setOnlineUserIds([]);
+      return;
+    }
+
+    const presenceChannel = supabase.channel('qvex-presence', {
+      config: { presence: { key: session.user.id } },
+    });
+
+    const syncOnlineUsers = () => {
+      const state = presenceChannel.presenceState();
+      setOnlineUserIds(Object.keys(state));
+    };
+
+    presenceChannel
+      .on('presence', { event: 'sync' }, syncOnlineUsers)
+      .on('presence', { event: 'join' }, syncOnlineUsers)
+      .on('presence', { event: 'leave' }, syncOnlineUsers)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await presenceChannel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [session?.user?.id]);
 
   // Разблокировка AudioContext при первом же тапе по экрану телефона
   useEffect(() => {
@@ -1296,6 +1350,8 @@ export default function App() {
     setTimeout(() => setCopiedInvite(false), 2000);
   };
 
+  const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
+
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
@@ -1382,6 +1438,7 @@ export default function App() {
   }
 
   const canPost = !activeRoom?.is_channel || activeRoom?.owner_id === session.user.id;
+  const activePeerOnline = !activeRoom?.is_channel && isPeerOnline(activeRoom?.peer?.id);
 
   return (
     <div className={`h-screen flex ${bgMain} text-gray-100 overflow-hidden`}>
@@ -1394,7 +1451,7 @@ export default function App() {
             className="flex items-center gap-3 text-left hover:bg-[#1b1e26] p-1.5 rounded-xl transition flex-1 min-w-0"
             title={t.profileTitle}
           >
-            <Avatar profile={profile} size="md" />
+            <Avatar profile={profile} size="md" isOnline={true} />
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-sm truncate flex items-center gap-1.5">
                 {profile?.display_name || profile?.username || 'QVEX'}
@@ -1464,7 +1521,7 @@ export default function App() {
                     onClick={() => startDirectChat(u)}
                     className="w-full px-3 py-2.5 text-left text-sm hover:bg-[#2a2e39] flex items-center gap-2.5"
                   >
-                    <Avatar profile={u} size="sm" />
+                    <Avatar profile={u} size="sm" isOnline={isPeerOnline(u.id)} />
                     <div className="min-w-0">
                       <div className="font-medium truncate">{u.display_name || u.username}</div>
                       <div className="text-xs text-gray-400 truncate">@{u.username}</div>
@@ -1496,6 +1553,7 @@ export default function App() {
           {rooms.map((r) => {
             const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'User'}`;
             const isSelected = activeRoom?.id === r.id;
+            const peerOnline = !r.is_channel && isPeerOnline(r.peer?.id);
             return (
               <button
                 key={r.id}
@@ -1509,10 +1567,17 @@ export default function App() {
                     {r.name?.[0]?.toUpperCase()}
                   </div>
                 ) : (
-                  <Avatar profile={r.peer} size="md" />
+                  <Avatar profile={r.peer} size="md" isOnline={peerOnline} />
                 )}
-                <div className="overflow-hidden">
-                  <div className="font-medium text-sm truncate">{title}</div>
+                <div className="overflow-hidden flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-sm truncate">{title}</span>
+                    {!r.is_channel && (
+                      <span className={`text-[11px] shrink-0 ${peerOnline ? 'text-emerald-400' : 'text-gray-500'}`}>
+                        {peerOnline ? t.onlineStatus : t.offlineStatus}
+                      </span>
+                    )}
+                  </div>
                   <div className="text-xs text-gray-400 truncate">
                     {r.is_channel ? r.description || t.publicChannel : r.peer?.custom_status || `@${r.peer?.username}`}
                   </div>
@@ -1613,7 +1678,9 @@ export default function App() {
                   onClick={() => !activeRoom.is_channel && activeRoom.peer && setViewedProfile(activeRoom.peer)}
                   className={`flex items-center gap-3 ${!activeRoom.is_channel ? 'cursor-pointer hover:opacity-85' : ''}`}
                 >
-                  {!activeRoom.is_channel && <Avatar profile={activeRoom.peer} size="sm" />}
+                  {!activeRoom.is_channel && (
+                    <Avatar profile={activeRoom.peer} size="sm" isOnline={activePeerOnline} />
+                  )}
                   <div>
                     <div className="font-semibold text-sm flex items-center gap-2">
                       {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
@@ -1623,10 +1690,19 @@ export default function App() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-gray-400">
-                      {activeRoom.is_channel
-                        ? activeRoom.description || t.communityChannel
-                        : activeRoom.peer?.custom_status || `@${activeRoom.peer?.username}`}
+                    <div className="text-xs flex items-center gap-1.5">
+                      {activeRoom.is_channel ? (
+                        <span className="text-gray-400">{activeRoom.description || t.communityChannel}</span>
+                      ) : (
+                        <>
+                          <span className={activePeerOnline ? 'text-emerald-400 font-medium' : 'text-gray-500'}>
+                            {activePeerOnline ? t.onlineStatus : t.offlineStatus}
+                          </span>
+                          {activeRoom.peer?.custom_status && (
+                            <span className="text-gray-400 truncate">• {activeRoom.peer.custom_status}</span>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2411,10 +2487,21 @@ export default function App() {
               <X size={20} />
             </button>
             <div className="flex justify-center mb-3">
-              <Avatar profile={viewedProfile} size="lg" />
+              <Avatar profile={viewedProfile} size="lg" isOnline={isPeerOnline(viewedProfile.id)} />
             </div>
             <h3 className="font-bold text-lg">{viewedProfile.display_name || viewedProfile.username}</h3>
             <p className="text-xs text-gray-400">@{viewedProfile.username}</p>
+            <div className="mt-2">
+              <span
+                className={`inline-block text-xs px-2.5 py-0.5 rounded-full border ${
+                  isPeerOnline(viewedProfile.id)
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    : 'bg-[#1d2028] border-[#2d3240] text-gray-400'
+                }`}
+              >
+                {isPeerOnline(viewedProfile.id) ? t.onlineStatus : t.offlineStatus}
+              </span>
+            </div>
             {viewedProfile.custom_status && (
               <div className="inline-block mt-2 text-xs bg-[#222631] border border-[#343949] px-3 py-1 rounded-full text-gray-200">
                 {viewedProfile.custom_status}
