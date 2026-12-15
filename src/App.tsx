@@ -4,7 +4,7 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus,
-  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc
+  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -53,6 +53,12 @@ const TRANSLATIONS = {
     postPlaceholder: 'Написать пост в канал...',
     msgPlaceholder: 'Сообщение в QVEX...',
     onlyOwnerPost: 'Только владелец канала может публиковать посты',
+    editedLabel: 'изм.',
+    editMsgTitle: 'Редактировать сообщение',
+    saveEdit: 'Сохранить',
+    cancelEdit: 'Отмена',
+    deleteForMe: 'Удалить у меня',
+    deleteForAll: 'Удалить у всех',
     profileTitle: 'Профиль QVEX',
     choosePhoto: 'Выбрать фото',
     deletePhoto: 'Удалить фото',
@@ -149,6 +155,12 @@ const TRANSLATIONS = {
     postPlaceholder: 'Write a channel post...',
     msgPlaceholder: 'Message in QVEX...',
     onlyOwnerPost: 'Only the channel owner can publish posts',
+    editedLabel: 'edited',
+    editMsgTitle: 'Edit message',
+    saveEdit: 'Save',
+    cancelEdit: 'Cancel',
+    deleteForMe: 'Delete for me',
+    deleteForAll: 'Delete for everyone',
     profileTitle: 'QVEX Profile',
     choosePhoto: 'Choose photo',
     deletePhoto: 'Remove photo',
@@ -596,6 +608,25 @@ export default function App() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
 
+  // Редактирование и удаление сообщений
+  const [editingMsg, setEditingMsg] = useState<any>(null);
+  const [editText, setEditText] = useState('');
+  const [deleteMenuMsgId, setDeleteMenuMsgId] = useState<string | null>(null);
+  const [hiddenMessageIds, setHiddenMessageIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setHiddenMessageIds([]);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(`qvex_hidden_msgs_${session.user.id}`) || '[]');
+      setHiddenMessageIds(Array.isArray(saved) ? saved : []);
+    } catch {
+      setHiddenMessageIds([]);
+    }
+  }, [session?.user?.id]);
+
   // Рефы для глобального слушателя входящих уведомлений
   const activeRoomRef = useRef<any>(null);
   const soundEnabledRef = useRef<boolean>(soundEnabled);
@@ -609,6 +640,8 @@ export default function App() {
       window.history.pushState({ qvexView: 'room' }, '');
     }
     setActiveRoom(room);
+    setEditingMsg(null);
+    setDeleteMenuMsgId(null);
   };
 
   const closeRoom = () => {
@@ -1119,6 +1152,71 @@ export default function App() {
     setScheduleMinutes(0);
   };
 
+  // Начать редактирование своего сообщения
+  const startEditMessage = (msg: any) => {
+    setDeleteMenuMsgId(null);
+    setOpenReactionPickerId(null);
+    setEditingMsg(msg);
+    setEditText(cleanText(msg.content || ''));
+  };
+
+  // Сохранить отредактированное сообщение
+  const handleSaveEditMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMsg || !editText.trim()) return;
+
+    const raw = editingMsg.content || '';
+    const prefix = raw.startsWith('__BURN__')
+      ? '__BURN__'
+      : raw.startsWith('__SCHED__')
+      ? '__SCHED__'
+      : '';
+    const updatedContent = `${prefix}${editText.trim()}`;
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === editingMsg.id ? { ...m, content: updatedContent, is_edited: true } : m
+      )
+    );
+    const targetId = editingMsg.id;
+    setEditingMsg(null);
+    setEditText('');
+
+    const { error } = await supabase
+      .from('messages')
+      .update({ content: updatedContent, is_edited: true })
+      .eq('id', targetId);
+
+    if (error) {
+      await supabase
+        .from('messages')
+        .update({ content: updatedContent })
+        .eq('id', targetId);
+    }
+  };
+
+  // Удалить сообщение только у себя
+  const handleDeleteForMe = (msgId: string) => {
+    setDeleteMenuMsgId(null);
+    if (!session?.user?.id) return;
+    setHiddenMessageIds((prev) => {
+      if (prev.includes(msgId)) return prev;
+      const next = [...prev, msgId];
+      localStorage.setItem(`qvex_hidden_msgs_${session.user.id}`, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  // Удалить сообщение у всех
+  const handleDeleteForEveryone = async (msgId: string) => {
+    setDeleteMenuMsgId(null);
+    setMessages((prev) => prev.filter((m) => m.id !== msgId));
+    const { error } = await supabase.from('messages').delete().eq('id', msgId);
+    if (error) {
+      alert('Не удалось удалить сообщение у всех: проверь политики DELETE в Supabase');
+    }
+  };
+
   const toggleReaction = async (msg: any, reactionId: string) => {
     const currentReactions: Record<string, string[]> = { ...(msg.reactions || {}) };
     const myId = session.user.id;
@@ -1156,6 +1254,9 @@ export default function App() {
     raw.replace(/^__BURN__/, '').replace(/^__SCHED__/, '');
 
   const visibleMessages = messages.filter((m) => {
+    if (hiddenMessageIds.includes(m.id)) {
+      return false;
+    }
     const isBurn = m.content?.startsWith('__BURN__');
     const isSched = m.content?.startsWith('__SCHED__');
     const isMine = m.sender_id === session?.user?.id;
@@ -1547,7 +1648,13 @@ export default function App() {
             )}
 
             {/* Сообщения */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3" onClick={() => setOpenReactionPickerId(null)}>
+            <div
+              className="flex-1 overflow-y-auto p-4 space-y-3"
+              onClick={() => {
+                setOpenReactionPickerId(null);
+                setDeleteMenuMsgId(null);
+              }}
+            >
               {visibleMessages.map((m) => {
                 const isMine = m.sender_id === session.user.id;
                 const isBurn = m.content?.startsWith('__BURN__');
@@ -1617,8 +1724,9 @@ export default function App() {
                       )}
 
                       <div className="flex items-center justify-between gap-3 mt-1.5 text-[10px] text-gray-400">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          {m.is_edited && <span className="italic text-gray-400">({t.editedLabel})</span>}
                           {isBurn && (
                             <span className="flex items-center gap-0.5 text-gray-200 font-medium">
                               <Flame size={11} /> {secLeft}{t.sec}
@@ -1631,6 +1739,7 @@ export default function App() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
+                              setDeleteMenuMsgId(null);
                               setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
                             }}
                             className="hover:text-white flex items-center gap-1"
@@ -1638,6 +1747,19 @@ export default function App() {
                           >
                             <SmilePlus size={12} />
                           </button>
+
+                          {isMine && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startEditMessage(m);
+                              }}
+                              className="hover:text-white flex items-center gap-1"
+                              title={t.editMsgTitle}
+                            >
+                              <Pencil size={11} />
+                            </button>
+                          )}
 
                           <button
                             onClick={() => togglePin(m)}
@@ -1653,8 +1775,42 @@ export default function App() {
                           >
                             <CornerDownRight size={11} /> {t.thread}
                           </button>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenReactionPickerId(null);
+                              setDeleteMenuMsgId(deleteMenuMsgId === m.id ? null : m.id);
+                            }}
+                            className="hover:text-red-400 flex items-center gap-1"
+                            title="Удалить"
+                          >
+                            <Trash2 size={11} />
+                          </button>
                         </div>
                       </div>
+
+                      {deleteMenuMsgId === m.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute bottom-7 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[155px]"
+                        >
+                          <button
+                            onClick={() => handleDeleteForMe(m.id)}
+                            className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-[#262a37] transition"
+                          >
+                            {t.deleteForMe}
+                          </button>
+                          {isMine && (
+                            <button
+                              onClick={() => handleDeleteForEveryone(m.id)}
+                              className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-[#2a1d22] transition"
+                            >
+                              {t.deleteForAll}
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {openReactionPickerId === m.id && (
                         <div
@@ -1685,8 +1841,38 @@ export default function App() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Ввод сообщения */}
-            {canPost ? (
+            {/* Панель редактирования сообщения */}
+            {editingMsg ? (
+              <div className={`p-3 ${bgSidebar} border-t border-[#23262f]`}>
+                <div className="flex items-center justify-between text-xs text-gray-300 mb-2 px-1">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Pencil size={13} className="text-gray-400" /> {t.editMsgTitle}
+                  </span>
+                  <button
+                    onClick={() => { setEditingMsg(null); setEditText(''); }}
+                    className="text-gray-400 hover:text-white"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <form onSubmit={handleSaveEditMessage} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={editText}
+                    onChange={(e) => setEditText(e.target.value)}
+                    className="flex-1 bg-[#1b1e25] border border-[#383e4d] rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-300"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold rounded-xl hover:opacity-90 transition text-sm"
+                  >
+                    {t.saveEdit}
+                  </button>
+                </form>
+              </div>
+            ) : canPost ? (
+              /* Ввод сообщения */
               <div className={`p-3 ${bgSidebar} border-t border-[#23262f]`}>
                 {(replyTo || burnSeconds > 0 || scheduleMinutes > 0) && (
                   <div className="flex items-center justify-between bg-[#1b1e26] px-3 py-1.5 rounded-lg mb-2 text-xs text-gray-300">
