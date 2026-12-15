@@ -19,29 +19,35 @@ function urlBase64ToUint8Array(base64String: string) {
 // Подписка текущего устройства на фоновые Push-уведомления через Supabase push_config
 const subscribeDeviceToPush = async (userId: string) => {
   try {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('Push не поддерживается этим браузером (на iPhone открой с экрана Домой)');
+      return;
+    }
     if (Notification.permission !== 'granted') return;
 
-    const { data: cfg } = await supabase
+    const { data: cfg, error: cfgErr } = await supabase
       .from('push_config')
       .select('vapid_public_key')
       .eq('id', 1)
       .maybeSingle();
 
-    if (!cfg?.vapid_public_key) return;
+    if (cfgErr || !cfg?.vapid_public_key) {
+      alert(`Ошибка чтения push_config: ${cfgErr?.message || 'ключ не найден'}`);
+      return;
+    }
 
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(cfg.vapid_public_key),
+        applicationServerKey: urlBase64ToUint8Array(cfg.vapid_public_key.trim()),
       });
     }
 
     const json = sub.toJSON();
     if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
-      await supabase.from('push_subscriptions').upsert(
+      const { error: upsertErr } = await supabase.from('push_subscriptions').upsert(
         {
           user_id: userId,
           endpoint: json.endpoint,
@@ -51,9 +57,12 @@ const subscribeDeviceToPush = async (userId: string) => {
         },
         { onConflict: 'endpoint' }
       );
+      if (upsertErr) {
+        alert(`Ошибка записи в push_subscriptions: ${upsertErr.message}`);
+      }
     }
-  } catch {
-    // Игнорируем ошибку подписки, если браузер блокирует Push
+  } catch (err: any) {
+    alert(`Ошибка подписки Push: ${err?.message || err}`);
   }
 };
 
