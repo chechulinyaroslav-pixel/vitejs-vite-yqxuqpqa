@@ -209,7 +209,6 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
 );
 
 // Маскот Векс: Ультра-минималистичная пиксельная техно-кошка (Концепт 2)
-// С контрастным серебристым контуром, чтобы не сливаться с тёмным фоном, и светящимся Q-глазом.
 const QvexMascot = ({ size = 88 }: { size?: number }) => (
   <svg
     width={size}
@@ -219,8 +218,6 @@ const QvexMascot = ({ size = 88 }: { size?: number }) => (
     shapeRendering="crispEdges"
     className="shrink-0 drop-shadow-[0_4px_12px_rgba(255,255,255,0.06)]"
   >
-    {/* Контур головы (серебристый/светло-серый, чтобы выделяться на тёмном фоне) */}
-    {/* Уши контур */}
     <rect x="5" y="4" width="2" height="1" fill="#cbd5e1" />
     <rect x="4" y="5" width="3" height="1" fill="#cbd5e1" />
     <rect x="4" y="6" width="3" height="1" fill="#cbd5e1" />
@@ -230,7 +227,6 @@ const QvexMascot = ({ size = 88 }: { size?: number }) => (
     <rect x="21" y="6" width="3" height="1" fill="#cbd5e1" />
     <rect x="21" y="7" width="2" height="1" fill="#cbd5e1" />
 
-    {/* Основной контур черепа */}
     <rect x="6" y="8" width="16" height="1" fill="#cbd5e1" />
     <rect x="4" y="9" width="2" height="4" fill="#cbd5e1" />
     <rect x="22" y="9" width="2" height="4" fill="#cbd5e1" />
@@ -240,7 +236,6 @@ const QvexMascot = ({ size = 88 }: { size?: number }) => (
     <rect x="22" y="18" width="2" height="1" fill="#cbd5e1" />
     <rect x="5" y="19" width="18" height="1" fill="#cbd5e1" />
 
-    {/* Заливка ушей (тёмный графит + внутренний акцент) */}
     <rect x="5" y="5" width="1" height="3" fill="#1b1e26" />
     <rect x="6" y="6" width="1" height="2" fill="#1b1e26" />
     <rect x="7" y="7" width="1" height="1" fill="#2d323f" />
@@ -248,26 +243,20 @@ const QvexMascot = ({ size = 88 }: { size?: number }) => (
     <rect x="21" y="6" width="1" height="2" fill="#1b1e26" />
     <rect x="20" y="7" width="1" height="1" fill="#2d323f" />
 
-    {/* Заливка головы (тёмный графит #16181f / #1b1e26) */}
     <rect x="6" y="9" width="16" height="10" fill="#14161b" />
     <rect x="5" y="10" width="18" height="8" fill="#14161b" />
     <rect x="4" y="12" width="20" height="5" fill="#14161b" />
 
-    {/* Правый глаз (простая светлая пиксельная точка) */}
     <rect x="8" y="12" width="1" height="1" fill="#8e95a5" />
 
-    {/* ЛЕВЫЙ ГЛАЗ: СВЕТЯЩАЯСЯ БУКВА Q (фирменный акцент QVEX) */}
     <rect x="15" y="11" width="5" height="1" fill="#ffffff" />
     <rect x="15" y="15" width="5" height="1" fill="#ffffff" />
     <rect x="14" y="12" width="1" height="3" fill="#ffffff" />
     <rect x="20" y="12" width="1" height="3" fill="#ffffff" />
-    {/* Хвостик буквы Q */}
     <rect x="19" y="15" width="2" height="2" fill="#ffffff" />
 
-    {/* Маленький пиксельный носик */}
     <rect x="12" y="14" width="1" height="1" fill="#cbd5e1" />
 
-    {/* Пиксельный ошейник со стальным жетоном (чтобы голова не летела в воздухе) */}
     <rect x="9" y="20" width="10" height="1" fill="#474d5b" />
     <rect x="13" y="21" width="2" height="2" fill="#cbd5e1" />
   </svg>
@@ -519,6 +508,23 @@ export default function App() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
 
+  // Открытие чата с записью в историю браузера (чтобы кнопка «Назад» на телефоне возвращала в меню)
+  const openRoom = (room: any) => {
+    if (!activeRoom) {
+      window.history.pushState({ qvexView: 'room' }, '');
+    }
+    setActiveRoom(room);
+  };
+
+  // Закрытие чата кнопкой в шапке
+  const closeRoom = () => {
+    if (window.history.state?.qvexView === 'room') {
+      window.history.back();
+    } else {
+      setActiveRoom(null);
+    }
+  };
+
   // Поиск и создание канала
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -534,6 +540,38 @@ export default function App() {
   const [now, setNow] = useState(new Date());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Перехват системной кнопки «Назад» на телефоне (треугольник на Android / свайп назад)
+  useEffect(() => {
+    const handlePopState = () => {
+      if (viewedProfile) {
+        setViewedProfile(null);
+        return;
+      }
+      if (showProfileModal) {
+        setShowProfileModal(false);
+        return;
+      }
+      if (showSettingsModal) {
+        setShowSettingsModal(false);
+        return;
+      }
+      if (showCreateChannel) {
+        setShowCreateChannel(false);
+        return;
+      }
+      if (showInstallModal) {
+        setShowInstallModal(false);
+        return;
+      }
+      if (activeRoom) {
+        setActiveRoom(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeRoom, viewedProfile, showProfileModal, showSettingsModal, showCreateChannel, showInstallModal]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -704,7 +742,7 @@ export default function App() {
         localStorage.removeItem('qvex_invite_add');
         const alreadyInList = list.find((r) => r.peer?.username === pendingInvite);
         if (alreadyInList) {
-          setActiveRoom(alreadyInList);
+          openRoom(alreadyInList);
         } else {
           const { data: targetUser } = await supabase
             .from('profiles')
@@ -727,7 +765,7 @@ export default function App() {
               ]);
               const roomObj = { ...newRoom, peer: targetUser };
               setRooms((prev) => [roomObj, ...prev]);
-              setActiveRoom(roomObj);
+              openRoom(roomObj);
             }
           }
         }
@@ -762,7 +800,7 @@ export default function App() {
 
     const existing = rooms.find((r) => r.peer?.id === peer.id);
     if (existing) {
-      setActiveRoom(existing);
+      openRoom(existing);
       return;
     }
 
@@ -779,7 +817,7 @@ export default function App() {
       ]);
       const roomObj = { ...newRoom, peer };
       setRooms((prev) => [roomObj, ...prev]);
-      setActiveRoom(roomObj);
+      openRoom(roomObj);
     }
   };
 
@@ -807,7 +845,7 @@ export default function App() {
       setChannelDesc('');
       setShowCreateChannel(false);
       loadRooms();
-      setActiveRoom(newRoom);
+      openRoom(newRoom);
     }
   };
 
@@ -1173,7 +1211,7 @@ export default function App() {
             return (
               <button
                 key={r.id}
-                onClick={() => setActiveRoom(r)}
+                onClick={() => openRoom(r)}
                 className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition ${
                   isSelected ? 'bg-[#232731] border border-[#343946]' : 'hover:bg-[#1a1d24]'
                 }`}
@@ -1278,8 +1316,8 @@ export default function App() {
             <div className={`h-16 px-4 border-b border-[#23262f] ${bgSidebar} flex items-center justify-between`}>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => setActiveRoom(null)}
-                  className="md:hidden text-gray-400 hover:text-white pr-2"
+                  onClick={closeRoom}
+                  className="md:hidden text-gray-400 hover:text-white pr-2 text-lg leading-none"
                 >
                   ←
                 </button>
