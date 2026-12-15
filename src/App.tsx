@@ -4,7 +4,8 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
-  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil
+  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
+  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -22,9 +23,9 @@ const TRANSLATIONS = {
     noAccount: 'Нет аккаунта? Зарегистрироваться',
     chats: 'Личные',
     channels: 'Каналы',
-    searchPlaceholder: 'Найти друга по имени или нику...',
+    searchPlaceholder: 'Найти по @нику или имени...',
     createChannel: 'Создать канал',
-    noChats: 'Векс ждёт твоих первых сообщений! Введи никнейм друга в поиске выше.',
+    noChats: 'Векс ждёт твоих первых сообщений! Введи @никнейм друга в поиске выше.',
     noChannels: 'Эфир пуст. Создай первый авторский канал в QVEX!',
     publicChannel: 'Публичный канал QVEX',
     communityChannel: 'Канал сообщества',
@@ -33,6 +34,18 @@ const TRANSLATIONS = {
     offlineStatus: 'Не в сети',
     youPrefix: 'Вы: ',
     burnPreview: 'Секретное сообщение',
+    photoPreview: '📷 Фото',
+    videoPreview: '🎬 Видео',
+    audioPreview: '🎤 Голосовое сообщение',
+    attachMedia: 'Прикрепить фото или видео',
+    recordVoice: 'Записать голосовое сообщение',
+    stopAndSendVoice: 'Остановить и отправить',
+    cancelVoice: 'Отменить запись',
+    recordingVoice: 'Запись голосового...',
+    uploadingMedia: 'Отправка файла...',
+    mediaCaptionPlaceholder: 'Добавить подпись...',
+    fileTooLarge: 'Файл слишком большой (максимум 50 МБ)',
+    micError: 'Нет доступа к микрофону. Разреши использование микрофона в браузере.',
     welcomeTitle: 'Добро пожаловать в QVEX',
     welcomeDesc: 'Тёмный, быстрый и без лишнего шума. Маскот Векс уже на связи — вот что доступно:',
     featChatsTitle: 'Личные чаты и ветки',
@@ -41,9 +54,9 @@ const TRANSLATIONS = {
     featChannelsDesc: 'Создавай собственные ленты постов и читай каналы других авторов.',
     featBurnTitle: 'Исчезающие сообщения',
     featBurnDesc: 'Секретные сообщения с таймером сгорания и отложенная отправка.',
-    featReactTitle: 'Металлические реакции и закрепы',
-    featReactDesc: 'Фирменные стальные реакции и закрепление важных мыслей вверху чата.',
-    welcomeHint: 'Выбери диалог слева или найди друга по никнейму, чтобы начать общение.',
+    featReactTitle: 'Фото, видео и голосовые',
+    featReactDesc: 'Обменивайся медиафайлами и голосовыми сообщениями прямо в диалогах.',
+    welcomeHint: 'Выбери диалог слева или найди друга по @никнейму, чтобы начать общение.',
     scheduledFor: 'Запланировано на',
     sec: 'с',
     thread: 'Ветка',
@@ -128,9 +141,9 @@ const TRANSLATIONS = {
     noAccount: 'No account yet? Register',
     chats: 'Direct',
     channels: 'Channels',
-    searchPlaceholder: 'Find a friend by name or @username...',
+    searchPlaceholder: 'Find by @username or name...',
     createChannel: 'Create channel',
-    noChats: 'Vex is waiting for your first chats! Search for a friend by username above.',
+    noChats: 'Vex is waiting for your first chats! Search for a friend by @username above.',
     noChannels: 'No channels yet. Create the first channel on QVEX!',
     publicChannel: 'Public QVEX channel',
     communityChannel: 'Community channel',
@@ -139,6 +152,18 @@ const TRANSLATIONS = {
     offlineStatus: 'Offline',
     youPrefix: 'You: ',
     burnPreview: 'Disappearing message',
+    photoPreview: '📷 Photo',
+    videoPreview: '🎬 Video',
+    audioPreview: '🎤 Voice message',
+    attachMedia: 'Attach photo or video',
+    recordVoice: 'Record voice message',
+    stopAndSendVoice: 'Stop and send',
+    cancelVoice: 'Cancel recording',
+    recordingVoice: 'Recording voice...',
+    uploadingMedia: 'Uploading file...',
+    mediaCaptionPlaceholder: 'Add a caption...',
+    fileTooLarge: 'File is too large (max 50 MB)',
+    micError: 'Microphone access denied. Please allow microphone access in your browser.',
     welcomeTitle: 'Welcome to QVEX',
     welcomeDesc: 'Dark, fast, and noise-free. Mascot Vex is online — here is what you can do:',
     featChatsTitle: 'Direct Chats & Threads',
@@ -147,8 +172,8 @@ const TRANSLATIONS = {
     featChannelsDesc: 'Launch your own post feeds and follow channels from other creators.',
     featBurnTitle: 'Disappearing & Scheduled',
     featBurnDesc: 'Send self-destructing secret messages or schedule messages for later.',
-    featReactTitle: 'Metallic Reactions & Pins',
-    featReactDesc: 'Signature steel reactions and pinned messages at the top of chats.',
+    featReactTitle: 'Photos, Videos & Voice',
+    featReactDesc: 'Share media files and record voice messages right inside your chats.',
     welcomeHint: 'Select a chat on the left or search for a friend to start talking.',
     scheduledFor: 'Scheduled for',
     sec: 's',
@@ -221,6 +246,72 @@ const TRANSLATIONS = {
     installPhoneTitle: 'Mobile (Android / iPhone)',
     installPhoneSteps: 'Android: browser menu (⋮) → "Install app". iPhone (Safari): tap the Share button at the bottom → "Add to Home Screen".',
   },
+};
+
+// Парсинг вложений в контенте сообщения (__MEDIA__{"type":"image"|"video"|"audio","url":"...","caption":"..."})
+type MediaPayload = {
+  type: 'image' | 'video' | 'audio';
+  url: string;
+  caption?: string;
+};
+
+const parseMessageContent = (raw?: string): {
+  isBurn: boolean;
+  isSched: boolean;
+  media: MediaPayload | null;
+  text: string;
+} => {
+  if (!raw) return { isBurn: false, isSched: false, media: null, text: '' };
+  let rest = raw;
+  let isBurn = false;
+  let isSched = false;
+
+  if (rest.startsWith('__BURN__')) {
+    isBurn = true;
+    rest = rest.slice('__BURN__'.length);
+  } else if (rest.startsWith('__SCHED__')) {
+    isSched = true;
+    rest = rest.slice('__SCHED__'.length);
+  }
+
+  if (rest.startsWith('__MEDIA__')) {
+    try {
+      const parsed = JSON.parse(rest.slice('__MEDIA__'.length));
+      if (parsed && parsed.url && parsed.type) {
+        return {
+          isBurn,
+          isSched,
+          media: {
+            type: parsed.type,
+            url: parsed.url,
+            caption: parsed.caption || '',
+          },
+          text: parsed.caption || '',
+        };
+      }
+    } catch {
+      // Если JSON повреждён, отображаем как текст
+    }
+  }
+
+  return { isBurn, isSched, media: null, text: rest };
+};
+
+const buildMessageContent = (options: {
+  text: string;
+  media?: MediaPayload | null;
+  isBurn?: boolean;
+  isSched?: boolean;
+}) => {
+  const prefix = options.isBurn ? '__BURN__' : options.isSched ? '__SCHED__' : '';
+  if (options.media) {
+    return `${prefix}__MEDIA__${JSON.stringify({
+      type: options.media.type,
+      url: options.media.url,
+      caption: options.text.trim(),
+    })}`;
+  }
+  return `${prefix}${options.text.trim()}`;
 };
 
 // Синхронное чтение и запись меток прочтения в localStorage
@@ -401,7 +492,7 @@ const MetallicReactionIcon = ({
   );
 };
 
-// Компонент аватарки пользователя (с опциональным индикатором онлайн)
+// Компонент аватарки пользователя
 const Avatar = ({
   profile,
   size = 'md',
@@ -443,7 +534,6 @@ const Avatar = ({
 
 const STATUS_PRESETS = ['✨ На связи', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
-// Единый AudioContext для разблокировки звука на мобильных браузерах
 let sharedAudioCtx: AudioContext | null = null;
 
 const getUnlockedAudioCtx = () => {
@@ -458,7 +548,6 @@ const getUnlockedAudioCtx = () => {
   return sharedAudioCtx;
 };
 
-// Громкий чёткий двойной сигнал QVEX
 const playNotifySound = () => {
   try {
     const ctx = getUnlockedAudioCtx();
@@ -490,22 +579,20 @@ const playNotifySound = () => {
     osc2.start(now + 0.15);
     osc2.stop(now + 0.32);
   } catch {
-    // Игнорируем, если устройство в беззвучном режиме
+    // Игнорируем
   }
 };
 
-// Вибрация смартфона при получении сообщения
 const triggerVibration = () => {
   try {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate([180, 90, 180]);
     }
   } catch {
-    // iOS Safari не поддерживает Vibration API
+    // Игнорируем
   }
 };
 
-// Синхронизация счётчика непрочитанных на иконке приложения (App Badge API + Service Worker)
 const syncAppBadge = async (totalUnread: number) => {
   try {
     const nav = navigator as any;
@@ -538,7 +625,7 @@ const syncAppBadge = async (totalUnread: number) => {
       }
     }
   } catch {
-    // Игнорируем, если платформа не поддерживает бейджи иконки
+    // Игнорируем
   }
 };
 
@@ -548,6 +635,12 @@ const checkIsInstalled = () => {
     (window.navigator as any).standalone === true ||
     document.referrer.includes('android-app://');
   return isStandalone || localStorage.getItem('qvex_installed') === 'true';
+};
+
+const formatDuration = (sec: number) => {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
 
 export default function App() {
@@ -589,7 +682,7 @@ export default function App() {
     };
   }, [session?.user?.id]);
 
-  // Разблокировка AudioContext при первом же тапе по экрану телефона
+  // Разблокировка AudioContext при первом тапе
   useEffect(() => {
     const unlockAudio = () => {
       getUnlockedAudioCtx();
@@ -602,7 +695,7 @@ export default function App() {
     };
   }, []);
 
-  // Перехват пригласительной ссылки ?add=username из адресной строки
+  // Перехват пригласительной ссылки ?add=username
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const addNick = params.get('add');
@@ -691,7 +784,7 @@ export default function App() {
       const res = await Notification.requestPermission();
       setNotifPermission(res);
     } catch {
-      // Игнорируем ошибку
+      // Игнорируем
     }
   };
 
@@ -701,12 +794,13 @@ export default function App() {
     }
   }, [session]);
 
-  // Модальные окна
+  // Модальные окна и просмотрщик фото
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [viewedProfile, setViewedProfile] = useState<any>(null);
+  const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
-  // Поля формы профиля + QR и копирование ссылки
+  // Поля формы профиля
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
   const [pBio, setPBio] = useState('');
@@ -733,13 +827,26 @@ export default function App() {
   const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
   const [unreadByRoom, setUnreadByRoom] = useState<Record<string, number>>({});
 
+  // Фото, видео и голосовые сообщения
+  const [selectedMediaFile, setSelectedMediaFile] = useState<File | null>(null);
+  const [selectedMediaPreview, setSelectedMediaPreview] = useState<string | null>(null);
+  const [selectedMediaType, setSelectedMediaType] = useState<'image' | 'video' | null>(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const voiceCancelledRef = useRef<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Редактирование и удаление сообщений
   const [editingMsg, setEditingMsg] = useState<any>(null);
   const [editText, setEditText] = useState('');
   const [deleteMenuMsgId, setDeleteMenuMsgId] = useState<string | null>(null);
   const [hiddenMessageIds, setHiddenMessageIds] = useState<string[]>([]);
 
-  // Рефы для актуальных значений в обработчиках и после перезагрузки
+  // Рефы для актуальных значений
   const sessionRef = useRef<any>(null);
   const lastReadMapRef = useRef<Record<string, string>>({});
   const activeRoomRef = useRef<any>(null);
@@ -752,6 +859,162 @@ export default function App() {
   useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
   useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
 
+  useEffect(() => {
+    if (!isRecordingVoice) {
+      setRecordingSeconds(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setRecordingSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isRecordingVoice]);
+
+  const clearSelectedMedia = () => {
+    if (selectedMediaPreview) {
+      URL.revokeObjectURL(selectedMediaPreview);
+    }
+    setSelectedMediaFile(null);
+    setSelectedMediaPreview(null);
+    setSelectedMediaType(null);
+  };
+
+  const handleMediaFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > 50 * 1024 * 1024) {
+      alert(t.fileTooLarge);
+      return;
+    }
+
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    if (!isVideo && !isImage) return;
+
+    if (selectedMediaPreview) {
+      URL.revokeObjectURL(selectedMediaPreview);
+    }
+    setSelectedMediaFile(file);
+    setSelectedMediaType(isVideo ? 'video' : 'image');
+    setSelectedMediaPreview(URL.createObjectURL(file));
+  };
+
+  const uploadMediaBlob = async (blob: Blob, ext: string, contentType: string): Promise<string | null> => {
+    if (!session?.user?.id || !activeRoom?.id) return null;
+    const filePath = `${activeRoom.id}/${session.user.id}_${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from('chat-media')
+      .upload(filePath, blob, { contentType, upsert: false });
+
+    if (error) {
+      alert(`Ошибка загрузки файла: ${error.message}`);
+      return null;
+    }
+
+    const { data } = supabase.storage.from('chat-media').getPublicUrl(filePath);
+    return data?.publicUrl || null;
+  };
+
+  const startVoiceRecording = async () => {
+    if (isRecordingVoice || isUploadingMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : '';
+
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
+      voiceChunksRef.current = [];
+      voiceCancelledRef.current = false;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          voiceChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setIsRecordingVoice(false);
+
+        if (voiceCancelledRef.current || voiceChunksRef.current.length === 0) {
+          voiceChunksRef.current = [];
+          return;
+        }
+
+        const mimeType = recorder.mimeType || 'audio/webm';
+        const ext = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+        const audioBlob = new Blob(voiceChunksRef.current, { type: mimeType });
+        voiceChunksRef.current = [];
+
+        if (!activeRoomRef.current || !sessionRef.current) return;
+        setIsUploadingMedia(true);
+        const publicUrl = await uploadMediaBlob(audioBlob, ext, mimeType);
+        if (publicUrl) {
+          const finalContent = buildMessageContent({
+            text: '',
+            media: { type: 'audio', url: publicUrl },
+            isBurn: burnSeconds > 0,
+            isSched: scheduleMinutes > 0,
+          });
+          const unlockAt =
+            burnSeconds > 0
+              ? new Date(Date.now() + burnSeconds * 1000).toISOString()
+              : scheduleMinutes > 0
+              ? new Date(Date.now() + scheduleMinutes * 60 * 1000).toISOString()
+              : null;
+
+          const { data: inserted } = await supabase
+            .from('messages')
+            .insert({
+              room_id: activeRoomRef.current.id,
+              sender_id: sessionRef.current.user.id,
+              content: finalContent,
+              reply_to_id: replyTo?.id || null,
+              unlock_at: unlockAt,
+            })
+            .select()
+            .single();
+
+          if (inserted) {
+            markRoomAsRead(activeRoomRef.current.id, inserted.created_at || new Date().toISOString());
+            setRooms((prev) =>
+              prev.map((r) =>
+                r.id === activeRoomRef.current.id ? { ...r, lastMessage: inserted, unreadCount: 0 } : r
+              )
+            );
+          }
+          setReplyTo(null);
+          setBurnSeconds(0);
+          setScheduleMinutes(0);
+        }
+        setIsUploadingMedia(false);
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start(250);
+      setIsRecordingVoice(true);
+    } catch {
+      alert(t.micError);
+    }
+  };
+
+  const stopVoiceRecording = (cancel = false) => {
+    voiceCancelledRef.current = cancel;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    } else {
+      setIsRecordingVoice(false);
+    }
+  };
+
   const markRoomAsRead = (roomId: string, readAtIso = new Date().toISOString()) => {
     if (!roomId) return;
     const userId = sessionRef.current?.user?.id;
@@ -760,7 +1023,6 @@ export default function App() {
 
     const existingIso = currentMap[roomId];
     const nowIso = new Date().toISOString();
-    // Берём максимальное время между сохранённым, временем последнего сообщения и текущим моментом
     const candidates = [existingIso, readAtIso, nowIso].filter(Boolean) as string[];
     const bestIso = candidates.reduce((maxIso, curIso) =>
       new Date(curIso).getTime() > new Date(maxIso).getTime() ? curIso : maxIso
@@ -803,14 +1065,12 @@ export default function App() {
     setLastReadMap(initialReadMap);
   }, [session?.user?.id]);
 
-  // Синхронизируем иконку приложения и заголовок вкладки при каждом изменении счётчиков
   useEffect(() => {
     const totalUnread = Object.values(unreadByRoom).reduce((acc, n) => acc + (n || 0), 0);
     syncAppBadge(totalUnread);
     document.title = totalUnread > 0 ? `(${totalUnread}) QVEX` : 'QVEX';
   }, [unreadByRoom]);
 
-  // Повторно синхронизируем бейдж при возврате в приложение или перед закрытием страницы
   useEffect(() => {
     const handleVisibility = () => {
       if (!document.hidden && activeRoomRef.current?.id) {
@@ -838,6 +1098,10 @@ export default function App() {
     if (!activeRoom) {
       window.history.pushState({ qvexView: 'room' }, '');
     }
+    if (isRecordingVoice) {
+      stopVoiceRecording(true);
+    }
+    clearSelectedMedia();
     setActiveRoom(room);
     activeRoomRef.current = room;
     setEditingMsg(null);
@@ -853,6 +1117,10 @@ export default function App() {
   };
 
   const closeRoom = () => {
+    if (isRecordingVoice) {
+      stopVoiceRecording(true);
+    }
+    clearSelectedMedia();
     if (window.history.state?.qvexView === 'room') {
       window.history.back();
     } else {
@@ -879,6 +1147,10 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      if (lightboxImageUrl) {
+        setLightboxImageUrl(null);
+        return;
+      }
       if (viewedProfile) {
         setViewedProfile(null);
         return;
@@ -907,7 +1179,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeRoom, viewedProfile, showProfileModal, showSettingsModal, showCreateChannel, showInstallModal]);
+  }, [activeRoom, viewedProfile, showProfileModal, showSettingsModal, showCreateChannel, showInstallModal, lightboxImageUrl]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -1042,7 +1314,6 @@ export default function App() {
     }
   };
 
-  // Загрузка последнего сообщения и количества непрочитанных для комнаты с опорой на актуальный localStorage
   const loadRoomStats = async (roomId: string, readMapSnapshot: Record<string, string>) => {
     const { data: recentMsgs } = await supabase
       .from('messages')
@@ -1056,8 +1327,6 @@ export default function App() {
     const lastReadIso = readMapSnapshot[roomId];
     const lastReadMs = lastReadIso ? new Date(lastReadIso).getTime() : 0;
 
-    // Если комната ещё ни разу не открывалась (lastReadMs === 0), сохраняем базовую метку по текущей истории,
-    // чтобы старые сообщения до первого входа не висели бесконечно как непрочитанные, или считаем только новые после регистрации
     const unreadCount = list.filter((m) => {
       if (m.sender_id === session?.user?.id) return false;
       if (hiddenMessageIds.includes(m.id)) return false;
@@ -1072,7 +1341,6 @@ export default function App() {
 
   const loadRooms = async (overrideReadMap?: Record<string, string>) => {
     if (!session?.user?.id) return;
-    // Всегда читаем свежую карту из localStorage, чтобы после F5 не потерять отметки прочтения
     const latestStoredMap = readLastReadMapFromStorage(session.user.id);
     const effectiveReadMap = {
       ...latestStoredMap,
@@ -1177,7 +1445,7 @@ export default function App() {
     loadRooms(savedMap);
   }, [session?.user?.id, tab]);
 
-  // ГЛОБАЛЬНЫЙ СЛУШАТЕЛЬ ВСЕХ ВХОДЯЩИХ СООБЩЕНИЙ
+  // Глобальный слушатель входящих сообщений
   useEffect(() => {
     if (!session) return;
 
@@ -1243,9 +1511,14 @@ export default function App() {
               ? roomData.name
               : sender?.display_name || `@${sender?.username || 'QVEX'}`;
 
-            const bodyText = (msg.content || '')
-              .replace(/^__BURN__/, '🔥 ')
-              .replace(/^__SCHED__/, '');
+            const parsed = parseMessageContent(msg.content);
+            const bodyText = parsed.media
+              ? parsed.media.type === 'image'
+                ? parsed.text ? `📷 ${parsed.text}` : t.photoPreview
+                : parsed.media.type === 'video'
+                ? parsed.text ? `🎬 ${parsed.text}` : t.videoPreview
+                : t.audioPreview
+              : `${parsed.isBurn ? '🔥 ' : ''}${parsed.text}`;
 
             try {
               const notif = new Notification(title, {
@@ -1281,22 +1554,43 @@ export default function App() {
     };
   }, [session]);
 
+  // Глобальный поиск пользователей по @нику или имени
   useEffect(() => {
     const searchUsers = async () => {
-      if (!searchQuery.trim() || !session) {
+      const raw = searchQuery.trim();
+      if (!raw || !session?.user?.id) {
         setSearchResults([]);
         return;
       }
-      const { data } = await supabase
+
+      const cleanQuery = raw.replace(/^@+/, '').replace(/[%_]/g, '\\$&');
+
+      let query = supabase
         .from('profiles')
         .select('*')
-        .or(`username.ilike.%${searchQuery.trim()}%,display_name.ilike.%${searchQuery.trim()}%`)
         .neq('id', session.user.id)
-        .limit(5);
-      setSearchResults(data || []);
+        .order('username', { ascending: true })
+        .limit(20);
+
+      if (cleanQuery.length > 0) {
+        if (raw.startsWith('@')) {
+          query = query.ilike('username', `%${cleanQuery}%`);
+        } else {
+          query = query.or(
+            `username.ilike.%${cleanQuery}%,display_name.ilike.%${cleanQuery}%`
+          );
+        }
+      }
+
+      const { data, error } = await query;
+      if (!error) {
+        setSearchResults(data || []);
+      }
     };
-    searchUsers();
-  }, [searchQuery, session]);
+
+    const debounce = setTimeout(searchUsers, 180);
+    return () => clearTimeout(debounce);
+  }, [searchQuery, session?.user?.id]);
 
   const startDirectChat = async (peer: any) => {
     setSearchQuery('');
@@ -1417,18 +1711,35 @@ export default function App() {
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !activeRoom) return;
+    if ((!newMessage.trim() && !selectedMediaFile) || !activeRoom || isUploadingMedia) return;
 
-    let finalContent = newMessage.trim();
     let unlockAt: string | null = null;
-
     if (burnSeconds > 0) {
       unlockAt = new Date(Date.now() + burnSeconds * 1000).toISOString();
-      finalContent = `__BURN__${finalContent}`;
     } else if (scheduleMinutes > 0) {
       unlockAt = new Date(Date.now() + scheduleMinutes * 60 * 1000).toISOString();
-      finalContent = `__SCHED__${finalContent}`;
     }
+
+    let mediaPayload: MediaPayload | null = null;
+    if (selectedMediaFile && selectedMediaType) {
+      setIsUploadingMedia(true);
+      const ext = selectedMediaFile.name.split('.').pop()?.toLowerCase() || (selectedMediaType === 'video' ? 'mp4' : 'jpg');
+      const publicUrl = await uploadMediaBlob(selectedMediaFile, ext, selectedMediaFile.type);
+      setIsUploadingMedia(false);
+      if (!publicUrl) return;
+      mediaPayload = {
+        type: selectedMediaType,
+        url: publicUrl,
+        caption: newMessage.trim(),
+      };
+    }
+
+    const finalContent = buildMessageContent({
+      text: newMessage.trim(),
+      media: mediaPayload,
+      isBurn: burnSeconds > 0,
+      isSched: scheduleMinutes > 0,
+    });
 
     const { data: inserted } = await supabase
       .from('messages')
@@ -1449,32 +1760,34 @@ export default function App() {
       );
     }
 
+    clearSelectedMedia();
     setNewMessage('');
     setReplyTo(null);
     setBurnSeconds(0);
     setScheduleMinutes(0);
   };
 
-  // Начать редактирование своего сообщения
   const startEditMessage = (msg: any) => {
     setDeleteMenuMsgId(null);
     setOpenReactionPickerId(null);
+    const parsed = parseMessageContent(msg.content);
     setEditingMsg(msg);
-    setEditText(cleanText(msg.content || ''));
+    setEditText(parsed.text);
   };
 
-  // Сохранить отредактированное сообщение
   const handleSaveEditMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingMsg || !editText.trim()) return;
+    if (!editingMsg) return;
 
-    const raw = editingMsg.content || '';
-    const prefix = raw.startsWith('__BURN__')
-      ? '__BURN__'
-      : raw.startsWith('__SCHED__')
-      ? '__SCHED__'
-      : '';
-    const updatedContent = `${prefix}${editText.trim()}`;
+    const parsed = parseMessageContent(editingMsg.content);
+    if (!parsed.media && !editText.trim()) return;
+
+    const updatedContent = buildMessageContent({
+      text: editText.trim(),
+      media: parsed.media,
+      isBurn: parsed.isBurn,
+      isSched: parsed.isSched,
+    });
 
     setMessages((prev) =>
       prev.map((m) =>
@@ -1499,7 +1812,6 @@ export default function App() {
     loadRooms();
   };
 
-  // Удалить сообщение только у себя
   const handleDeleteForMe = (msgId: string) => {
     setDeleteMenuMsgId(null);
     if (!session?.user?.id) return;
@@ -1511,7 +1823,6 @@ export default function App() {
     });
   };
 
-  // Удалить сообщение у всех
   const handleDeleteForEveryone = async (msgId: string) => {
     setDeleteMenuMsgId(null);
     setMessages((prev) => prev.filter((m) => m.id !== msgId));
@@ -1556,8 +1867,16 @@ export default function App() {
     await supabase.from('messages').update({ is_pinned: nextPinned }).eq('id', msg.id);
   };
 
-  const cleanText = (raw: string) =>
-    raw.replace(/^__BURN__/, '').replace(/^__SCHED__/, '');
+  const getPreviewSummary = (raw?: string) => {
+    const parsed = parseMessageContent(raw);
+    if (parsed.isBurn) return t.burnPreview;
+    if (parsed.media) {
+      if (parsed.media.type === 'image') return parsed.text ? `📷 ${parsed.text}` : t.photoPreview;
+      if (parsed.media.type === 'video') return parsed.text ? `🎬 ${parsed.text}` : t.videoPreview;
+      return t.audioPreview;
+    }
+    return parsed.text;
+  };
 
   const formatRoomPreview = (room: any) => {
     const lm = room.lastMessage;
@@ -1567,24 +1886,23 @@ export default function App() {
         : room.peer?.custom_status || `@${room.peer?.username}`;
     }
 
-    const isBurn = lm.content?.startsWith('__BURN__');
-    const text = isBurn ? t.burnPreview : cleanText(lm.content || '');
+    const parsed = parseMessageContent(lm.content);
+    const summary = getPreviewSummary(lm.content);
     const prefix = !room.is_channel && lm.sender_id === session?.user?.id ? t.youPrefix : '';
-    return `${isBurn ? '🔥 ' : ''}${prefix}${text}`;
+    return `${parsed.isBurn ? '🔥 ' : ''}${prefix}${summary}`;
   };
 
   const visibleMessages = messages.filter((m) => {
     if (hiddenMessageIds.includes(m.id)) {
       return false;
     }
-    const isBurn = m.content?.startsWith('__BURN__');
-    const isSched = m.content?.startsWith('__SCHED__');
+    const parsed = parseMessageContent(m.content);
     const isMine = m.sender_id === session?.user?.id;
 
-    if (isBurn && m.unlock_at && new Date(m.unlock_at) <= now) {
+    if (parsed.isBurn && m.unlock_at && new Date(m.unlock_at) <= now) {
       return false;
     }
-    if (isSched && m.unlock_at && new Date(m.unlock_at) > now && !isMine) {
+    if (parsed.isSched && m.unlock_at && new Date(m.unlock_at) > now && !isMine) {
       return false;
     }
     return true;
@@ -1701,7 +2019,6 @@ export default function App() {
     <div className={`h-screen flex ${bgMain} text-gray-100 overflow-hidden`}>
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r border-[#23262f]`}>
-        {/* Карточка текущего пользователя */}
         <div className="p-3.5 border-b border-[#23262f] flex items-center justify-between gap-2">
           <button
             onClick={openMyProfile}
@@ -1757,11 +2074,11 @@ export default function App() {
           </button>
         </div>
 
-        {/* Поиск или создание канала */}
+        {/* Поиск по @ или создание канала */}
         {tab === 'chats' ? (
           <div className="px-3 mb-2 relative">
             <div className="flex items-center bg-[#1b1e25] border border-[#2a2e39] rounded-xl px-3 py-2">
-              <Search size={16} className="text-gray-400 mr-2" />
+              <Search size={16} className="text-gray-400 mr-2 shrink-0" />
               <input
                 type="text"
                 placeholder={t.searchPlaceholder}
@@ -1769,22 +2086,50 @@ export default function App() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-transparent text-sm w-full focus:outline-none text-gray-200"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchResults([]);
+                  }}
+                  className="text-gray-400 hover:text-white ml-1"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
-            {searchResults.length > 0 && (
-              <div className="absolute left-3 right-3 mt-1 bg-[#1e2129] border border-[#323744] rounded-xl shadow-xl z-20 overflow-hidden">
-                {searchResults.map((u) => (
-                  <button
-                    key={u.id}
-                    onClick={() => startDirectChat(u)}
-                    className="w-full px-3 py-2.5 text-left text-sm hover:bg-[#2a2e39] flex items-center gap-2.5"
-                  >
-                    <Avatar profile={u} size="sm" isOnline={isPeerOnline(u.id)} />
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">{u.display_name || u.username}</div>
-                      <div className="text-xs text-gray-400 truncate">@{u.username}</div>
-                    </div>
-                  </button>
-                ))}
+
+            {searchQuery.trim() && (
+              <div className="absolute left-3 right-3 mt-1 bg-[#1e2129] border border-[#323744] rounded-xl shadow-2xl z-20 max-h-72 overflow-y-auto">
+                {searchResults.length === 0 ? (
+                  <div className="px-3.5 py-3 text-xs text-gray-400 text-center">
+                    {lang === 'ru' ? 'Пользователи не найдены' : 'No users found'}
+                  </div>
+                ) : (
+                  searchResults.map((u) => (
+                    <button
+                      key={u.id}
+                      onClick={() => startDirectChat(u)}
+                      className="w-full px-3 py-2.5 text-left text-sm hover:bg-[#2a2e39] flex items-center justify-between gap-2.5 transition"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar profile={u} size="sm" isOnline={isPeerOnline(u.id)} />
+                        <div className="min-w-0">
+                          <div className="font-medium truncate">
+                            {u.display_name || u.username}
+                          </div>
+                          <div className="text-xs text-gray-400 truncate">
+                            @{u.username}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#282d3a] text-gray-300 shrink-0">
+                        {lang === 'ru' ? 'Чат' : 'Chat'}
+                      </span>
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -1927,7 +2272,7 @@ export default function App() {
 
                 <div className={`${bgCard} border border-[#252934] rounded-2xl p-4`}>
                   <div className="flex items-center gap-2 text-gray-100 font-semibold text-sm">
-                    <Pin size={16} className="text-gray-300" />
+                    <ImageIcon size={16} className="text-gray-300" />
                     {t.featReactTitle}
                   </div>
                   <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
@@ -1997,7 +2342,7 @@ export default function App() {
                   <Pin size={14} className="text-gray-300 shrink-0" />
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">{t.pinnedMsg}</div>
-                    <div className="text-gray-200 truncate">{cleanText(pinnedMessage.content)}</div>
+                    <div className="text-gray-200 truncate">{getPreviewSummary(pinnedMessage.content)}</div>
                   </div>
                 </div>
                 <button
@@ -2020,10 +2365,10 @@ export default function App() {
             >
               {visibleMessages.map((m) => {
                 const isMine = m.sender_id === session.user.id;
-                const isBurn = m.content?.startsWith('__BURN__');
-                const isSched = m.content?.startsWith('__SCHED__') && m.unlock_at && new Date(m.unlock_at) > now;
+                const parsed = parseMessageContent(m.content);
+                const isSched = parsed.isSched && m.unlock_at && new Date(m.unlock_at) > now;
                 const parentMsg = m.reply_to_id ? visibleMessages.find((x) => x.id === m.reply_to_id) : null;
-                const secLeft = isBurn && m.unlock_at ? Math.max(0, Math.ceil((new Date(m.unlock_at).getTime() - now.getTime()) / 1000)) : 0;
+                const secLeft = parsed.isBurn && m.unlock_at ? Math.max(0, Math.ceil((new Date(m.unlock_at).getTime() - now.getTime()) / 1000)) : 0;
                 const reactionsObj: Record<string, string[]> = m.reactions || {};
 
                 const actionIconSize = fontSize === 'lg' ? 17 : fontSize === 'sm' ? 12 : 14;
@@ -2047,7 +2392,7 @@ export default function App() {
                         setDeleteMenuMsgId(null);
                         setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
                       }}
-                      className={`relative cursor-pointer max-w-[82%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
+                      className={`relative cursor-pointer max-w-[85%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
                         m.is_pinned ? 'ring-1 ring-gray-500/60' : ''
                       } ${
                         activeRoom.is_channel
@@ -2060,7 +2405,7 @@ export default function App() {
                       {parentMsg && (
                         <div className="mb-1.5 pl-2.5 border-l-2 border-gray-400 text-xs text-gray-400 bg-black/20 py-1 pr-2 rounded-r">
                           <span className="font-semibold">@{parentMsg.sender?.username}: </span>
-                          {cleanText(parentMsg.content).slice(0, 60)}
+                          {getPreviewSummary(parentMsg.content).slice(0, 60)}
                         </div>
                       )}
 
@@ -2074,9 +2419,49 @@ export default function App() {
                         </div>
                       )}
 
-                      <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
-                        {cleanText(m.content)}
-                      </div>
+                      {/* Вложения: Фото / Видео / Голосовое */}
+                      {parsed.media?.type === 'image' && (
+                        <div className="mb-1.5">
+                          <img
+                            src={parsed.media.url}
+                            alt="photo"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLightboxImageUrl(parsed.media!.url);
+                            }}
+                            className="rounded-xl max-h-80 w-auto object-contain border border-white/10 cursor-zoom-in"
+                          />
+                        </div>
+                      )}
+
+                      {parsed.media?.type === 'video' && (
+                        <div className="mb-1.5" onClick={(e) => e.stopPropagation()}>
+                          <video
+                            src={parsed.media.url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="rounded-xl max-h-80 w-full bg-black border border-white/10"
+                          />
+                        </div>
+                      )}
+
+                      {parsed.media?.type === 'audio' && (
+                        <div className="my-1 min-w-[220px] sm:min-w-[260px]" onClick={(e) => e.stopPropagation()}>
+                          <audio
+                            src={parsed.media.url}
+                            controls
+                            preload="metadata"
+                            className="w-full h-9 rounded-lg"
+                          />
+                        </div>
+                      )}
+
+                      {parsed.text && (
+                        <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
+                          {parsed.text}
+                        </div>
+                      )}
 
                       {Object.keys(reactionsObj).length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -2110,7 +2495,7 @@ export default function App() {
                         <div className="flex items-center gap-1.5">
                           <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           {m.is_edited && <span className="italic text-gray-400">({t.editedLabel})</span>}
-                          {isBurn && (
+                          {parsed.isBurn && (
                             <span className="flex items-center gap-0.5 text-gray-200 font-medium">
                               <Flame size={actionIconSize} /> {secLeft}{t.sec}
                             </span>
@@ -2119,7 +2504,7 @@ export default function App() {
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          {isMine && (
+                          {isMine && parsed.media?.type !== 'audio' && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -2237,7 +2622,6 @@ export default function App() {
                 <form onSubmit={handleSaveEditMessage} className="flex items-center gap-2">
                   <input
                     type="text"
-                    required
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
                     className="flex-1 bg-[#1b1e25] border border-[#383e4d] rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-300"
@@ -2251,7 +2635,7 @@ export default function App() {
                 </form>
               </div>
             ) : canPost ? (
-              /* Ввод сообщения */
+              /* Ввод сообщения + фото/видео + голосовые */
               <div className={`p-3 ${bgSidebar} border-t border-[#23262f]`}>
                 {(replyTo || burnSeconds > 0 || scheduleMinutes > 0) && (
                   <div className="flex items-center justify-between bg-[#1b1e26] px-3 py-1.5 rounded-lg mb-2 text-xs text-gray-300">
@@ -2259,7 +2643,7 @@ export default function App() {
                       {replyTo && (
                         <span className="flex items-center gap-1">
                           <CornerDownRight size={13} className="text-gray-400" />
-                          {t.threadTo} «{cleanText(replyTo.content).slice(0, 28)}...»
+                          {t.threadTo} «{getPreviewSummary(replyTo.content).slice(0, 28)}...»
                         </span>
                       )}
                       {burnSeconds > 0 && (
@@ -2283,54 +2667,160 @@ export default function App() {
                   </div>
                 )}
 
-                <form onSubmit={sendMessage} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScheduleMinutes(0);
-                      setBurnSeconds(burnSeconds === 0 ? 15 : burnSeconds === 15 ? 60 : burnSeconds === 60 ? 3600 : 0);
-                    }}
-                    title={t.featBurnTitle}
-                    className={`p-2.5 rounded-xl border transition ${
-                      burnSeconds > 0
-                        ? 'bg-[#2d323e] border-gray-400 text-white'
-                        : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    <Flame size={18} />
-                  </button>
+                {/* Предпросмотр выбранного фото или видео */}
+                {selectedMediaPreview && selectedMediaFile && (
+                  <div className="flex items-center justify-between gap-3 bg-[#1b1e26] border border-[#2f3545] p-2 rounded-xl mb-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {selectedMediaType === 'image' ? (
+                        <img
+                          src={selectedMediaPreview}
+                          alt="preview"
+                          className="w-14 h-14 rounded-lg object-cover border border-white/10 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-lg bg-black/60 border border-white/10 flex items-center justify-center shrink-0">
+                          <Film size={22} className="text-gray-300" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-gray-200 truncate">
+                          {selectedMediaFile.name}
+                        </div>
+                        <div className="text-[11px] text-gray-400">
+                          {(selectedMediaFile.size / (1024 * 1024)).toFixed(1)} MB
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearSelectedMedia}
+                      className="p-1.5 text-gray-400 hover:text-white rounded-lg"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBurnSeconds(0);
-                      setScheduleMinutes(scheduleMinutes === 0 ? 10 : scheduleMinutes === 10 ? 60 : 0);
-                    }}
-                    title={t.scheduleTimer}
-                    className={`p-2.5 rounded-xl border transition ${
-                      scheduleMinutes > 0
-                        ? 'bg-[#2d323e] border-gray-400 text-white'
-                        : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    <Clock size={18} />
-                  </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={handleMediaFileSelect}
+                  className="hidden"
+                />
 
-                  <input
-                    type="text"
-                    placeholder={activeRoom.is_channel ? t.postPlaceholder : t.msgPlaceholder}
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    className="flex-1 bg-[#1b1e25] border border-[#2a2e39] rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-500"
-                  />
+                {isRecordingVoice ? (
+                  <div className="flex items-center justify-between gap-3 bg-[#1b1e25] border border-red-500/40 rounded-xl px-4 py-2.5">
+                    <div className="flex items-center gap-2.5 text-sm text-gray-100">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                      <span>{t.recordingVoice}</span>
+                      <span className="font-mono text-xs text-gray-300">{formatDuration(recordingSeconds)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => stopVoiceRecording(true)}
+                        title={t.cancelVoice}
+                        className="p-2 rounded-lg bg-[#262a35] hover:bg-[#323746] text-gray-300 transition"
+                      >
+                        <X size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stopVoiceRecording(false)}
+                        title={t.stopAndSendVoice}
+                        className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold text-xs flex items-center gap-1.5 hover:opacity-90 transition"
+                      >
+                        <Square size={13} fill="currentColor" /> {t.stopAndSendVoice}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={sendMessage} className="flex items-center gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      disabled={isUploadingMedia}
+                      onClick={() => fileInputRef.current?.click()}
+                      title={t.attachMedia}
+                      className={`p-2.5 rounded-xl border transition shrink-0 ${
+                        selectedMediaFile
+                          ? 'bg-[#2d323e] border-gray-400 text-white'
+                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <Paperclip size={18} />
+                    </button>
 
-                  <button
-                    type="submit"
-                    className="p-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black rounded-xl hover:opacity-90 transition"
-                  >
-                    <Send size={18} />
-                  </button>
-                </form>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScheduleMinutes(0);
+                        setBurnSeconds(burnSeconds === 0 ? 15 : burnSeconds === 15 ? 60 : burnSeconds === 60 ? 3600 : 0);
+                      }}
+                      title={t.featBurnTitle}
+                      className={`hidden sm:inline-flex p-2.5 rounded-xl border transition shrink-0 ${
+                        burnSeconds > 0
+                          ? 'bg-[#2d323e] border-gray-400 text-white'
+                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <Flame size={18} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBurnSeconds(0);
+                        setScheduleMinutes(scheduleMinutes === 0 ? 10 : scheduleMinutes === 10 ? 60 : 0);
+                      }}
+                      title={t.scheduleTimer}
+                      className={`hidden sm:inline-flex p-2.5 rounded-xl border transition shrink-0 ${
+                        scheduleMinutes > 0
+                          ? 'bg-[#2d323e] border-gray-400 text-white'
+                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <Clock size={18} />
+                    </button>
+
+                    <input
+                      type="text"
+                      disabled={isUploadingMedia}
+                      placeholder={
+                        isUploadingMedia
+                          ? t.uploadingMedia
+                          : selectedMediaFile
+                          ? t.mediaCaptionPlaceholder
+                          : activeRoom.is_channel
+                          ? t.postPlaceholder
+                          : t.msgPlaceholder
+                      }
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      className="flex-1 min-w-0 bg-[#1b1e25] border border-[#2a2e39] rounded-xl px-3.5 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-500"
+                    />
+
+                    {newMessage.trim() || selectedMediaFile ? (
+                      <button
+                        type="submit"
+                        disabled={isUploadingMedia}
+                        className="p-2.5 bg-gradient-to-r from-gray-200 to-gray-400 text-black rounded-xl hover:opacity-90 transition shrink-0 disabled:opacity-50"
+                      >
+                        {isUploadingMedia ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isUploadingMedia}
+                        onClick={startVoiceRecording}
+                        title={t.recordVoice}
+                        className="p-2.5 bg-[#1b1e25] hover:bg-[#252a35] border border-[#2a2e39] text-gray-300 hover:text-white rounded-xl transition shrink-0"
+                      >
+                        <Mic size={18} />
+                      </button>
+                    )}
+                  </form>
+                )}
               </div>
             ) : (
               <div className={`p-3 ${bgSidebar} border-t border-[#23262f] text-center text-xs text-gray-500`}>
@@ -2340,6 +2830,27 @@ export default function App() {
           </>
         )}
       </div>
+
+      {/* ЛАЙТБОКС ПОЛНОЭКРАННОГО ПРОСМОТРА ФОТО */}
+      {lightboxImageUrl && (
+        <div
+          onClick={() => setLightboxImageUrl(null)}
+          className="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50 cursor-zoom-out"
+        >
+          <button
+            onClick={() => setLightboxImageUrl(null)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
+          >
+            <X size={22} />
+          </button>
+          <img
+            src={lightboxImageUrl}
+            alt="full"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[90vh] rounded-xl object-contain cursor-default"
+          />
+        </div>
+      )}
 
       {/* МОДАЛЬНОЕ ОКНО: УСТАНОВКА ПРИЛОЖЕНИЯ НА ПК И ТЕЛЕФОН */}
       {showInstallModal && (
