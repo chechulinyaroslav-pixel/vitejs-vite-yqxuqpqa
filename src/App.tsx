@@ -5,7 +5,7 @@ import {
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
   Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
-  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2
+  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, Eye
 } from 'lucide-react';
 
 // Утилита преобразования VAPID Public Key для PushManager
@@ -82,6 +82,12 @@ const TRANSLATIONS = {
     onlineStatus: 'В сети',
     offlineStatus: 'Не в сети',
     youPrefix: 'Вы: ',
+    sentStatus: 'Отправлено',
+    readStatus: 'Прочитано',
+    readStyleLabel: 'Индикатор прочтения в чатах',
+    readStyleRings: 'Кольца (○ / ◉)',
+    readStyleBars: 'Полоски (— / ═)',
+    readStyleChecks: 'Галочки (✓ / ✓✓)',
     burnPreview: 'Секретное сообщение',
     photoPreview: '📷 Фото',
     videoPreview: '🎬 Видео',
@@ -200,6 +206,12 @@ const TRANSLATIONS = {
     onlineStatus: 'Online',
     offlineStatus: 'Offline',
     youPrefix: 'You: ',
+    sentStatus: 'Sent',
+    readStatus: 'Read',
+    readStyleLabel: 'Read Receipt Indicator',
+    readStyleRings: 'Rings (○ / ◉)',
+    readStyleBars: 'Bars (— / ═)',
+    readStyleChecks: 'Checks (✓ / ✓✓)',
     burnPreview: 'Disappearing message',
     photoPreview: '📷 Photo',
     videoPreview: '🎬 Video',
@@ -297,7 +309,7 @@ const TRANSLATIONS = {
   },
 };
 
-// Парсинг вложений в контенте сообщения (__MEDIA__{"type":"image"|"video"|"audio","url":"...","caption":"..."})
+// Парсинг вложений в контенте сообщения
 type MediaPayload = {
   type: 'image' | 'video' | 'audio';
   url: string;
@@ -382,6 +394,75 @@ const writeLastReadMapToStorage = (userId: string | undefined, map: Record<strin
   } catch {
     // Игнорируем ошибку квоты хранилища
   }
+};
+
+// Индикатор прочтения в стиле QVEX (Кольца / Полоски / Галочки)
+const ReadReceiptIcon = ({
+  isRead,
+  style = 'rings',
+  size = 14,
+  title,
+}: {
+  isRead: boolean;
+  style?: 'rings' | 'bars' | 'checks';
+  size?: number;
+  title?: string;
+}) => {
+  const color = isRead ? '#f3f4f6' : '#6b7280';
+
+  if (style === 'bars') {
+    return (
+      <span title={title} className="inline-flex items-center shrink-0">
+        <svg width={size + 2} height={size} viewBox="0 0 20 14" fill="none">
+          <line x1="2" y1="5" x2="18" y2="5" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+          {isRead && (
+            <line x1="5" y1="9.5" x2="18" y2="9.5" stroke="#d1d5db" strokeWidth="1.9" strokeLinecap="round" />
+          )}
+        </svg>
+      </span>
+    );
+  }
+
+  if (style === 'checks') {
+    return (
+      <span title={title} className="inline-flex items-center shrink-0">
+        <svg width={size + 3} height={size} viewBox="0 0 22 14" fill="none">
+          <path
+            d="M2 7.5L5.8 11.2L13.5 3"
+            stroke={color}
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {isRead && (
+            <path
+              d="M7.5 7.5L11.3 11.2L19 3"
+              stroke="#e5e7eb"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+        </svg>
+      </span>
+    );
+  }
+
+  // По умолчанию: фирменные кольца QVEX (пустое кольцо -> активный маячок с точкой)
+  return (
+    <span title={title} className="inline-flex items-center shrink-0">
+      <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+        <circle
+          cx="8"
+          cy="8"
+          r="5.5"
+          stroke={color}
+          strokeWidth={isRead ? '1.8' : '1.5'}
+        />
+        {isRead && <circle cx="8" cy="8" r="2.4" fill="#f9fafb" />}
+      </svg>
+    </span>
+  );
 };
 
 // Векторная версия логотипа QVEX
@@ -819,6 +900,9 @@ export default function App() {
   const [lang, setLang] = useState<'ru' | 'en'>(() => (localStorage.getItem('qvex_lang') as 'ru' | 'en') || 'ru');
   const [theme, setTheme] = useState<'graphite' | 'oled'>(() => (localStorage.getItem('qvex_theme') as 'graphite' | 'oled') || 'graphite');
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>(() => (localStorage.getItem('qvex_font') as 'sm' | 'md' | 'lg') || 'md');
+  const [readStyle, setReadStyle] = useState<'rings' | 'bars' | 'checks'>(
+    () => (localStorage.getItem('qvex_read_style') as 'rings' | 'bars' | 'checks') || 'rings'
+  );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => localStorage.getItem('qvex_sound') !== 'false');
   const [vibrateEnabled, setVibrateEnabled] = useState<boolean>(() => localStorage.getItem('qvex_vibrate') !== 'false');
   const [notifPermission, setNotifPermission] = useState<string>(() =>
@@ -830,6 +914,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('qvex_lang', lang); }, [lang]);
   useEffect(() => { localStorage.setItem('qvex_theme', theme); }, [theme]);
   useEffect(() => { localStorage.setItem('qvex_font', fontSize); }, [fontSize]);
+  useEffect(() => { localStorage.setItem('qvex_read_style', readStyle); }, [readStyle]);
   useEffect(() => { localStorage.setItem('qvex_sound', String(soundEnabled)); }, [soundEnabled]);
   useEffect(() => { localStorage.setItem('qvex_vibrate', String(vibrateEnabled)); }, [vibrateEnabled]);
 
@@ -1081,6 +1166,28 @@ export default function App() {
     }
   };
 
+  // Отправка статуса прочтения входящих сообщений в Supabase (чтобы у собеседника обновился индикатор)
+  const markIncomingMessagesAsReadInDb = async (roomId: string, isChannel?: boolean) => {
+    const userId = sessionRef.current?.user?.id;
+    if (!roomId || !userId || isChannel || document.hidden) return;
+
+    const readTimestamp = new Date().toISOString();
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.room_id === roomId && m.sender_id !== userId && !m.read_at
+          ? { ...m, read_at: readTimestamp }
+          : m
+      )
+    );
+
+    await supabase
+      .from('messages')
+      .update({ read_at: readTimestamp })
+      .eq('room_id', roomId)
+      .neq('sender_id', userId)
+      .is('read_at', null);
+  };
+
   const markRoomAsRead = (roomId: string, readAtIso = new Date().toISOString()) => {
     if (!roomId) return;
     const userId = sessionRef.current?.user?.id;
@@ -1141,6 +1248,7 @@ export default function App() {
     const handleVisibility = () => {
       if (!document.hidden && activeRoomRef.current?.id) {
         markRoomAsRead(activeRoomRef.current.id);
+        markIncomingMessagesAsReadInDb(activeRoomRef.current.id, activeRoomRef.current.is_channel);
       }
       const total = Object.values(unreadByRoom).reduce((acc, n) => acc + (n || 0), 0);
       syncAppBadge(total);
@@ -1176,6 +1284,7 @@ export default function App() {
     if (room?.id) {
       const lmCreatedAt = room.lastMessage?.created_at || new Date().toISOString();
       markRoomAsRead(room.id, lmCreatedAt);
+      markIncomingMessagesAsReadInDb(room.id, room.is_channel);
       setRooms((prev) =>
         prev.map((item) => (item.id === room.id ? { ...item, unreadCount: 0 } : item))
       );
@@ -1383,7 +1492,7 @@ export default function App() {
   const loadRoomStats = async (roomId: string, readMapSnapshot: Record<string, string>) => {
     const { data: recentMsgs } = await supabase
       .from('messages')
-      .select('id, sender_id, content, created_at')
+      .select('id, sender_id, content, created_at, read_at')
       .eq('room_id', roomId)
       .order('created_at', { ascending: false })
       .limit(25);
@@ -1520,12 +1629,27 @@ export default function App() {
     loadRooms(savedMap);
   }, [session?.user?.id, tab]);
 
-  // Глобальный слушатель входящих сообщений (работает при открытой вкладке/окне)
+  // Глобальный слушатель входящих сообщений и обновлений статуса прочтения
   useEffect(() => {
     if (!session) return;
 
     const globalSub = supabase
       .channel(`qvex-global-${session.user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages' },
+        (payload) => {
+          const updated = payload.new;
+          if (!updated) return;
+          setRooms((prev) =>
+            prev.map((r) =>
+              r.id === updated.room_id && r.lastMessage?.id === updated.id
+                ? { ...r, lastMessage: { ...r.lastMessage, ...updated } }
+                : r
+            )
+          );
+        }
+      )
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
@@ -1545,6 +1669,7 @@ export default function App() {
           const isCurrentOpenRoom = !document.hidden && activeRoomRef.current?.id === msg.room_id;
           if (isCurrentOpenRoom) {
             markRoomAsRead(msg.room_id, msg.created_at || new Date().toISOString());
+            markIncomingMessagesAsReadInDb(msg.room_id, activeRoomRef.current?.is_channel);
           } else {
             setUnreadByRoom((prev) => ({
               ...prev,
@@ -1735,6 +1860,7 @@ export default function App() {
       setMessages(list);
       const latestCreatedAt = list[list.length - 1]?.created_at || new Date().toISOString();
       markRoomAsRead(activeRoom.id, latestCreatedAt);
+      markIncomingMessagesAsReadInDb(activeRoom.id, activeRoom.is_channel);
     };
 
     fetchMessages();
@@ -1750,8 +1876,17 @@ export default function App() {
             .select('*')
             .eq('id', payload.new.sender_id)
             .single();
-          setMessages((prev) => [...prev, { ...payload.new, sender: senderData }]);
+          const isIncomingInOpenRoom =
+            !document.hidden &&
+            payload.new.sender_id !== sessionRef.current?.user?.id &&
+            !activeRoom.is_channel;
+          const readStamp = isIncomingInOpenRoom ? new Date().toISOString() : payload.new.read_at;
+
+          setMessages((prev) => [...prev, { ...payload.new, read_at: readStamp, sender: senderData }]);
           markRoomAsRead(activeRoom.id, payload.new.created_at || new Date().toISOString());
+          if (isIncomingInOpenRoom) {
+            markIncomingMessagesAsReadInDb(activeRoom.id, activeRoom.is_channel);
+          }
           loadRooms();
         }
       )
@@ -2235,6 +2370,8 @@ export default function App() {
             const lastTime = r.lastMessage?.created_at
               ? new Date(r.lastMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : null;
+            const isLastMine = !r.is_channel && r.lastMessage?.sender_id === session?.user?.id;
+            const isLastRead = Boolean(r.lastMessage?.read_at);
 
             return (
               <button
@@ -2257,6 +2394,14 @@ export default function App() {
                       {title}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {isLastMine && (
+                        <ReadReceiptIcon
+                          isRead={isLastRead}
+                          style={readStyle}
+                          size={12}
+                          title={isLastRead ? t.readStatus : t.sentStatus}
+                        />
+                      )}
                       {lastTime && (
                         <span className={`text-[11px] ${unread > 0 ? 'text-gray-200 font-semibold' : 'text-gray-500'}`}>
                           {lastTime}
@@ -2446,6 +2591,11 @@ export default function App() {
                 const secLeft = parsed.isBurn && m.unlock_at ? Math.max(0, Math.ceil((new Date(m.unlock_at).getTime() - now.getTime()) / 1000)) : 0;
                 const reactionsObj: Record<string, string[]> = m.reactions || {};
 
+                const isMessageRead = Boolean(m.read_at);
+                const readTooltip = isMessageRead
+                  ? `${t.readStatus} • ${new Date(m.read_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : t.sentStatus;
+
                 const actionIconSize = fontSize === 'lg' ? 17 : fontSize === 'sm' ? 12 : 14;
                 const reactionSvgSize = fontSize === 'lg' ? 18 : fontSize === 'sm' ? 13 : 15;
                 const reactionBadgeClass =
@@ -2576,6 +2726,14 @@ export default function App() {
                             </span>
                           )}
                           {m.is_pinned && <Pin size={actionIconSize} className="text-gray-300" />}
+                          {isMine && !activeRoom.is_channel && (
+                            <ReadReceiptIcon
+                              isRead={isMessageRead}
+                              style={readStyle}
+                              size={actionIconSize}
+                              title={readTooltip}
+                            />
+                          )}
                         </div>
 
                         <div className="flex items-center gap-2.5">
@@ -3087,6 +3245,27 @@ export default function App() {
                     }`}
                   >
                     {sz === 'sm' ? t.fontSm : sz === 'md' ? t.fontMd : t.fontLg}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
+                <Eye size={14} /> {t.readStyleLabel}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['rings', 'bars', 'checks'] as const).map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => setReadStyle(st)}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-medium transition ${
+                      readStyle === st
+                        ? 'bg-gray-200 text-black border-gray-200'
+                        : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
+                    }`}
+                  >
+                    {st === 'rings' ? t.readStyleRings : st === 'bars' ? t.readStyleBars : t.readStyleChecks}
                   </button>
                 ))}
               </div>
