@@ -215,57 +215,6 @@ const TRANSLATIONS = {
   },
 };
 
-// Стили вступительной анимации «Векс выходит на связь»
-const SPLASH_STYLES = `
-  @keyframes qvexLogoIn {
-    0% { opacity: 0; transform: translateY(12px) scale(0.88); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes qvexMascotIn {
-    0% { opacity: 0; transform: translateY(18px) scale(0.9); }
-    65% { opacity: 1; transform: translateY(-3px) scale(1.04); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes qvexTitleIn {
-    0% { opacity: 0; letter-spacing: 0.36em; transform: translateY(8px); }
-    100% { opacity: 1; letter-spacing: 0.22em; transform: translateY(0); }
-  }
-  @keyframes qvexSplashOut {
-    0%, 76% { opacity: 1; visibility: visible; }
-    100% { opacity: 0; visibility: hidden; }
-  }
-  @keyframes qvexSplashFadeOnly {
-    0%, 55% { opacity: 1; visibility: visible; }
-    100% { opacity: 0; visibility: hidden; }
-  }
-  .qvex-splash-overlay {
-    animation: qvexSplashOut 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .qvex-splash-handoff {
-    animation: qvexSplashFadeOnly 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .qvex-anim-logo {
-    animation: qvexLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .qvex-anim-mascot {
-    animation: qvexMascotIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
-  }
-  .qvex-anim-title {
-    animation: qvexTitleIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .qvex-splash-overlay,
-    .qvex-splash-handoff,
-    .qvex-anim-logo,
-    .qvex-anim-mascot,
-    .qvex-anim-title {
-      animation: none !important;
-      opacity: 0 !important;
-      visibility: hidden !important;
-    }
-  }
-`;
-
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
@@ -521,30 +470,6 @@ const checkIsInstalled = () => {
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
-
-  // Бесшовный подхват стартового экрана из index.html + полная анимация при входе
-  const [splashMode, setSplashMode] = useState<'handoff' | 'full' | null>('handoff');
-  const splashTimerRef = useRef<number | null>(null);
-
-  const triggerSplash = () => {
-    setSplashMode(null);
-    requestAnimationFrame(() => {
-      setSplashMode('full');
-      if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
-      splashTimerRef.current = window.setTimeout(() => {
-        setSplashMode(null);
-      }, 1250);
-    });
-  };
-
-  useEffect(() => {
-    splashTimerRef.current = window.setTimeout(() => {
-      setSplashMode(null);
-    }, 750);
-    return () => {
-      if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
-    };
-  }, []);
 
   const isPremium = Boolean(profile?.is_premium);
   const maxReactionsPerUser = isPremium ? 3 : 1;
@@ -901,17 +826,11 @@ export default function App() {
         localStorage.setItem('qvex_pending_nick', username.trim().toLowerCase());
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
-        if (data.user) {
-          triggerSplash();
-          await fetchProfile(data.user.id, email);
-        }
+        if (data.user) await fetchProfile(data.user.id, email);
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        if (data.user) {
-          triggerSplash();
-          await fetchProfile(data.user.id, email);
-        }
+        if (data.user) await fetchProfile(data.user.id, email);
       }
     } catch (err: any) {
       setAuthError(err.message || 'Ошибка входа');
@@ -1377,38 +1296,9 @@ export default function App() {
     setTimeout(() => setCopiedInvite(false), 2000);
   };
 
-  // Оверлей заставки: при старте плавно завершает сцену из index.html, при входе проигрывает полную анимацию
-  const splashOverlay = splashMode ? (
-    <div
-      className={`${
-        splashMode === 'handoff' ? 'qvex-splash-handoff' : 'qvex-splash-overlay'
-      } fixed inset-0 z-[100] flex flex-col items-center justify-center pointer-events-none ${
-        theme === 'oled' ? 'bg-black' : 'bg-[#0b0c0e]'
-      }`}
-    >
-      <style>{SPLASH_STYLES}</style>
-      <div className="flex items-center gap-4">
-        <div className={splashMode === 'full' ? 'qvex-anim-logo' : ''}>
-          <QvexLogo size={68} />
-        </div>
-        <div className={splashMode === 'full' ? 'qvex-anim-mascot' : ''}>
-          <QvexMascot size={68} />
-        </div>
-      </div>
-      <div
-        className={`${
-          splashMode === 'full' ? 'qvex-anim-title' : 'tracking-[0.22em]'
-        } text-2xl font-bold text-gray-100 mt-4`}
-      >
-        QVEX
-      </div>
-    </div>
-  ) : null;
-
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
-        {splashOverlay}
         <div className="w-full max-w-md bg-[#14161b] border border-[#262932] rounded-2xl p-8 shadow-2xl relative">
           <button
             onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
@@ -1495,8 +1385,6 @@ export default function App() {
 
   return (
     <div className={`h-screen flex ${bgMain} text-gray-100 overflow-hidden`}>
-      {splashOverlay}
-
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r border-[#23262f]`}>
         {/* Карточка текущего пользователя */}
