@@ -223,6 +223,27 @@ const TRANSLATIONS = {
   },
 };
 
+// Синхронное чтение и запись меток прочтения в localStorage
+const readLastReadMapFromStorage = (userId?: string): Record<string, string> => {
+  if (!userId) return {};
+  try {
+    const raw = localStorage.getItem(`qvex_last_read_${userId}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeLastReadMapToStorage = (userId: string | undefined, map: Record<string, string>) => {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`qvex_last_read_${userId}`, JSON.stringify(map));
+  } catch {
+    // Игнорируем ошибку квоты хранилища
+  }
+};
+
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
@@ -242,7 +263,7 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
   </svg>
 );
 
-// Маскот Векс: Ультра-минималистичная пиксельная техно-кошка (Концепт 2)
+// Маскот Векс: Ультра-минималистичная пиксельная техно-кошка
 const QvexMascot = ({ size = 88 }: { size?: number }) => (
   <svg
     width={size}
@@ -420,7 +441,6 @@ const Avatar = ({
   );
 };
 
-// Убрали «🟢 В сети» из пресетов, чтобы кастомный статус не сливался с реальным статусом онлайн
 const STATUS_PRESETS = ['✨ На связи', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
 // Единый AudioContext для разблокировки звука на мобильных браузерах
@@ -485,21 +505,36 @@ const triggerVibration = () => {
   }
 };
 
-// Синхронизация счётчика непрочитанных на иконке приложения (App Badge API)
+// Синхронизация счётчика непрочитанных на иконке приложения (App Badge API + Service Worker)
 const syncAppBadge = async (totalUnread: number) => {
   try {
     const nav = navigator as any;
-    if (totalUnread > 0) {
+    const count = Math.max(0, Math.floor(totalUnread));
+    if (count > 0) {
       if (typeof nav.setAppBadge === 'function') {
-        await nav.setAppBadge(totalUnread);
-      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'SET_BADGE', count: totalUnread });
+        await nav.setAppBadge(count);
+      }
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof (reg as any).setAppBadge === 'function') {
+          await (reg as any).setAppBadge(count);
+        }
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'SET_BADGE', count });
+        }
       }
     } else {
       if (typeof nav.clearAppBadge === 'function') {
         await nav.clearAppBadge();
-      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_BADGE' });
+      }
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof (reg as any).clearAppBadge === 'function') {
+          await (reg as any).clearAppBadge();
+        }
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_BADGE' });
+        }
       }
     }
   } catch {
@@ -704,15 +739,58 @@ export default function App() {
   const [deleteMenuMsgId, setDeleteMenuMsgId] = useState<string | null>(null);
   const [hiddenMessageIds, setHiddenMessageIds] = useState<string[]>([]);
 
+  // Рефы для актуальных значений в обработчиках и после перезагрузки
+  const sessionRef = useRef<any>(null);
+  const lastReadMapRef = useRef<Record<string, string>>({});
+  const activeRoomRef = useRef<any>(null);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  const vibrateEnabledRef = useRef<boolean>(vibrateEnabled);
+
+  useEffect(() => { sessionRef.current = session; }, [session]);
+  useEffect(() => { lastReadMapRef.current = lastReadMap; }, [lastReadMap]);
+  useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
+  useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
+  useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
+
+  const markRoomAsRead = (roomId: string, readAtIso = new Date().toISOString()) => {
+    if (!roomId) return;
+    const userId = sessionRef.current?.user?.id;
+    const storedMap = readLastReadMapFromStorage(userId);
+    const currentMap = Object.keys(lastReadMapRef.current).length > 0 ? lastReadMapRef.current : storedMap;
+
+    const existingIso = currentMap[roomId];
+    const nowIso = new Date().toISOString();
+    // Берём максимальное время между сохранённым, временем последнего сообщения и текущим моментом
+    const candidates = [existingIso, readAtIso, nowIso].filter(Boolean) as string[];
+    const bestIso = candidates.reduce((maxIso, curIso) =>
+      new Date(curIso).getTime() > new Date(maxIso).getTime() ? curIso : maxIso
+    );
+
+    const nextMap = { ...storedMap, ...currentMap, [roomId]: bestIso };
+    lastReadMapRef.current = nextMap;
+    writeLastReadMapToStorage(userId, nextMap);
+    setLastReadMap(nextMap);
+
+    setUnreadByRoom((prev) => {
+      const next = { ...prev, [roomId]: 0 };
+      const total = Object.values(next).reduce((acc, n) => acc + (n || 0), 0);
+      syncAppBadge(total);
+      document.title = total > 0 ? `(${total}) QVEX` : 'QVEX';
+      return next;
+    });
+  };
+
   useEffect(() => {
     if (!session?.user?.id) {
       setHiddenMessageIds([]);
       setLastReadMap({});
+      lastReadMapRef.current = {};
       setUnreadByRoom({});
       syncAppBadge(0);
       document.title = 'QVEX';
       return;
     }
+
     try {
       const saved = JSON.parse(localStorage.getItem(`qvex_hidden_msgs_${session.user.id}`) || '[]');
       setHiddenMessageIds(Array.isArray(saved) ? saved : []);
@@ -720,54 +798,57 @@ export default function App() {
       setHiddenMessageIds([]);
     }
 
-    try {
-      const savedRead = JSON.parse(localStorage.getItem(`qvex_last_read_${session.user.id}`) || '{}');
-      setLastReadMap(savedRead && typeof savedRead === 'object' ? savedRead : {});
-    } catch {
-      setLastReadMap({});
-    }
+    const initialReadMap = readLastReadMapFromStorage(session.user.id);
+    lastReadMapRef.current = initialReadMap;
+    setLastReadMap(initialReadMap);
   }, [session?.user?.id]);
 
-  // Обновляем бейдж на иконке приложения и заголовок вкладки при изменении счётчиков
+  // Синхронизируем иконку приложения и заголовок вкладки при каждом изменении счётчиков
   useEffect(() => {
     const totalUnread = Object.values(unreadByRoom).reduce((acc, n) => acc + (n || 0), 0);
     syncAppBadge(totalUnread);
     document.title = totalUnread > 0 ? `(${totalUnread}) QVEX` : 'QVEX';
   }, [unreadByRoom]);
 
-  const markRoomAsRead = (roomId: string, readAtIso = new Date().toISOString()) => {
-    if (!roomId) return;
-    setLastReadMap((prev) => {
-      const next = { ...prev, [roomId]: readAtIso };
-      if (session?.user?.id) {
-        localStorage.setItem(`qvex_last_read_${session.user.id}`, JSON.stringify(next));
+  // Повторно синхронизируем бейдж при возврате в приложение или перед закрытием страницы
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden && activeRoomRef.current?.id) {
+        markRoomAsRead(activeRoomRef.current.id);
       }
-      return next;
-    });
-    setUnreadByRoom((prev) => {
-      if (!prev[roomId]) return prev;
-      return { ...prev, [roomId]: 0 };
-    });
-  };
+      const total = Object.values(unreadByRoom).reduce((acc, n) => acc + (n || 0), 0);
+      syncAppBadge(total);
+    };
 
-  // Рефы для глобального слушателя входящих уведомлений
-  const activeRoomRef = useRef<any>(null);
-  const soundEnabledRef = useRef<boolean>(soundEnabled);
-  const vibrateEnabledRef = useRef<boolean>(vibrateEnabled);
-  useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
-  useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
-  useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
+    const handleBeforeUnload = () => {
+      if (activeRoomRef.current?.id) {
+        markRoomAsRead(activeRoomRef.current.id);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [unreadByRoom]);
 
   const openRoom = (room: any) => {
     if (!activeRoom) {
       window.history.pushState({ qvexView: 'room' }, '');
     }
     setActiveRoom(room);
+    activeRoomRef.current = room;
     setEditingMsg(null);
     setDeleteMenuMsgId(null);
     setOpenReactionPickerId(null);
     if (room?.id) {
-      markRoomAsRead(room.id);
+      const lmCreatedAt = room.lastMessage?.created_at || new Date().toISOString();
+      markRoomAsRead(room.id, lmCreatedAt);
+      setRooms((prev) =>
+        prev.map((item) => (item.id === room.id ? { ...item, unreadCount: 0 } : item))
+      );
     }
   };
 
@@ -776,6 +857,7 @@ export default function App() {
       window.history.back();
     } else {
       setActiveRoom(null);
+      activeRoomRef.current = null;
     }
   };
 
@@ -819,6 +901,7 @@ export default function App() {
       }
       if (activeRoom) {
         setActiveRoom(null);
+        activeRoomRef.current = null;
       }
     };
 
@@ -857,11 +940,13 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      sessionRef.current = session;
       if (session) fetchProfile(session.user.id, session.user.email);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+      sessionRef.current = session;
       if (session) fetchProfile(session.user.id, session.user.email);
       else setProfile(null);
     });
@@ -957,33 +1042,45 @@ export default function App() {
     }
   };
 
-  // Загрузка последнего сообщения и количества непрочитанных для комнаты
-  const loadRoomStats = async (roomId: string, readMapSnapshot = lastReadMap) => {
+  // Загрузка последнего сообщения и количества непрочитанных для комнаты с опорой на актуальный localStorage
+  const loadRoomStats = async (roomId: string, readMapSnapshot: Record<string, string>) => {
     const { data: recentMsgs } = await supabase
       .from('messages')
       .select('id, sender_id, content, created_at')
       .eq('room_id', roomId)
       .order('created_at', { ascending: false })
-      .limit(20);
+      .limit(25);
 
     const list = recentMsgs || [];
     const lastMessage = list[0] || null;
     const lastReadIso = readMapSnapshot[roomId];
+    const lastReadMs = lastReadIso ? new Date(lastReadIso).getTime() : 0;
 
+    // Если комната ещё ни разу не открывалась (lastReadMs === 0), сохраняем базовую метку по текущей истории,
+    // чтобы старые сообщения до первого входа не висели бесконечно как непрочитанные, или считаем только новые после регистрации
     const unreadCount = list.filter((m) => {
       if (m.sender_id === session?.user?.id) return false;
       if (hiddenMessageIds.includes(m.id)) return false;
       if (m.content?.startsWith('__BURN__')) return false;
       if (m.content?.startsWith('__SCHED__') && new Date(m.created_at) > new Date()) return false;
       if (!lastReadIso) return true;
-      return new Date(m.created_at) > new Date(lastReadIso);
+      return new Date(m.created_at).getTime() > lastReadMs;
     }).length;
 
     return { lastMessage, unreadCount };
   };
 
-  const loadRooms = async () => {
-    if (!session) return;
+  const loadRooms = async (overrideReadMap?: Record<string, string>) => {
+    if (!session?.user?.id) return;
+    // Всегда читаем свежую карту из localStorage, чтобы после F5 не потерять отметки прочтения
+    const latestStoredMap = readLastReadMapFromStorage(session.user.id);
+    const effectiveReadMap = {
+      ...latestStoredMap,
+      ...lastReadMapRef.current,
+      ...(overrideReadMap || {}),
+    };
+    lastReadMapRef.current = effectiveReadMap;
+
     if (tab === 'channels') {
       const { data } = await supabase
         .from('rooms')
@@ -994,8 +1091,12 @@ export default function App() {
       const nextUnread: Record<string, number> = {};
       const enriched = await Promise.all(
         (data || []).map(async (ch) => {
-          const { lastMessage, unreadCount } = await loadRoomStats(ch.id);
-          const count = activeRoomRef.current?.id === ch.id ? 0 : unreadCount;
+          const { lastMessage, unreadCount } = await loadRoomStats(ch.id, effectiveReadMap);
+          const isOpenNow = activeRoomRef.current?.id === ch.id && !document.hidden;
+          if (isOpenNow && lastMessage?.created_at) {
+            markRoomAsRead(ch.id, lastMessage.created_at);
+          }
+          const count = isOpenNow ? 0 : unreadCount;
           nextUnread[ch.id] = count;
           return { ...ch, lastMessage, unreadCount: count };
         })
@@ -1020,8 +1121,12 @@ export default function App() {
               .eq('room_id', r.id)
               .neq('user_id', session.user.id);
             const peer = others?.[0]?.profiles;
-            const { lastMessage, unreadCount } = await loadRoomStats(r.id);
-            const count = activeRoomRef.current?.id === r.id ? 0 : unreadCount;
+            const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
+            const isOpenNow = activeRoomRef.current?.id === r.id && !document.hidden;
+            if (isOpenNow && lastMessage?.created_at) {
+              markRoomAsRead(r.id, lastMessage.created_at);
+            }
+            const count = isOpenNow ? 0 : unreadCount;
             nextUnread[r.id] = count;
             list.push({ ...r, peer, lastMessage, unreadCount: count });
           }
@@ -1067,8 +1172,10 @@ export default function App() {
   };
 
   useEffect(() => {
-    loadRooms();
-  }, [session, tab]);
+    if (!session?.user?.id) return;
+    const savedMap = readLastReadMapFromStorage(session.user.id);
+    loadRooms(savedMap);
+  }, [session?.user?.id, tab]);
 
   // ГЛОБАЛЬНЫЙ СЛУШАТЕЛЬ ВСЕХ ВХОДЯЩИХ СООБЩЕНИЙ
   useEffect(() => {
@@ -1094,7 +1201,7 @@ export default function App() {
 
           const isCurrentOpenRoom = !document.hidden && activeRoomRef.current?.id === msg.room_id;
           if (isCurrentOpenRoom) {
-            markRoomAsRead(msg.room_id);
+            markRoomAsRead(msg.room_id, msg.created_at || new Date().toISOString());
           } else {
             setUnreadByRoom((prev) => ({
               ...prev,
@@ -1255,8 +1362,10 @@ export default function App() {
         .select('*, sender:profiles(*)')
         .eq('room_id', activeRoom.id)
         .order('created_at', { ascending: true });
-      setMessages(data || []);
-      markRoomAsRead(activeRoom.id);
+      const list = data || [];
+      setMessages(list);
+      const latestCreatedAt = list[list.length - 1]?.created_at || new Date().toISOString();
+      markRoomAsRead(activeRoom.id, latestCreatedAt);
     };
 
     fetchMessages();
@@ -1273,7 +1382,7 @@ export default function App() {
             .eq('id', payload.new.sender_id)
             .single();
           setMessages((prev) => [...prev, { ...payload.new, sender: senderData }]);
-          markRoomAsRead(activeRoom.id);
+          markRoomAsRead(activeRoom.id, payload.new.created_at || new Date().toISOString());
           loadRooms();
         }
       )
@@ -1631,7 +1740,7 @@ export default function App() {
         {/* Переключатель: Личные / Каналы */}
         <div className={`grid grid-cols-2 gap-1 p-2 ${bgMain} m-3 rounded-xl border border-[#23262f]`}>
           <button
-            onClick={() => { setTab('chats'); setActiveRoom(null); }}
+            onClick={() => { setTab('chats'); setActiveRoom(null); activeRoomRef.current = null; }}
             className={`flex items-center justify-center gap-2 py-2 text-xs font-medium rounded-lg transition ${
               tab === 'chats' ? 'bg-[#232731] text-white shadow' : 'text-gray-400 hover:text-gray-200'
             }`}
@@ -1639,7 +1748,7 @@ export default function App() {
             <MessageSquare size={15} /> {t.chats}
           </button>
           <button
-            onClick={() => { setTab('channels'); setActiveRoom(null); }}
+            onClick={() => { setTab('channels'); setActiveRoom(null); activeRoomRef.current = null; }}
             className={`flex items-center justify-center gap-2 py-2 text-xs font-medium rounded-lg transition ${
               tab === 'channels' ? 'bg-[#232731] text-white shadow' : 'text-gray-400 hover:text-gray-200'
             }`}
