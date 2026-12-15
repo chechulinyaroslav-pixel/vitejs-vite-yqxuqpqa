@@ -16,13 +16,10 @@ function urlBase64ToUint8Array(base64String: string) {
   return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
 }
 
-// Подписка текущего устройства на фоновые Push-уведомления через Supabase push_config
+// Тихая подписка текущего устройства на фоновые Push-уведомления через Supabase push_config
 const subscribeDeviceToPush = async (userId: string) => {
   try {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      alert('Push не поддерживается этим браузером (на iPhone открой с экрана Домой)');
-      return;
-    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     if (Notification.permission !== 'granted') return;
 
     const { data: cfg, error: cfgErr } = await supabase
@@ -31,10 +28,7 @@ const subscribeDeviceToPush = async (userId: string) => {
       .eq('id', 1)
       .maybeSingle();
 
-    if (cfgErr || !cfg?.vapid_public_key) {
-      alert(`Ошибка чтения push_config: ${cfgErr?.message || 'ключ не найден'}`);
-      return;
-    }
+    if (cfgErr || !cfg?.vapid_public_key) return;
 
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -47,7 +41,7 @@ const subscribeDeviceToPush = async (userId: string) => {
 
     const json = sub.toJSON();
     if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
-      const { error: upsertErr } = await supabase.from('push_subscriptions').upsert(
+      await supabase.from('push_subscriptions').upsert(
         {
           user_id: userId,
           endpoint: json.endpoint,
@@ -57,12 +51,9 @@ const subscribeDeviceToPush = async (userId: string) => {
         },
         { onConflict: 'endpoint' }
       );
-      if (upsertErr) {
-        alert(`Ошибка записи в push_subscriptions: ${upsertErr.message}`);
-      }
     }
-  } catch (err: any) {
-    alert(`Ошибка подписки Push: ${err?.message || err}`);
+  } catch {
+    // Тихо игнорируем сбой сети или блокировку Push со стороны браузера
   }
 };
 
@@ -753,12 +744,18 @@ export default function App() {
     };
   }, []);
 
-  // Перехват пригласительной ссылки ?add=username
+  // Перехват пригласительной ссылки ?add=username или перехода из push ?roomId=...
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const addNick = params.get('add');
+    const roomIdParam = params.get('roomId');
     if (addNick) {
       localStorage.setItem('qvex_invite_add', addNick.trim().toLowerCase());
+    }
+    if (roomIdParam) {
+      localStorage.setItem('qvex_open_room_id', roomIdParam.trim());
+    }
+    if (addNick || roomIdParam) {
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
@@ -1471,6 +1468,15 @@ export default function App() {
       }
       setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
       setRooms(list);
+
+      const pendingRoomId = localStorage.getItem('qvex_open_room_id');
+      if (pendingRoomId) {
+        localStorage.removeItem('qvex_open_room_id');
+        const foundRoom = list.find((r) => r.id === pendingRoomId);
+        if (foundRoom) {
+          openRoom(foundRoom);
+        }
+      }
 
       const pendingInvite = localStorage.getItem('qvex_invite_add');
       if (pendingInvite) {
