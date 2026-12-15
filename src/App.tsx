@@ -234,8 +234,15 @@ const SPLASH_STYLES = `
     0%, 76% { opacity: 1; visibility: visible; }
     100% { opacity: 0; visibility: hidden; }
   }
+  @keyframes qvexSplashFadeOnly {
+    0%, 55% { opacity: 1; visibility: visible; }
+    100% { opacity: 0; visibility: hidden; }
+  }
   .qvex-splash-overlay {
     animation: qvexSplashOut 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .qvex-splash-handoff {
+    animation: qvexSplashFadeOnly 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .qvex-anim-logo {
     animation: qvexLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -248,6 +255,7 @@ const SPLASH_STYLES = `
   }
   @media (prefers-reduced-motion: reduce) {
     .qvex-splash-overlay,
+    .qvex-splash-handoff,
     .qvex-anim-logo,
     .qvex-anim-mascot,
     .qvex-anim-title {
@@ -514,25 +522,25 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
 
-  // Анимация заставки при запуске и входе
-  const [showSplash, setShowSplash] = useState(true);
+  // Бесшовный подхват стартового экрана из index.html + полная анимация при входе
+  const [splashMode, setSplashMode] = useState<'handoff' | 'full' | null>('handoff');
   const splashTimerRef = useRef<number | null>(null);
 
   const triggerSplash = () => {
-    setShowSplash(false);
+    setSplashMode(null);
     requestAnimationFrame(() => {
-      setShowSplash(true);
+      setSplashMode('full');
       if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
       splashTimerRef.current = window.setTimeout(() => {
-        setShowSplash(false);
+        setSplashMode(null);
       }, 1250);
     });
   };
 
   useEffect(() => {
     splashTimerRef.current = window.setTimeout(() => {
-      setShowSplash(false);
-    }, 1250);
+      setSplashMode(null);
+    }, 750);
     return () => {
       if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
     };
@@ -1369,23 +1377,29 @@ export default function App() {
     setTimeout(() => setCopiedInvite(false), 2000);
   };
 
-  // Оверлей вступительной анимации «Векс выходит на связь»
-  const splashOverlay = showSplash ? (
+  // Оверлей заставки: при старте плавно завершает сцену из index.html, при входе проигрывает полную анимацию
+  const splashOverlay = splashMode ? (
     <div
-      className={`qvex-splash-overlay fixed inset-0 z-[100] flex flex-col items-center justify-center pointer-events-none ${
+      className={`${
+        splashMode === 'handoff' ? 'qvex-splash-handoff' : 'qvex-splash-overlay'
+      } fixed inset-0 z-[100] flex flex-col items-center justify-center pointer-events-none ${
         theme === 'oled' ? 'bg-black' : 'bg-[#0b0c0e]'
       }`}
     >
       <style>{SPLASH_STYLES}</style>
       <div className="flex items-center gap-4">
-        <div className="qvex-anim-logo">
+        <div className={splashMode === 'full' ? 'qvex-anim-logo' : ''}>
           <QvexLogo size={68} />
         </div>
-        <div className="qvex-anim-mascot">
+        <div className={splashMode === 'full' ? 'qvex-anim-mascot' : ''}>
           <QvexMascot size={68} />
         </div>
       </div>
-      <div className="qvex-anim-title text-2xl font-bold text-gray-100 mt-4">
+      <div
+        className={`${
+          splashMode === 'full' ? 'qvex-anim-title' : 'tracking-[0.22em]'
+        } text-2xl font-bold text-gray-100 mt-4`}
+      >
         QVEX
       </div>
     </div>
