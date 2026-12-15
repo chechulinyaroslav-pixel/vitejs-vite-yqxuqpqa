@@ -5,7 +5,7 @@ import {
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
   Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
-  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, Eye
+  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2
 } from 'lucide-react';
 
 // Утилита преобразования VAPID Public Key для PushManager
@@ -84,10 +84,6 @@ const TRANSLATIONS = {
     youPrefix: 'Вы: ',
     sentStatus: 'Отправлено',
     readStatus: 'Прочитано',
-    readStyleLabel: 'Индикатор прочтения в чатах',
-    readStyleRings: 'Кольца (○ / ◉)',
-    readStyleBars: 'Полоски (— / ═)',
-    readStyleChecks: 'Галочки (✓ / ✓✓)',
     burnPreview: 'Секретное сообщение',
     photoPreview: '📷 Фото',
     videoPreview: '🎬 Видео',
@@ -208,10 +204,6 @@ const TRANSLATIONS = {
     youPrefix: 'You: ',
     sentStatus: 'Sent',
     readStatus: 'Read',
-    readStyleLabel: 'Read Receipt Indicator',
-    readStyleRings: 'Rings (○ / ◉)',
-    readStyleBars: 'Bars (— / ═)',
-    readStyleChecks: 'Checks (✓ / ✓✓)',
     burnPreview: 'Disappearing message',
     photoPreview: '📷 Photo',
     videoPreview: '🎬 Video',
@@ -396,74 +388,37 @@ const writeLastReadMapToStorage = (userId: string | undefined, map: Record<strin
   }
 };
 
-// Индикатор прочтения в стиле QVEX (Кольца / Полоски / Галочки)
+// Галочки прочтения (✓ отправлено / ✓✓ прочитано)
 const ReadReceiptIcon = ({
   isRead,
-  style = 'rings',
   size = 14,
   title,
 }: {
   isRead: boolean;
-  style?: 'rings' | 'bars' | 'checks';
   size?: number;
   title?: string;
-}) => {
-  const color = isRead ? '#f3f4f6' : '#6b7280';
-
-  if (style === 'bars') {
-    return (
-      <span title={title} className="inline-flex items-center shrink-0">
-        <svg width={size + 2} height={size} viewBox="0 0 20 14" fill="none">
-          <line x1="2" y1="5" x2="18" y2="5" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
-          {isRead && (
-            <line x1="5" y1="9.5" x2="18" y2="9.5" stroke="#d1d5db" strokeWidth="1.9" strokeLinecap="round" />
-          )}
-        </svg>
-      </span>
-    );
-  }
-
-  if (style === 'checks') {
-    return (
-      <span title={title} className="inline-flex items-center shrink-0">
-        <svg width={size + 3} height={size} viewBox="0 0 22 14" fill="none">
-          <path
-            d="M2 7.5L5.8 11.2L13.5 3"
-            stroke={color}
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {isRead && (
-            <path
-              d="M7.5 7.5L11.3 11.2L19 3"
-              stroke="#e5e7eb"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-        </svg>
-      </span>
-    );
-  }
-
-  // По умолчанию: фирменные кольца QVEX (пустое кольцо -> активный маячок с точкой)
-  return (
-    <span title={title} className="inline-flex items-center shrink-0">
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-        <circle
-          cx="8"
-          cy="8"
-          r="5.5"
-          stroke={color}
-          strokeWidth={isRead ? '1.8' : '1.5'}
+}) => (
+  <span title={title} className="inline-flex items-center shrink-0">
+    <svg width={size + 3} height={size} viewBox="0 0 22 14" fill="none">
+      <path
+        d="M2 7.5L5.8 11.2L13.5 3"
+        stroke={isRead ? '#f3f4f6' : '#6b7280'}
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {isRead && (
+        <path
+          d="M7.5 7.5L11.3 11.2L19 3"
+          stroke="#e5e7eb"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        {isRead && <circle cx="8" cy="8" r="2.4" fill="#f9fafb" />}
-      </svg>
-    </span>
-  );
-};
+      )}
+    </svg>
+  </span>
+);
 
 // Векторная версия логотипа QVEX
 const QvexLogo = ({ size = 36 }: { size?: number }) => (
@@ -900,9 +855,6 @@ export default function App() {
   const [lang, setLang] = useState<'ru' | 'en'>(() => (localStorage.getItem('qvex_lang') as 'ru' | 'en') || 'ru');
   const [theme, setTheme] = useState<'graphite' | 'oled'>(() => (localStorage.getItem('qvex_theme') as 'graphite' | 'oled') || 'graphite');
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>(() => (localStorage.getItem('qvex_font') as 'sm' | 'md' | 'lg') || 'md');
-  const [readStyle, setReadStyle] = useState<'rings' | 'bars' | 'checks'>(
-    () => (localStorage.getItem('qvex_read_style') as 'rings' | 'bars' | 'checks') || 'rings'
-  );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => localStorage.getItem('qvex_sound') !== 'false');
   const [vibrateEnabled, setVibrateEnabled] = useState<boolean>(() => localStorage.getItem('qvex_vibrate') !== 'false');
   const [notifPermission, setNotifPermission] = useState<string>(() =>
@@ -914,7 +866,6 @@ export default function App() {
   useEffect(() => { localStorage.setItem('qvex_lang', lang); }, [lang]);
   useEffect(() => { localStorage.setItem('qvex_theme', theme); }, [theme]);
   useEffect(() => { localStorage.setItem('qvex_font', fontSize); }, [fontSize]);
-  useEffect(() => { localStorage.setItem('qvex_read_style', readStyle); }, [readStyle]);
   useEffect(() => { localStorage.setItem('qvex_sound', String(soundEnabled)); }, [soundEnabled]);
   useEffect(() => { localStorage.setItem('qvex_vibrate', String(vibrateEnabled)); }, [vibrateEnabled]);
 
@@ -1166,7 +1117,7 @@ export default function App() {
     }
   };
 
-  // Отправка статуса прочтения входящих сообщений в Supabase (чтобы у собеседника обновился индикатор)
+  // Отправка статуса прочтения входящих сообщений в Supabase (чтобы у собеседника обновились галочки)
   const markIncomingMessagesAsReadInDb = async (roomId: string, isChannel?: boolean) => {
     const userId = sessionRef.current?.user?.id;
     if (!roomId || !userId || isChannel || document.hidden) return;
@@ -2397,7 +2348,6 @@ export default function App() {
                       {isLastMine && (
                         <ReadReceiptIcon
                           isRead={isLastRead}
-                          style={readStyle}
                           size={12}
                           title={isLastRead ? t.readStatus : t.sentStatus}
                         />
@@ -2729,7 +2679,6 @@ export default function App() {
                           {isMine && !activeRoom.is_channel && (
                             <ReadReceiptIcon
                               isRead={isMessageRead}
-                              style={readStyle}
                               size={actionIconSize}
                               title={readTooltip}
                             />
@@ -3245,27 +3194,6 @@ export default function App() {
                     }`}
                   >
                     {sz === 'sm' ? t.fontSm : sz === 'md' ? t.fontMd : t.fontLg}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="flex items-center gap-2 text-xs text-gray-400 mb-2">
-                <Eye size={14} /> {t.readStyleLabel}
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(['rings', 'bars', 'checks'] as const).map((st) => (
-                  <button
-                    key={st}
-                    onClick={() => setReadStyle(st)}
-                    className={`py-2 px-2.5 rounded-xl border text-xs font-medium transition ${
-                      readStyle === st
-                        ? 'bg-gray-200 text-black border-gray-200'
-                        : 'bg-[#1e212b] text-gray-300 border-[#313644] hover:bg-[#262a37]'
-                    }`}
-                  >
-                    {st === 'rings' ? t.readStyleRings : st === 'bars' ? t.readStyleBars : t.readStyleChecks}
                   </button>
                 ))}
               </div>
