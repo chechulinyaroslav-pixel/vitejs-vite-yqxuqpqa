@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
-  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus,
+  Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
   Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil
 } from 'lucide-react';
 
@@ -650,6 +650,7 @@ export default function App() {
     setActiveRoom(room);
     setEditingMsg(null);
     setDeleteMenuMsgId(null);
+    setOpenReactionPickerId(null);
   };
 
   const closeRoom = () => {
@@ -1687,7 +1688,12 @@ export default function App() {
                     className={`group flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`relative max-w-[82%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteMenuMsgId(null);
+                        setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
+                      }}
+                      className={`relative cursor-pointer max-w-[82%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
                         m.is_pinned ? 'ring-1 ring-gray-500/60' : ''
                       } ${
                         activeRoom.is_channel
@@ -1759,18 +1765,6 @@ export default function App() {
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteMenuMsgId(null);
-                              setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
-                            }}
-                            className="hover:text-white flex items-center gap-1 p-0.5"
-                            title="Реакция / стикер QVEX"
-                          >
-                            <SmilePlus size={actionIconSize} />
-                          </button>
-
                           {isMine && (
                             <button
                               onClick={(e) => {
@@ -1785,7 +1779,10 @@ export default function App() {
                           )}
 
                           <button
-                            onClick={() => togglePin(m)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              togglePin(m);
+                            }}
                             className="hover:text-white flex items-center gap-1 p-0.5"
                             title={m.is_pinned ? t.unpin : t.pin}
                           >
@@ -1793,7 +1790,12 @@ export default function App() {
                           </button>
 
                           <button
-                            onClick={() => setReplyTo(m)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenReactionPickerId(null);
+                              setDeleteMenuMsgId(null);
+                              setReplyTo(m);
+                            }}
                             className="hover:text-white flex items-center gap-1 p-0.5"
                           >
                             <CornerDownRight size={actionIconSize} /> {t.thread}
