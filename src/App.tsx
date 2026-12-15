@@ -4,7 +4,7 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor, SmilePlus,
-  Link2, Copy, Check, QrCode
+  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc
 } from 'lucide-react';
 
 // Словарь локализации (RU / EN)
@@ -85,8 +85,15 @@ const TRANSLATIONS = {
     fontSm: 'Мелкий',
     fontMd: 'Обычный',
     fontLg: 'Крупный',
-    soundLabel: 'Звук новых сообщений',
-    soundDesc: 'Короткий сигнал при получении сообщения',
+    soundLabel: 'Громкий звук сообщений',
+    soundDesc: 'Чёткий двойной сигнал при получении сообщения',
+    vibrateLabel: 'Вибрация при сообщениях',
+    vibrateDesc: 'Виброотклик смартфона при входящем сообщении',
+    pushLabel: 'Всплывающие уведомления',
+    pushDesc: 'Показывать шторку уведомлений, когда чат свёрнут',
+    pushEnabled: 'Включены',
+    pushEnableBtn: 'Разрешить',
+    pushBlocked: 'Заблокировано в браузере',
     editProfileShortcut: 'Редактировать профиль и аватарку',
     logout: 'Выйти',
     downloadApp: 'Скачать на ПК и телефон',
@@ -174,8 +181,15 @@ const TRANSLATIONS = {
     fontSm: 'Small',
     fontMd: 'Medium',
     fontLg: 'Large',
-    soundLabel: 'Notification Sound',
-    soundDesc: 'Play a subtle chime on incoming messages',
+    soundLabel: 'Loud Notification Sound',
+    soundDesc: 'Clear double chime on incoming messages',
+    vibrateLabel: 'Vibration on Messages',
+    vibrateDesc: 'Vibrate smartphone on incoming messages',
+    pushLabel: 'Pop-up Notifications',
+    pushDesc: 'Show system notification banner when chat is minimized',
+    pushEnabled: 'Enabled',
+    pushEnableBtn: 'Allow',
+    pushBlocked: 'Blocked in browser',
     editProfileShortcut: 'Edit profile & avatar',
     logout: 'Log out',
     downloadApp: 'Download for PC & Mobile',
@@ -363,24 +377,67 @@ const Avatar = ({ profile, size = 'md' }: { profile: any; size?: 'sm' | 'md' | '
 
 const STATUS_PRESETS = ['🟢 В сети', '🎮 В игре', '🎧 Слушаю музыку', '💻 Занят', '🌙 Не беспокоить'];
 
-// Синтезатор звука уведомления
+// Единый AudioContext для разблокировки звука на мобильных браузерах
+let sharedAudioCtx: AudioContext | null = null;
+
+const getUnlockedAudioCtx = () => {
+  const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+  }
+  if (sharedAudioCtx.state === 'suspended') {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+};
+
+// Громкий чёткий двойной сигнал QVEX
 const playNotifySound = () => {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.18);
+    const ctx = getUnlockedAudioCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    // Первый импульс (780 Гц -> 1040 Гц)
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(780, now);
+    osc1.frequency.exponentialRampToValueAtTime(1040, now + 0.11);
+    gain1.gain.setValueAtTime(0.45, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.14);
+
+    // Второй импульс через 0.15с (980 Гц -> 1320 Гц) — хорошо слышно на динамике телефона
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(980, now + 0.15);
+    osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.29);
+    gain2.gain.setValueAtTime(0.5, now + 0.15);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.15);
+    osc2.stop(now + 0.32);
   } catch {
-    // Игнорируем блокировку автозвука
+    // Игнорируем, если устройство в беззвучном режиме
+  }
+};
+
+// Вибрация смартфона при получении сообщения
+const triggerVibration = () => {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate([180, 90, 180]);
+    }
+  } catch {
+    // iOS Safari не поддерживает Vibration API
   }
 };
 
@@ -399,6 +456,19 @@ export default function App() {
   // Флаг будущей подписки (1 реакция для обычных, до 3 для QVEX Pro)
   const isPremium = Boolean(profile?.is_premium);
   const maxReactionsPerUser = isPremium ? 3 : 1;
+
+  // Разблокировка AudioContext при первом же тапе по экрану телефона
+  useEffect(() => {
+    const unlockAudio = () => {
+      getUnlockedAudioCtx();
+    };
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('click', unlockAudio, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('click', unlockAudio);
+    };
+  }, []);
 
   // Перехват пригласительной ссылки ?add=username из адресной строки
   useEffect(() => {
@@ -470,6 +540,10 @@ export default function App() {
   const [theme, setTheme] = useState<'graphite' | 'oled'>(() => (localStorage.getItem('qvex_theme') as 'graphite' | 'oled') || 'graphite');
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>(() => (localStorage.getItem('qvex_font') as 'sm' | 'md' | 'lg') || 'md');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => localStorage.getItem('qvex_sound') !== 'false');
+  const [vibrateEnabled, setVibrateEnabled] = useState<boolean>(() => localStorage.getItem('qvex_vibrate') !== 'false');
+  const [notifPermission, setNotifPermission] = useState<string>(() =>
+    typeof Notification !== 'undefined' ? Notification.permission : 'denied'
+  );
 
   const t = TRANSLATIONS[lang];
 
@@ -477,6 +551,24 @@ export default function App() {
   useEffect(() => { localStorage.setItem('qvex_theme', theme); }, [theme]);
   useEffect(() => { localStorage.setItem('qvex_font', fontSize); }, [fontSize]);
   useEffect(() => { localStorage.setItem('qvex_sound', String(soundEnabled)); }, [soundEnabled]);
+  useEffect(() => { localStorage.setItem('qvex_vibrate', String(vibrateEnabled)); }, [vibrateEnabled]);
+
+  const requestPushPermission = async () => {
+    if (typeof Notification === 'undefined') return;
+    try {
+      const res = await Notification.requestPermission();
+      setNotifPermission(res);
+    } catch {
+      // Игнорируем ошибку
+    }
+  };
+
+  // Автоматически просим разрешение на уведомления после входа, если ещё не спрашивали
+  useEffect(() => {
+    if (session && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().then(setNotifPermission).catch(() => {});
+    }
+  }, [session]);
 
   // Модальные окна
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -507,6 +599,14 @@ export default function App() {
   const [activeRoom, setActiveRoom] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
+
+  // Рефы для глобального слушателя входящих уведомлений
+  const activeRoomRef = useRef<any>(null);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  const vibrateEnabledRef = useRef<boolean>(vibrateEnabled);
+  useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
+  useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
+  useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
 
   // Открытие чата с записью в историю браузера (чтобы кнопка «Назад» на телефоне возвращала в меню)
   const openRoom = (room: any) => {
@@ -777,6 +877,106 @@ export default function App() {
     loadRooms();
   }, [session, tab]);
 
+  // ГЛОБАЛЬНЫЙ СЛУШАТЕЛЬ ВСЕХ ВХОДЯЩИХ СООБЩЕНИЙ (работает в главном меню, в других чатах и в фоне)
+  useEffect(() => {
+    if (!session) return;
+
+    const globalSub = supabase
+      .channel(`qvex-global-${session.user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        async (payload) => {
+          const msg = payload.new;
+          if (!msg || msg.sender_id === session.user.id) return;
+
+          // Проверяем, состоит ли текущий пользователь в комнате, куда пришло сообщение
+          const { data: membership } = await supabase
+            .from('room_members')
+            .select('room_id')
+            .eq('room_id', msg.room_id)
+            .eq('user_id', session.user.id)
+            .maybeSingle();
+
+          if (!membership) return;
+
+          // 1. Громкий звук
+          if (soundEnabledRef.current) {
+            playNotifySound();
+          }
+
+          // 2. Вибрация
+          if (vibrateEnabledRef.current) {
+            triggerVibration();
+          }
+
+          // Обновляем список диалогов, если новый чат только что создали
+          loadRooms();
+
+          // 3. Системное всплывающее уведомление (если экран свёрнут или открыт другой чат)
+          const isAnotherChatOrHidden =
+            document.hidden || activeRoomRef.current?.id !== msg.room_id;
+
+          if (
+            isAnotherChatOrHidden &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            const { data: sender } = await supabase
+              .from('profiles')
+              .select('display_name, username')
+              .eq('id', msg.sender_id)
+              .maybeSingle();
+
+            const { data: roomData } = await supabase
+              .from('rooms')
+              .select('*')
+              .eq('id', msg.room_id)
+              .maybeSingle();
+
+            const title = roomData?.is_channel
+              ? roomData.name
+              : sender?.display_name || `@${sender?.username || 'QVEX'}`;
+
+            const bodyText = (msg.content || '')
+              .replace(/^__BURN__/, '🔥 ')
+              .replace(/^__SCHED__/, '');
+
+            try {
+              const notif = new Notification(title, {
+                body: bodyText,
+                icon: '/icon.svg',
+                tag: `qvex-${msg.room_id}`,
+              });
+              notif.onclick = () => {
+                window.focus();
+                if (roomData) {
+                  openRoom({ ...roomData, peer: sender });
+                }
+                notif.close();
+              };
+            } catch {
+              // На некоторых мобильных браузерах уведомления идут через ServiceWorker
+              if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready.then((reg) => {
+                  reg.showNotification(title, {
+                    body: bodyText,
+                    icon: '/icon.svg',
+                    vibrate: vibrateEnabledRef.current ? [180, 90, 180] : undefined,
+                  } as any);
+                }).catch(() => {});
+              }
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(globalSub);
+    };
+  }, [session]);
+
   useEffect(() => {
     const searchUsers = async () => {
       if (!searchQuery.trim() || !session) {
@@ -869,9 +1069,6 @@ export default function App() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${activeRoom.id}` },
         async (payload) => {
-          if (payload.new.sender_id !== session?.user?.id && soundEnabled) {
-            playNotifySound();
-          }
           const { data: senderData } = await supabase
             .from('profiles')
             .select('*')
@@ -901,7 +1098,7 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeRoom, soundEnabled]);
+  }, [activeRoom]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1763,9 +1960,10 @@ export default function App() {
               </div>
             </div>
 
+            {/* Настройка звука (тест громкого сигнала при включении) */}
             <div className="flex items-center justify-between p-3 bg-[#1e212b] border border-[#313644] rounded-xl">
               <div className="flex items-center gap-3">
-                <Volume2 size={18} className="text-gray-300" />
+                <Volume2 size={18} className="text-gray-300 shrink-0" />
                 <div>
                   <div className="text-sm font-medium">{t.soundLabel}</div>
                   <div className="text-xs text-gray-400">{t.soundDesc}</div>
@@ -1777,7 +1975,7 @@ export default function App() {
                   setSoundEnabled(next);
                   if (next) playNotifySound();
                 }}
-                className={`w-11 h-6 rounded-full transition relative ${
+                className={`w-11 h-6 rounded-full transition relative shrink-0 ${
                   soundEnabled ? 'bg-gray-300' : 'bg-gray-700'
                 }`}
               >
@@ -1787,6 +1985,60 @@ export default function App() {
                   }`}
                 />
               </button>
+            </div>
+
+            {/* Настройка вибрации */}
+            <div className="flex items-center justify-between p-3 bg-[#1e212b] border border-[#313644] rounded-xl">
+              <div className="flex items-center gap-3">
+                <SmartphoneNfc size={18} className="text-gray-300 shrink-0" />
+                <div>
+                  <div className="text-sm font-medium">{t.vibrateLabel}</div>
+                  <div className="text-xs text-gray-400">{t.vibrateDesc}</div>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  const next = !vibrateEnabled;
+                  setVibrateEnabled(next);
+                  if (next) triggerVibration();
+                }}
+                className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                  vibrateEnabled ? 'bg-gray-300' : 'bg-gray-700'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                    vibrateEnabled ? 'left-6 bg-black' : 'left-1 bg-white'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Настройка системных всплывающих уведомлений */}
+            <div className="flex items-center justify-between p-3 bg-[#1e212b] border border-[#313644] rounded-xl gap-3">
+              <div className="flex items-center gap-3">
+                <Bell size={18} className="text-gray-300 shrink-0" />
+                <div>
+                  <div className="text-sm font-medium">{t.pushLabel}</div>
+                  <div className="text-xs text-gray-400">{t.pushDesc}</div>
+                </div>
+              </div>
+              {notifPermission === 'granted' ? (
+                <span className="text-xs px-2.5 py-1 rounded-lg bg-[#2a303d] text-gray-200 font-medium shrink-0">
+                  {t.pushEnabled}
+                </span>
+              ) : notifPermission === 'denied' ? (
+                <span className="text-[11px] text-red-400 text-right shrink-0">
+                  {t.pushBlocked}
+                </span>
+              ) : (
+                <button
+                  onClick={requestPushPermission}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-gray-200 text-black font-semibold hover:bg-white transition shrink-0"
+                >
+                  {t.pushEnableBtn}
+                </button>
+              )}
             </div>
           </div>
         </div>
