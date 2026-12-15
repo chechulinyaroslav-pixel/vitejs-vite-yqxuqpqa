@@ -31,6 +31,8 @@ const TRANSLATIONS = {
     channelBadge: 'Канал',
     onlineStatus: 'В сети',
     offlineStatus: 'Не в сети',
+    youPrefix: 'Вы: ',
+    burnPreview: 'Секретное сообщение',
     welcomeTitle: 'Добро пожаловать в QVEX',
     welcomeDesc: 'Тёмный, быстрый и без лишнего шума. Маскот Векс уже на связи — вот что доступно:',
     featChatsTitle: 'Личные чаты и ветки',
@@ -135,6 +137,8 @@ const TRANSLATIONS = {
     channelBadge: 'Channel',
     onlineStatus: 'Online',
     offlineStatus: 'Offline',
+    youPrefix: 'You: ',
+    burnPreview: 'Disappearing message',
     welcomeTitle: 'Welcome to QVEX',
     welcomeDesc: 'Dark, fast, and noise-free. Mascot Vex is online — here is what you can do:',
     featChatsTitle: 'Direct Chats & Threads',
@@ -481,6 +485,28 @@ const triggerVibration = () => {
   }
 };
 
+// Синхронизация счётчика непрочитанных на иконке приложения (App Badge API)
+const syncAppBadge = async (totalUnread: number) => {
+  try {
+    const nav = navigator as any;
+    if (totalUnread > 0) {
+      if (typeof nav.setAppBadge === 'function') {
+        await nav.setAppBadge(totalUnread);
+      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'SET_BADGE', count: totalUnread });
+      }
+    } else {
+      if (typeof nav.clearAppBadge === 'function') {
+        await nav.clearAppBadge();
+      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_BADGE' });
+      }
+    }
+  } catch {
+    // Игнорируем, если платформа не поддерживает бейджи иконки
+  }
+};
+
 const checkIsInstalled = () => {
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -663,12 +689,14 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Чаты и каналы
+  // Чаты, каналы и непрочитанные сообщения
   const [tab, setTab] = useState<'chats' | 'channels'>('chats');
   const [rooms, setRooms] = useState<any[]>([]);
   const [activeRoom, setActiveRoom] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
+  const [unreadByRoom, setUnreadByRoom] = useState<Record<string, number>>({});
 
   // Редактирование и удаление сообщений
   const [editingMsg, setEditingMsg] = useState<any>(null);
@@ -679,6 +707,10 @@ export default function App() {
   useEffect(() => {
     if (!session?.user?.id) {
       setHiddenMessageIds([]);
+      setLastReadMap({});
+      setUnreadByRoom({});
+      syncAppBadge(0);
+      document.title = 'QVEX';
       return;
     }
     try {
@@ -687,7 +719,36 @@ export default function App() {
     } catch {
       setHiddenMessageIds([]);
     }
+
+    try {
+      const savedRead = JSON.parse(localStorage.getItem(`qvex_last_read_${session.user.id}`) || '{}');
+      setLastReadMap(savedRead && typeof savedRead === 'object' ? savedRead : {});
+    } catch {
+      setLastReadMap({});
+    }
   }, [session?.user?.id]);
+
+  // Обновляем бейдж на иконке приложения и заголовок вкладки при изменении счётчиков
+  useEffect(() => {
+    const totalUnread = Object.values(unreadByRoom).reduce((acc, n) => acc + (n || 0), 0);
+    syncAppBadge(totalUnread);
+    document.title = totalUnread > 0 ? `(${totalUnread}) QVEX` : 'QVEX';
+  }, [unreadByRoom]);
+
+  const markRoomAsRead = (roomId: string, readAtIso = new Date().toISOString()) => {
+    if (!roomId) return;
+    setLastReadMap((prev) => {
+      const next = { ...prev, [roomId]: readAtIso };
+      if (session?.user?.id) {
+        localStorage.setItem(`qvex_last_read_${session.user.id}`, JSON.stringify(next));
+      }
+      return next;
+    });
+    setUnreadByRoom((prev) => {
+      if (!prev[roomId]) return prev;
+      return { ...prev, [roomId]: 0 };
+    });
+  };
 
   // Рефы для глобального слушателя входящих уведомлений
   const activeRoomRef = useRef<any>(null);
@@ -705,6 +766,9 @@ export default function App() {
     setEditingMsg(null);
     setDeleteMenuMsgId(null);
     setOpenReactionPickerId(null);
+    if (room?.id) {
+      markRoomAsRead(room.id);
+    }
   };
 
   const closeRoom = () => {
@@ -893,6 +957,31 @@ export default function App() {
     }
   };
 
+  // Загрузка последнего сообщения и количества непрочитанных для комнаты
+  const loadRoomStats = async (roomId: string, readMapSnapshot = lastReadMap) => {
+    const { data: recentMsgs } = await supabase
+      .from('messages')
+      .select('id, sender_id, content, created_at')
+      .eq('room_id', roomId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    const list = recentMsgs || [];
+    const lastMessage = list[0] || null;
+    const lastReadIso = readMapSnapshot[roomId];
+
+    const unreadCount = list.filter((m) => {
+      if (m.sender_id === session?.user?.id) return false;
+      if (hiddenMessageIds.includes(m.id)) return false;
+      if (m.content?.startsWith('__BURN__')) return false;
+      if (m.content?.startsWith('__SCHED__') && new Date(m.created_at) > new Date()) return false;
+      if (!lastReadIso) return true;
+      return new Date(m.created_at) > new Date(lastReadIso);
+    }).length;
+
+    return { lastMessage, unreadCount };
+  };
+
   const loadRooms = async () => {
     if (!session) return;
     if (tab === 'channels') {
@@ -901,7 +990,18 @@ export default function App() {
         .select('*')
         .eq('is_channel', true)
         .order('created_at', { ascending: false });
-      setRooms(data || []);
+
+      const nextUnread: Record<string, number> = {};
+      const enriched = await Promise.all(
+        (data || []).map(async (ch) => {
+          const { lastMessage, unreadCount } = await loadRoomStats(ch.id);
+          const count = activeRoomRef.current?.id === ch.id ? 0 : unreadCount;
+          nextUnread[ch.id] = count;
+          return { ...ch, lastMessage, unreadCount: count };
+        })
+      );
+      setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
+      setRooms(enriched);
     } else {
       const { data: memberRooms } = await supabase
         .from('room_members')
@@ -909,6 +1009,7 @@ export default function App() {
         .eq('user_id', session.user.id);
 
       const list: any[] = [];
+      const nextUnread: Record<string, number> = {};
       if (memberRooms) {
         for (const item of memberRooms) {
           const r: any = item.rooms;
@@ -919,10 +1020,14 @@ export default function App() {
               .eq('room_id', r.id)
               .neq('user_id', session.user.id);
             const peer = others?.[0]?.profiles;
-            list.push({ ...r, peer });
+            const { lastMessage, unreadCount } = await loadRoomStats(r.id);
+            const count = activeRoomRef.current?.id === r.id ? 0 : unreadCount;
+            nextUnread[r.id] = count;
+            list.push({ ...r, peer, lastMessage, unreadCount: count });
           }
         }
       }
+      setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
       setRooms(list);
 
       const pendingInvite = localStorage.getItem('qvex_invite_add');
@@ -951,7 +1056,7 @@ export default function App() {
                 { room_id: newRoom.id, user_id: session.user.id, role: 'admin' },
                 { room_id: newRoom.id, user_id: targetUser.id, role: 'member' },
               ]);
-              const roomObj = { ...newRoom, peer: targetUser };
+              const roomObj = { ...newRoom, peer: targetUser, lastMessage: null, unreadCount: 0 };
               setRooms((prev) => [roomObj, ...prev]);
               openRoom(roomObj);
             }
@@ -986,6 +1091,16 @@ export default function App() {
             .maybeSingle();
 
           if (!membership) return;
+
+          const isCurrentOpenRoom = !document.hidden && activeRoomRef.current?.id === msg.room_id;
+          if (isCurrentOpenRoom) {
+            markRoomAsRead(msg.room_id);
+          } else {
+            setUnreadByRoom((prev) => ({
+              ...prev,
+              [msg.room_id]: (prev[msg.room_id] || 0) + 1,
+            }));
+          }
 
           if (soundEnabledRef.current) {
             playNotifySound();
@@ -1097,7 +1212,7 @@ export default function App() {
         { room_id: newRoom.id, user_id: session.user.id, role: 'admin' },
         { room_id: newRoom.id, user_id: peer.id, role: 'member' },
       ]);
-      const roomObj = { ...newRoom, peer };
+      const roomObj = { ...newRoom, peer, lastMessage: null, unreadCount: 0 };
       setRooms((prev) => [roomObj, ...prev]);
       openRoom(roomObj);
     }
@@ -1127,7 +1242,7 @@ export default function App() {
       setChannelDesc('');
       setShowCreateChannel(false);
       loadRooms();
-      openRoom(newRoom);
+      openRoom({ ...newRoom, lastMessage: null, unreadCount: 0 });
     }
   };
 
@@ -1141,6 +1256,7 @@ export default function App() {
         .eq('room_id', activeRoom.id)
         .order('created_at', { ascending: true });
       setMessages(data || []);
+      markRoomAsRead(activeRoom.id);
     };
 
     fetchMessages();
@@ -1157,6 +1273,8 @@ export default function App() {
             .eq('id', payload.new.sender_id)
             .single();
           setMessages((prev) => [...prev, { ...payload.new, sender: senderData }]);
+          markRoomAsRead(activeRoom.id);
+          loadRooms();
         }
       )
       .on(
@@ -1166,6 +1284,7 @@ export default function App() {
           setMessages((prev) =>
             prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m))
           );
+          loadRooms();
         }
       )
       .on(
@@ -1173,6 +1292,7 @@ export default function App() {
         { event: 'DELETE', schema: 'public', table: 'messages', filter: `room_id=eq.${activeRoom.id}` },
         (payload) => {
           setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
+          loadRooms();
         }
       )
       .subscribe();
@@ -1201,13 +1321,24 @@ export default function App() {
       finalContent = `__SCHED__${finalContent}`;
     }
 
-    await supabase.from('messages').insert({
-      room_id: activeRoom.id,
-      sender_id: session.user.id,
-      content: finalContent,
-      reply_to_id: replyTo?.id || null,
-      unlock_at: unlockAt,
-    });
+    const { data: inserted } = await supabase
+      .from('messages')
+      .insert({
+        room_id: activeRoom.id,
+        sender_id: session.user.id,
+        content: finalContent,
+        reply_to_id: replyTo?.id || null,
+        unlock_at: unlockAt,
+      })
+      .select()
+      .single();
+
+    if (inserted) {
+      markRoomAsRead(activeRoom.id, inserted.created_at || new Date().toISOString());
+      setRooms((prev) =>
+        prev.map((r) => (r.id === activeRoom.id ? { ...r, lastMessage: inserted, unreadCount: 0 } : r))
+      );
+    }
 
     setNewMessage('');
     setReplyTo(null);
@@ -1256,6 +1387,7 @@ export default function App() {
         .update({ content: updatedContent })
         .eq('id', targetId);
     }
+    loadRooms();
   };
 
   // Удалить сообщение только у себя
@@ -1277,6 +1409,8 @@ export default function App() {
     const { error } = await supabase.from('messages').delete().eq('id', msgId);
     if (error) {
       alert('Не удалось удалить сообщение у всех: проверь политики DELETE в Supabase');
+    } else {
+      loadRooms();
     }
   };
 
@@ -1315,6 +1449,20 @@ export default function App() {
 
   const cleanText = (raw: string) =>
     raw.replace(/^__BURN__/, '').replace(/^__SCHED__/, '');
+
+  const formatRoomPreview = (room: any) => {
+    const lm = room.lastMessage;
+    if (!lm) {
+      return room.is_channel
+        ? room.description || t.publicChannel
+        : room.peer?.custom_status || `@${room.peer?.username}`;
+    }
+
+    const isBurn = lm.content?.startsWith('__BURN__');
+    const text = isBurn ? t.burnPreview : cleanText(lm.content || '');
+    const prefix = !room.is_channel && lm.sender_id === session?.user?.id ? t.youPrefix : '';
+    return `${isBurn ? '🔥 ' : ''}${prefix}${text}`;
+  };
 
   const visibleMessages = messages.filter((m) => {
     if (hiddenMessageIds.includes(m.id)) {
@@ -1554,6 +1702,11 @@ export default function App() {
             const title = r.is_channel ? r.name : r.peer?.display_name || `@${r.peer?.username || 'User'}`;
             const isSelected = activeRoom?.id === r.id;
             const peerOnline = !r.is_channel && isPeerOnline(r.peer?.id);
+            const unread = unreadByRoom[r.id] ?? r.unreadCount ?? 0;
+            const lastTime = r.lastMessage?.created_at
+              ? new Date(r.lastMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : null;
+
             return (
               <button
                 key={r.id}
@@ -1571,15 +1724,31 @@ export default function App() {
                 )}
                 <div className="overflow-hidden flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-sm truncate">{title}</span>
-                    {!r.is_channel && (
-                      <span className={`text-[11px] shrink-0 ${peerOnline ? 'text-emerald-400' : 'text-gray-500'}`}>
-                        {peerOnline ? t.onlineStatus : t.offlineStatus}
+                    <span className={`text-sm truncate ${unread > 0 ? 'font-bold text-white' : 'font-medium'}`}>
+                      {title}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {lastTime && (
+                        <span className={`text-[11px] ${unread > 0 ? 'text-gray-200 font-semibold' : 'text-gray-500'}`}>
+                          {lastTime}
+                        </span>
+                      )}
+                      {!r.is_channel && (
+                        <span className={`text-[11px] ${peerOnline ? 'text-emerald-400' : 'text-gray-500'}`}>
+                          {peerOnline ? t.onlineStatus : t.offlineStatus}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <span className={`text-xs truncate ${unread > 0 ? 'text-gray-100 font-medium' : r.lastMessage ? 'text-gray-300' : 'text-gray-500'}`}>
+                      {formatRoomPreview(r)}
+                    </span>
+                    {unread > 0 && (
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-gray-200 text-black text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {unread > 99 ? '99+' : unread}
                       </span>
                     )}
-                  </div>
-                  <div className="text-xs text-gray-400 truncate">
-                    {r.is_channel ? r.description || t.publicChannel : r.peer?.custom_status || `@${r.peer?.username}`}
                   </div>
                 </div>
               </button>
