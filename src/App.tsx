@@ -87,7 +87,7 @@ const TRANSLATIONS = {
     themeLabel: 'Тема оформления',
     themeGraphite: 'Графит (стандарт)',
     themeOled: 'Чистый чёрный (OLED)',
-    fontSizeLabel: 'Размер текста сообщений',
+    fontSizeLabel: 'Размер текста и иконок сообщений',
     fontSm: 'Мелкий',
     fontMd: 'Обычный',
     fontLg: 'Крупный',
@@ -189,7 +189,7 @@ const TRANSLATIONS = {
     themeLabel: 'Appearance Theme',
     themeGraphite: 'Graphite (Default)',
     themeOled: 'Pure Black (OLED)',
-    fontSizeLabel: 'Message Text Size',
+    fontSizeLabel: 'Message Text & Icon Size',
     fontSm: 'Small',
     fontMd: 'Medium',
     fontLg: 'Large',
@@ -297,12 +297,20 @@ const QVEX_REACTIONS = [
   { id: 'crown', label: 'Легенда' },
 ] as const;
 
-const MetallicReactionIcon = ({ id, active = false }: { id: string; active?: boolean }) => {
+const MetallicReactionIcon = ({
+  id,
+  active = false,
+  size = 16,
+}: {
+  id: string;
+  active?: boolean;
+  size?: number;
+}) => {
   const strokeColor = active ? '#f3f4f6' : '#9ca3af';
   const fillGrad = active ? 'url(#reactActiveGrad)' : 'none';
 
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0">
       <defs>
         <linearGradient id="reactActiveGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#f9fafb" />
@@ -1663,6 +1671,15 @@ export default function App() {
                 const secLeft = isBurn && m.unlock_at ? Math.max(0, Math.ceil((new Date(m.unlock_at).getTime() - now.getTime()) / 1000)) : 0;
                 const reactionsObj: Record<string, string[]> = m.reactions || {};
 
+                const actionIconSize = fontSize === 'lg' ? 17 : fontSize === 'sm' ? 12 : 14;
+                const reactionSvgSize = fontSize === 'lg' ? 18 : fontSize === 'sm' ? 13 : 15;
+                const reactionBadgeClass =
+                  fontSize === 'lg'
+                    ? 'px-3 py-1.5 text-sm gap-2'
+                    : fontSize === 'sm'
+                    ? 'px-2 py-0.5 text-[11px] gap-1'
+                    : 'px-2.5 py-1 text-xs gap-1.5';
+
                 return (
                   <div
                     id={`msg-${m.id}`}
@@ -1709,30 +1726,36 @@ export default function App() {
                               <button
                                 key={rId}
                                 onClick={(e) => { e.stopPropagation(); toggleReaction(m, rId); }}
-                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
+                                className={`flex items-center rounded-full border transition ${reactionBadgeClass} ${
                                   iReacted
                                     ? 'bg-gradient-to-r from-[#2e3340] to-[#232731] border-gray-400 text-gray-100 shadow-sm'
                                     : 'bg-[#12141a]/80 border-[#2b303d] text-gray-400 hover:border-gray-500 hover:text-gray-200'
                                 }`}
                               >
-                                <MetallicReactionIcon id={rId} active={iReacted} />
-                                <span className="text-[11px] font-medium">{userIds.length}</span>
+                                <MetallicReactionIcon id={rId} active={iReacted} size={reactionSvgSize} />
+                                <span className={`${fontSize === 'lg' ? 'text-xs' : 'text-[11px]'} font-medium`}>
+                                  {userIds.length}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between gap-3 mt-1.5 text-[10px] text-gray-400">
+                      <div
+                        className={`flex items-center justify-between gap-3 mt-1.5 text-gray-400 ${
+                          fontSize === 'lg' ? 'text-xs' : fontSize === 'sm' ? 'text-[10px]' : 'text-[11px]'
+                        }`}
+                      >
                         <div className="flex items-center gap-1.5">
                           <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           {m.is_edited && <span className="italic text-gray-400">({t.editedLabel})</span>}
                           {isBurn && (
                             <span className="flex items-center gap-0.5 text-gray-200 font-medium">
-                              <Flame size={11} /> {secLeft}{t.sec}
+                              <Flame size={actionIconSize} /> {secLeft}{t.sec}
                             </span>
                           )}
-                          {m.is_pinned && <Pin size={10} className="text-gray-300" />}
+                          {m.is_pinned && <Pin size={actionIconSize} className="text-gray-300" />}
                         </div>
 
                         <div className="flex items-center gap-2.5">
@@ -1742,10 +1765,10 @@ export default function App() {
                               setDeleteMenuMsgId(null);
                               setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
                             }}
-                            className="hover:text-white flex items-center gap-1"
-                            title="Реакция QVEX"
+                            className="hover:text-white flex items-center gap-1 p-0.5"
+                            title="Реакция / стикер QVEX"
                           >
-                            <SmilePlus size={12} />
+                            <SmilePlus size={actionIconSize} />
                           </button>
 
                           {isMine && (
@@ -1754,26 +1777,26 @@ export default function App() {
                                 e.stopPropagation();
                                 startEditMessage(m);
                               }}
-                              className="hover:text-white flex items-center gap-1"
+                              className="hover:text-white flex items-center gap-1 p-0.5"
                               title={t.editMsgTitle}
                             >
-                              <Pencil size={11} />
+                              <Pencil size={actionIconSize} />
                             </button>
                           )}
 
                           <button
                             onClick={() => togglePin(m)}
-                            className="hover:text-white flex items-center gap-1"
+                            className="hover:text-white flex items-center gap-1 p-0.5"
                             title={m.is_pinned ? t.unpin : t.pin}
                           >
-                            <Pin size={11} />
+                            <Pin size={actionIconSize} />
                           </button>
 
                           <button
                             onClick={() => setReplyTo(m)}
-                            className="hover:text-white flex items-center gap-1"
+                            className="hover:text-white flex items-center gap-1 p-0.5"
                           >
-                            <CornerDownRight size={11} /> {t.thread}
+                            <CornerDownRight size={actionIconSize} /> {t.thread}
                           </button>
 
                           <button
@@ -1782,10 +1805,10 @@ export default function App() {
                               setOpenReactionPickerId(null);
                               setDeleteMenuMsgId(deleteMenuMsgId === m.id ? null : m.id);
                             }}
-                            className="hover:text-red-400 flex items-center gap-1"
+                            className="hover:text-red-400 flex items-center gap-1 p-0.5"
                             title="Удалить"
                           >
-                            <Trash2 size={11} />
+                            <Trash2 size={actionIconSize} />
                           </button>
                         </div>
                       </div>
@@ -1793,18 +1816,18 @@ export default function App() {
                       {deleteMenuMsgId === m.id && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute bottom-7 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[155px]"
+                          className="absolute bottom-8 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[160px]"
                         >
                           <button
                             onClick={() => handleDeleteForMe(m.id)}
-                            className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-[#262a37] transition"
+                            className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} text-gray-200 hover:bg-[#262a37] transition`}
                           >
                             {t.deleteForMe}
                           </button>
                           {isMine && (
                             <button
                               onClick={() => handleDeleteForEveryone(m.id)}
-                              className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-[#2a1d22] transition"
+                              className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} text-red-400 hover:bg-[#2a1d22] transition`}
                             >
                               {t.deleteForAll}
                             </button>
@@ -1815,7 +1838,7 @@ export default function App() {
                       {openReactionPickerId === m.id && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute -top-11 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20"
+                          className="absolute -top-12 right-2 bg-[#1a1d26] border border-[#363c4b] rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20"
                         >
                           {QVEX_REACTIONS.map((item) => {
                             const isSelected = (reactionsObj[item.id] || []).includes(session.user.id);
@@ -1828,7 +1851,7 @@ export default function App() {
                                   isSelected ? 'bg-[#2f3543] ring-1 ring-gray-400' : 'hover:bg-[#252935]'
                                 }`}
                               >
-                                <MetallicReactionIcon id={item.id} active={isSelected} />
+                                <MetallicReactionIcon id={item.id} active={isSelected} size={reactionSvgSize + 2} />
                               </button>
                             );
                           })}
