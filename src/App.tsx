@@ -8,6 +8,55 @@ import {
   Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2
 } from 'lucide-react';
 
+// Утилита преобразования VAPID Public Key для PushManager
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+}
+
+// Подписка текущего устройства на фоновые Push-уведомления через Supabase push_config
+const subscribeDeviceToPush = async (userId: string) => {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (Notification.permission !== 'granted') return;
+
+    const { data: cfg } = await supabase
+      .from('push_config')
+      .select('vapid_public_key')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (!cfg?.vapid_public_key) return;
+
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(cfg.vapid_public_key),
+      });
+    }
+
+    const json = sub.toJSON();
+    if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
+      await supabase.from('push_subscriptions').upsert(
+        {
+          user_id: userId,
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'endpoint' }
+      );
+    }
+  } catch {
+    // Игнорируем ошибку подписки, если браузер блокирует Push
+  }
+};
+
 // Словарь локализации (RU / EN)
 const TRANSLATIONS = {
   ru: {
@@ -112,8 +161,8 @@ const TRANSLATIONS = {
     soundDesc: 'Чёткий двойной сигнал при получении сообщения',
     vibrateLabel: 'Вибрация при сообщениях',
     vibrateDesc: 'Виброотклик смартфона при входящем сообщении',
-    pushLabel: 'Всплывающие уведомления',
-    pushDesc: 'Показывать шторку уведомлений, когда чат свёрнут',
+    pushLabel: 'Push-уведомления в фоне',
+    pushDesc: 'Присылать уведомления и счётчик даже при закрытом приложении',
     pushEnabled: 'Включены',
     pushEnableBtn: 'Разрешить',
     pushBlocked: 'Заблокировано в браузере',
@@ -230,8 +279,8 @@ const TRANSLATIONS = {
     soundDesc: 'Clear double chime on incoming messages',
     vibrateLabel: 'Vibration on Messages',
     vibrateDesc: 'Vibrate smartphone on incoming messages',
-    pushLabel: 'Pop-up Notifications',
-    pushDesc: 'Show system notification banner when chat is minimized',
+    pushLabel: 'Background Push Notifications',
+    pushDesc: 'Deliver notifications and app badge even when app is closed',
     pushEnabled: 'Enabled',
     pushEnableBtn: 'Allow',
     pushBlocked: 'Blocked in browser',
@@ -783,16 +832,27 @@ export default function App() {
     try {
       const res = await Notification.requestPermission();
       setNotifPermission(res);
+      if (res === 'granted' && session?.user?.id) {
+        await subscribeDeviceToPush(session.user.id);
+      }
     } catch {
       // Игнорируем
     }
   };
 
   useEffect(() => {
-    if (session && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      Notification.requestPermission().then(setNotifPermission).catch(() => {});
+    if (!session?.user?.id || typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
+      subscribeDeviceToPush(session.user.id);
+    } else if (Notification.permission === 'default') {
+      Notification.requestPermission()
+        .then((res) => {
+          setNotifPermission(res);
+          if (res === 'granted') subscribeDeviceToPush(session.user.id);
+        })
+        .catch(() => {});
     }
-  }, [session]);
+  }, [session?.user?.id]);
 
   // Модальные окна и просмотрщик фото
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -1445,7 +1505,7 @@ export default function App() {
     loadRooms(savedMap);
   }, [session?.user?.id, tab]);
 
-  // Глобальный слушатель входящих сообщений
+  // Глобальный слушатель входящих сообщений (работает при открытой вкладке/окне)
   useEffect(() => {
     if (!session) return;
 
