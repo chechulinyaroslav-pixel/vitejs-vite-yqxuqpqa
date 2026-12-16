@@ -132,6 +132,8 @@ const TRANSLATIONS = {
     noAccount: 'Нет аккаунта? Зарегистрироваться',
     chats: 'Личные',
     channels: 'Каналы',
+    today: 'Сегодня',
+    yesterday: 'Вчера',
     searchPlaceholder: 'Найти по @нику или имени...',
     searchChannelsPlaceholder: 'Найти канал по названию или ссылке...',
     createChannel: 'Создать канал',
@@ -278,6 +280,8 @@ const TRANSLATIONS = {
     noAccount: 'No account yet? Register',
     chats: 'Direct',
     channels: 'Channels',
+    today: 'Today',
+    yesterday: 'Yesterday',
     searchPlaceholder: 'Find by @username or name...',
     searchChannelsPlaceholder: 'Search public channels by name or link...',
     createChannel: 'Create channel',
@@ -874,6 +878,34 @@ const formatDuration = (sec: number) => {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
+const getDateKey = (isoDate: string) => {
+  const d = new Date(isoDate);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+const formatDaySeparator = (
+  isoDate: string,
+  lang: 'ru' | 'en',
+  todayLabel: string,
+  yesterdayLabel: string
+) => {
+  const date = new Date(isoDate);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round((today.getTime() - msgDay.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return todayLabel;
+  if (diffDays === 1) return yesterdayLabel;
+
+  const isSameYear = date.getFullYear() === now.getFullYear();
+  return date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    day: 'numeric',
+    month: 'long',
+    ...(isSameYear ? {} : { year: 'numeric' }),
+  });
 };
 
 export default function App() {
@@ -1657,7 +1689,6 @@ export default function App() {
     ]);
 
     const merged = { ...channelRoom, ...(freshRoom || {}) };
-    // Если у старого канала ещё нет invite_code и текущий пользователь — владелец, создадим его
     if (!merged.invite_code && merged.owner_id === session.user.id) {
       const newCode = generateInviteCode();
       const { data: updated } = await supabase
@@ -1989,7 +2020,6 @@ export default function App() {
     lastReadMapRef.current = effectiveReadMap;
 
     if (tab === 'channels') {
-      // Загружаем только уникальные каналы, на которые подписан пользователь или создал сам
       const [{ data: memberChannels }, { data: ownedChannels }] = await Promise.all([
         supabase
           .from('room_members')
@@ -2286,7 +2316,6 @@ export default function App() {
         return;
       }
 
-      // Проверяем, не вставлена ли пригласительная ссылка или код ?channel=...
       let extractedCode: string | null = null;
       const urlMatch = raw.match(/[?&]channel=([a-zA-Z0-9_-]+)/);
       if (urlMatch) {
@@ -2308,7 +2337,6 @@ export default function App() {
         }
       }
 
-      // Поиск публичных каналов по названию
       const cleanName = raw.replace(/[%_]/g, '\\$&');
       const { data, error } = await supabase
         .from('rooms')
@@ -3353,7 +3381,11 @@ export default function App() {
                 setDeleteMenuMsgId(null);
               }}
             >
-              {visibleMessages.map((m) => {
+              {visibleMessages.map((m, index) => {
+                const prevMsg = index > 0 ? visibleMessages[index - 1] : null;
+                const showDateSeparator =
+                  !prevMsg || getDateKey(prevMsg.created_at) !== getDateKey(m.created_at);
+
                 const isMine = m.sender_id === session.user.id;
                 const parsed = parseMessageContent(m.content);
                 const isSched = parsed.isSched && m.unlock_at && new Date(m.unlock_at) > now;
@@ -3388,256 +3420,270 @@ export default function App() {
                   : 'bg-[#16181f] border-[#242832] text-gray-200';
 
                 return (
-                  <div
-                    id={`msg-${m.id}`}
-                    key={m.id}
-                    className={`group flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteMenuMsgId(null);
-                        setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
-                      }}
-                      className={`relative cursor-pointer max-w-[85%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
-                        m.is_pinned ? 'ring-1 ring-slate-400/70' : ''
-                      } ${bubbleClass}`}
-                    >
-                      {parentMsg && (
-                        <div
-                          className={`mb-1.5 pl-2.5 border-l-2 ${
+                  <React.Fragment key={m.id}>
+                    {showDateSeparator && (
+                      <div className="flex justify-center my-2 select-none">
+                        <span
+                          className={`px-3 py-1 rounded-full text-[11px] font-medium border ${
                             isLight
-                              ? 'border-slate-500 text-slate-600 bg-slate-900/5'
-                              : 'border-gray-400 text-gray-400 bg-black/20'
-                          } text-xs py-1 pr-2 rounded-r`}
+                              ? 'bg-white/85 border-[#d2d8e2] text-slate-600 shadow-2xs'
+                              : 'bg-[#1a1d26]/90 border-[#2b303e] text-gray-300'
+                          }`}
                         >
-                          <span className="font-semibold">@{parentMsg.sender?.username}: </span>
-                          {getPreviewSummary(parentMsg.content).slice(0, 60)}
-                        </div>
-                      )}
-
-                      {isSched && (
-                        <div className={`flex items-center gap-1.5 ${textSecondary} text-[11px] mb-1`}>
-                          <Clock size={12} />
-                          <span>
-                            {t.scheduledFor}{' '}
-                            {new Date(m.unlock_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Вложения: Фото / Видео / Голосовое */}
-                      {parsed.media?.type === 'image' && (
-                        <div className="mb-1.5">
-                          <img
-                            src={parsed.media.url}
-                            alt="photo"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLightboxImageUrl(parsed.media!.url);
-                            }}
-                            className="rounded-xl max-h-80 w-auto object-contain border border-black/10 cursor-zoom-in"
-                          />
-                        </div>
-                      )}
-
-                      {parsed.media?.type === 'video' && (
-                        <div className="mb-1.5" onClick={(e) => e.stopPropagation()}>
-                          <video
-                            src={parsed.media.url}
-                            controls
-                            playsInline
-                            preload="metadata"
-                            className="rounded-xl max-h-80 w-full bg-black border border-black/10"
-                          />
-                        </div>
-                      )}
-
-                      {parsed.media?.type === 'audio' && (
-                        <div className="my-1 min-w-[220px] sm:min-w-[260px]" onClick={(e) => e.stopPropagation()}>
-                          <audio
-                            src={parsed.media.url}
-                            controls
-                            preload="metadata"
-                            className="w-full h-9 rounded-lg"
-                          />
-                        </div>
-                      )}
-
-                      {parsed.text && (
-                        <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
-                          {parsed.text}
-                        </div>
-                      )}
-
-                      {Object.keys(reactionsObj).length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          {Object.entries(reactionsObj).map(([rId, userIds]) => {
-                            const iReacted = userIds.includes(session.user.id);
-                            return (
-                              <button
-                                key={rId}
-                                onClick={(e) => { e.stopPropagation(); toggleReaction(m, rId); }}
-                                className={`flex items-center rounded-full border transition ${reactionBadgeClass} ${
-                                  iReacted
-                                    ? isLight
-                                      ? 'bg-slate-200 border-slate-500 text-slate-900 shadow-2xs'
-                                      : 'bg-gradient-to-r from-[#2e3340] to-[#232731] border-gray-400 text-gray-100 shadow-sm'
-                                    : isLight
-                                    ? 'bg-slate-100/90 border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-900'
-                                    : 'bg-[#12141a]/80 border-[#2b303d] text-gray-400 hover:border-gray-500 hover:text-gray-200'
-                                }`}
-                              >
-                                <MetallicReactionIcon id={rId} active={iReacted} size={reactionSvgSize} isLight={isLight} />
-                                <span className={`${fontSize === 'lg' ? 'text-xs' : 'text-[11px]'} font-medium`}>
-                                  {userIds.length}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
+                          {formatDaySeparator(m.created_at, lang, t.today, t.yesterday)}
+                        </span>
+                      </div>
+                    )}
+                    <div
+                      id={`msg-${m.id}`}
+                      className={`group flex flex-col ${isMine && !activeRoom.is_channel ? 'items-end' : 'items-start'}`}
+                    >
                       <div
-                        className={`flex items-center justify-between gap-3 mt-1.5 ${
-                          isLight ? 'text-slate-500' : 'text-gray-400'
-                        } ${fontSize === 'lg' ? 'text-xs' : fontSize === 'sm' ? 'text-[10px]' : 'text-[11px]'}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteMenuMsgId(null);
+                          setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
+                        }}
+                        className={`relative cursor-pointer max-w-[85%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
+                          m.is_pinned ? 'ring-1 ring-slate-400/70' : ''
+                        } ${bubbleClass}`}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                          {m.is_edited && <span className="italic">({t.editedLabel})</span>}
-                          {parsed.isBurn && (
-                            <span className={`flex items-center gap-0.5 ${textPrimary} font-medium`}>
-                              <Flame size={actionIconSize} /> {secLeft}{t.sec}
-                            </span>
-                          )}
-                          {m.is_pinned && <Pin size={actionIconSize} className={textSecondary} />}
-                          {isMine && !activeRoom.is_channel && (
-                            <ReadReceiptIcon
-                              isRead={isMessageRead}
-                              size={actionIconSize}
-                              isLight={isLight}
-                              title={readTooltip}
-                            />
-                          )}
-                        </div>
+                        {parentMsg && (
+                          <div
+                            className={`mb-1.5 pl-2.5 border-l-2 ${
+                              isLight
+                                ? 'border-slate-500 text-slate-600 bg-slate-900/5'
+                                : 'border-gray-400 text-gray-400 bg-black/20'
+                            } text-xs py-1 pr-2 rounded-r`}
+                          >
+                            <span className="font-semibold">@{parentMsg.sender?.username}: </span>
+                            {getPreviewSummary(parentMsg.content).slice(0, 60)}
+                          </div>
+                        )}
 
-                        <div className="flex items-center gap-2.5">
-                          {isMine && parsed.media?.type !== 'audio' && (
+                        {isSched && (
+                          <div className={`flex items-center gap-1.5 ${textSecondary} text-[11px] mb-1`}>
+                            <Clock size={12} />
+                            <span>
+                              {t.scheduledFor}{' '}
+                              {new Date(m.unlock_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Вложения: Фото / Видео / Голосовое */}
+                        {parsed.media?.type === 'image' && (
+                          <div className="mb-1.5">
+                            <img
+                              src={parsed.media.url}
+                              alt="photo"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLightboxImageUrl(parsed.media!.url);
+                              }}
+                              className="rounded-xl max-h-80 w-auto object-contain border border-black/10 cursor-zoom-in"
+                            />
+                          </div>
+                        )}
+
+                        {parsed.media?.type === 'video' && (
+                          <div className="mb-1.5" onClick={(e) => e.stopPropagation()}>
+                            <video
+                              src={parsed.media.url}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="rounded-xl max-h-80 w-full bg-black border border-black/10"
+                            />
+                          </div>
+                        )}
+
+                        {parsed.media?.type === 'audio' && (
+                          <div className="my-1 min-w-[220px] sm:min-w-[260px]" onClick={(e) => e.stopPropagation()}>
+                            <audio
+                              src={parsed.media.url}
+                              controls
+                              preload="metadata"
+                              className="w-full h-9 rounded-lg"
+                            />
+                          </div>
+                        )}
+
+                        {parsed.text && (
+                          <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
+                            {parsed.text}
+                          </div>
+                        )}
+
+                        {Object.keys(reactionsObj).length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {Object.entries(reactionsObj).map(([rId, userIds]) => {
+                              const iReacted = userIds.includes(session.user.id);
+                              return (
+                                <button
+                                  key={rId}
+                                  onClick={(e) => { e.stopPropagation(); toggleReaction(m, rId); }}
+                                  className={`flex items-center rounded-full border transition ${reactionBadgeClass} ${
+                                    iReacted
+                                      ? isLight
+                                        ? 'bg-slate-200 border-slate-500 text-slate-900 shadow-2xs'
+                                        : 'bg-gradient-to-r from-[#2e3340] to-[#232731] border-gray-400 text-gray-100 shadow-sm'
+                                      : isLight
+                                      ? 'bg-slate-100/90 border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                                      : 'bg-[#12141a]/80 border-[#2b303d] text-gray-400 hover:border-gray-500 hover:text-gray-200'
+                                  }`}
+                                >
+                                  <MetallicReactionIcon id={rId} active={iReacted} size={reactionSvgSize} isLight={isLight} />
+                                  <span className={`${fontSize === 'lg' ? 'text-xs' : 'text-[11px]'} font-medium`}>
+                                    {userIds.length}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div
+                          className={`flex items-center justify-between gap-3 mt-1.5 ${
+                            isLight ? 'text-slate-500' : 'text-gray-400'
+                          } ${fontSize === 'lg' ? 'text-xs' : fontSize === 'sm' ? 'text-[10px]' : 'text-[11px]'}`}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            {m.is_edited && <span className="italic">({t.editedLabel})</span>}
+                            {parsed.isBurn && (
+                              <span className={`flex items-center gap-0.5 ${textPrimary} font-medium`}>
+                                <Flame size={actionIconSize} /> {secLeft}{t.sec}
+                              </span>
+                            )}
+                            {m.is_pinned && <Pin size={actionIconSize} className={textSecondary} />}
+                            {isMine && !activeRoom.is_channel && (
+                              <ReadReceiptIcon
+                                isRead={isMessageRead}
+                                size={actionIconSize}
+                                isLight={isLight}
+                                title={readTooltip}
+                              />
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2.5">
+                            {isMine && parsed.media?.type !== 'audio' && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startEditMessage(m);
+                                }}
+                                className={`${isLight ? 'hover:text-slate-900' : 'hover:text-white'} flex items-center gap-1 p-0.5`}
+                                title={t.editMsgTitle}
+                              >
+                                <Pencil size={actionIconSize} />
+                              </button>
+                            )}
+
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                startEditMessage(m);
+                                togglePin(m);
                               }}
                               className={`${isLight ? 'hover:text-slate-900' : 'hover:text-white'} flex items-center gap-1 p-0.5`}
-                              title={t.editMsgTitle}
+                              title={m.is_pinned ? t.unpin : t.pin}
                             >
-                              <Pencil size={actionIconSize} />
+                              <Pin size={actionIconSize} />
                             </button>
-                          )}
 
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              togglePin(m);
-                            }}
-                            className={`${isLight ? 'hover:text-slate-900' : 'hover:text-white'} flex items-center gap-1 p-0.5`}
-                            title={m.is_pinned ? t.unpin : t.pin}
-                          >
-                            <Pin size={actionIconSize} />
-                          </button>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenReactionPickerId(null);
-                              setDeleteMenuMsgId(null);
-                              setReplyTo(m);
-                            }}
-                            className={`${isLight ? 'hover:text-slate-900' : 'hover:text-white'} flex items-center gap-1 p-0.5`}
-                          >
-                            <CornerDownRight size={actionIconSize} /> {t.thread}
-                          </button>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenReactionPickerId(null);
-                              setDeleteMenuMsgId(deleteMenuMsgId === m.id ? null : m.id);
-                            }}
-                            className="hover:text-red-500 flex items-center gap-1 p-0.5"
-                            title="Удалить"
-                          >
-                            <Trash2 size={actionIconSize} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {deleteMenuMsgId === m.id && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className={`absolute bottom-8 right-2 ${
-                            isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
-                          } border rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[160px]`}
-                        >
-                          <button
-                            onClick={() => handleDeleteForMe(m.id)}
-                            className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} ${
-                              isLight ? 'text-slate-800 hover:bg-slate-100' : 'text-gray-200 hover:bg-[#262a37]'
-                            } transition`}
-                          >
-                            {t.deleteForMe}
-                          </button>
-                          {isMine && (
                             <button
-                              onClick={() => handleDeleteForEveryone(m.id)}
-                              className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} text-red-500 ${
-                                isLight ? 'hover:bg-red-50' : 'hover:bg-[#2a1d22]'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenReactionPickerId(null);
+                                setDeleteMenuMsgId(null);
+                                setReplyTo(m);
+                              }}
+                              className={`${isLight ? 'hover:text-slate-900' : 'hover:text-white'} flex items-center gap-1 p-0.5`}
+                            >
+                              <CornerDownRight size={actionIconSize} /> {t.thread}
+                            </button>
+
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenReactionPickerId(null);
+                                setDeleteMenuMsgId(deleteMenuMsgId === m.id ? null : m.id);
+                              }}
+                              className="hover:text-red-500 flex items-center gap-1 p-0.5"
+                              title="Удалить"
+                            >
+                              <Trash2 size={actionIconSize} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {deleteMenuMsgId === m.id && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className={`absolute bottom-8 right-2 ${
+                              isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
+                            } border rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[160px]`}
+                          >
+                            <button
+                              onClick={() => handleDeleteForMe(m.id)}
+                              className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} ${
+                                isLight ? 'text-slate-800 hover:bg-slate-100' : 'text-gray-200 hover:bg-[#262a37]'
                               } transition`}
                             >
-                              {t.deleteForAll}
+                              {t.deleteForMe}
                             </button>
-                          )}
-                        </div>
-                      )}
-
-                      {openReactionPickerId === m.id && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className={`absolute -top-12 right-2 ${
-                            isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
-                          } border rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20`}
-                        >
-                          {QVEX_REACTIONS.map((item) => {
-                            const isSelected = (reactionsObj[item.id] || []).includes(session.user.id);
-                            return (
+                            {isMine && (
                               <button
-                                key={item.id}
-                                onClick={() => toggleReaction(m, item.id)}
-                                title={item.label}
-                                className={`p-1 rounded-full transition hover:scale-115 ${
-                                  isSelected
-                                    ? isLight
-                                      ? 'bg-slate-200 ring-1 ring-slate-500'
-                                      : 'bg-[#2f3543] ring-1 ring-gray-400'
-                                    : isLight
-                                    ? 'hover:bg-slate-100'
-                                    : 'hover:bg-[#252935]'
-                                }`}
+                                onClick={() => handleDeleteForEveryone(m.id)}
+                                className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} text-red-500 ${
+                                  isLight ? 'hover:bg-red-50' : 'hover:bg-[#2a1d22]'
+                                } transition`}
                               >
-                                <MetallicReactionIcon
-                                  id={item.id}
-                                  active={isSelected}
-                                  size={reactionSvgSize + 2}
-                                  isLight={isLight}
-                                />
+                                {t.deleteForAll}
                               </button>
-                            );
-                          })}
-                        </div>
-                      )}
+                            )}
+                          </div>
+                        )}
+
+                        {openReactionPickerId === m.id && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className={`absolute -top-12 right-2 ${
+                              isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
+                            } border rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20`}
+                          >
+                            {QVEX_REACTIONS.map((item) => {
+                              const isSelected = (reactionsObj[item.id] || []).includes(session.user.id);
+                              return (
+                                <button
+                                  key={item.id}
+                                  onClick={() => toggleReaction(m, item.id)}
+                                  title={item.label}
+                                  className={`p-1 rounded-full transition hover:scale-115 ${
+                                    isSelected
+                                      ? isLight
+                                        ? 'bg-slate-200 ring-1 ring-slate-500'
+                                        : 'bg-[#2f3543] ring-1 ring-gray-400'
+                                      : isLight
+                                      ? 'hover:bg-slate-100'
+                                      : 'hover:bg-[#252935]'
+                                  }`}
+                                >
+                                  <MetallicReactionIcon
+                                    id={item.id}
+                                    active={isSelected}
+                                    size={reactionSvgSize + 2}
+                                    isLight={isLight}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
               <div ref={messagesEndRef} />
@@ -4108,7 +4154,6 @@ export default function App() {
               isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
             } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative`}
           >
-            {/* Верхняя шапка с обложкой канала */}
             <div className="relative h-36 w-full" style={getBannerStyle(viewedChannel.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
               <div className="relative z-10 flex items-center justify-between px-4 pt-3.5">
@@ -4124,7 +4169,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Наезжающий аватар канала, название и тип */}
             <div className="px-5 pb-6 -mt-12 relative z-10 flex flex-col items-center text-center">
               <Avatar
                 profile={viewedChannel}
@@ -4150,13 +4194,11 @@ export default function App() {
                 )}
               </div>
 
-              {/* Сгруппированный блок характеристик канала */}
               <div
                 className={`w-full mt-5 ${
                   isLight ? 'bg-white border-[#d2d8e2] divide-[#e5eaf1]' : 'bg-[#181b23] border-[#262b38] divide-[#242834]'
                 } border rounded-2xl divide-y text-left overflow-hidden shadow-2xs`}
               >
-                {/* Подписчики */}
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} flex items-center gap-1.5`}>
                     <Users size={13} /> {t.subscribersLabel}
@@ -4166,7 +4208,6 @@ export default function App() {
                   </span>
                 </div>
 
-                {/* Описание канала */}
                 {viewedChannel.description && (
                   <div className="px-4 py-3 flex items-start justify-between gap-4">
                     <span className={`text-xs ${textSecondary} shrink-0 pt-0.5`}>{t.channelDescRowLabel}</span>
@@ -4176,7 +4217,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Пригласительная ссылка + QR */}
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} shrink-0`}>{t.channelInviteRowLabel}</span>
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -4219,7 +4259,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Главная кнопка действия в профиле канала */}
               <div className="w-full mt-4">
                 {isViewedChannelOwner ? (
                   <button
@@ -4416,7 +4455,6 @@ export default function App() {
                   />
                 </div>
 
-                {/* Переключатель приватности канала */}
                 <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
                   <div className="min-w-0">
                     <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
@@ -5065,7 +5103,6 @@ export default function App() {
                 />
               </div>
 
-              {/* Переключатель: публичный или приватный канал */}
               <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
                 <div className="min-w-0">
                   <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
