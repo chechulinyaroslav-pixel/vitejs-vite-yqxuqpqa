@@ -940,6 +940,56 @@ const formatRoomListTime = (
   });
 };
 
+// Распознавание и рендер кликабельных ссылок в сообщениях и постах каналов
+const URL_REGEX =
+  /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-zA-Z0-9-]+\.)+(?:com|ru|org|net|io|app|dev|me|gg|xyz|tv|ua|by|kz|de|uk)(?:\/[^\s<]*)?)/gi;
+
+const renderTextWithLinks = (text: string, isLight: boolean) => {
+  if (!text) return null;
+  const parts = text.split(URL_REGEX);
+
+  return parts.map((part, index) => {
+    if (!part) return null;
+
+    const isUrl =
+      /^(?:https?:\/\/|www\.)/i.test(part) ||
+      /^(?:[a-zA-Z0-9-]+\.)+(?:com|ru|org|net|io|app|dev|me|gg|xyz|tv|ua|by|kz|de|uk)(?:\/[^\s<]*)?$/i.test(
+        part
+      );
+
+    if (isUrl) {
+      const match = part.match(/^(.*?)([.,!?;:)\]"'»]*)$/);
+      const cleanUrl = match ? match[1] : part;
+      const trailing = match ? match[2] : '';
+
+      if (/^(?:javascript|data|vbscript):/i.test(cleanUrl)) {
+        return <React.Fragment key={index}>{part}</React.Fragment>;
+      }
+
+      const href = /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}`;
+
+      return (
+        <React.Fragment key={index}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className={`underline underline-offset-2 break-all cursor-pointer font-medium ${
+              isLight ? 'text-sky-600 hover:text-sky-800' : 'text-sky-400 hover:text-sky-300'
+            }`}
+          >
+            {cleanUrl}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
+    }
+
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  });
+};
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -3543,7 +3593,7 @@ export default function App() {
 
                         {parsed.text && (
                           <div className={`${msgFontClass} whitespace-pre-wrap break-words`}>
-                            {parsed.text}
+                            {renderTextWithLinks(parsed.text, isLight)}
                           </div>
                         )}
 
