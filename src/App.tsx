@@ -504,6 +504,27 @@ const writeLastReadMapToStorage = (userId: string | undefined, map: Record<strin
   }
 };
 
+// Синхронное чтение и запись меток очистки чата ("удалить у себя")
+const readClearedAtMapFromStorage = (userId?: string): Record<string, string> => {
+  if (!userId) return {};
+  try {
+    const raw = localStorage.getItem(`qvex_cleared_at_${userId}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeClearedAtMapToStorage = (userId: string | undefined, map: Record<string, string>) => {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`qvex_cleared_at_${userId}`, JSON.stringify(map));
+  } catch {
+    // Игнорируем
+  }
+};
+
 // Галочки прочтения (✓ отправлено / ✓✓ прочитано)
 const ReadReceiptIcon = ({
   isRead,
@@ -1208,13 +1229,14 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Чаты, каналы и непрочитанные сообщения
+  // Чаты, каналы, непрочитанные и метки очистки ("удалить у себя")
   const [tab, setTab] = useState<'chats' | 'channels'>('chats');
   const [rooms, setRooms] = useState<any[]>([]);
   const [activeRoom, setActiveRoom] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
+  const [clearedAtByRoom, setClearedAtByRoom] = useState<Record<string, string>>({});
   const [unreadByRoom, setUnreadByRoom] = useState<Record<string, number>>({});
 
   // Фото, видео и голосовые сообщения
@@ -1305,12 +1327,14 @@ export default function App() {
   // Рефы для актуальных значений
   const sessionRef = useRef<any>(null);
   const lastReadMapRef = useRef<Record<string, string>>({});
+  const clearedAtMapRef = useRef<Record<string, string>>({});
   const activeRoomRef = useRef<any>(null);
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   const vibrateEnabledRef = useRef<boolean>(vibrateEnabled);
 
   useEffect(() => { sessionRef.current = session; }, [session]);
   useEffect(() => { lastReadMapRef.current = lastReadMap; }, [lastReadMap]);
+  useEffect(() => { clearedAtMapRef.current = clearedAtByRoom; }, [clearedAtByRoom]);
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
   useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
   useEffect(() => { vibrateEnabledRef.current = vibrateEnabled; }, [vibrateEnabled]);
@@ -1525,6 +1549,8 @@ export default function App() {
       setHiddenMessageIds([]);
       setLastReadMap({});
       lastReadMapRef.current = {};
+      setClearedAtByRoom({});
+      clearedAtMapRef.current = {};
       setUnreadByRoom({});
       syncAppBadge(0);
       document.title = 'QVEX';
@@ -1541,6 +1567,10 @@ export default function App() {
     const initialReadMap = readLastReadMapFromStorage(session.user.id);
     lastReadMapRef.current = initialReadMap;
     setLastReadMap(initialReadMap);
+
+    const initialClearedMap = readClearedAtMapFromStorage(session.user.id);
+    clearedAtMapRef.current = initialClearedMap;
+    setClearedAtByRoom(initialClearedMap);
   }, [session?.user?.id]);
 
   useEffect(() => {
@@ -1626,8 +1656,8 @@ export default function App() {
     }
   };
 
-  // Удаление чата / выход из канала / удаление канала владельцем
-  const handleDeleteOrLeaveRoom = async (room: any) => {
+  // Удаление чата (только у себя / у обоих) или выход/удаление канала
+  const handleDeleteOrLeaveRoom = async (room: any, forEveryone = false) => {
     if (!room?.id || !session?.user?.id) return;
     setRoomActionTarget(null);
 
@@ -1635,12 +1665,26 @@ export default function App() {
     const isOwner = room.owner_id === session.user.id;
 
     if (isChannel && !isOwner) {
+      // Подписчик выходит из канала
       await supabase
         .from('room_members')
         .delete()
         .eq('room_id', room.id)
         .eq('user_id', session.user.id);
+    } else if (!isChannel && !forEveryone) {
+      // Удалить личный чат ТОЛЬКО у себя:
+      // сохраняем текущее время как границу очистки; старая история у нас скроется,
+      // чат пропадёт из списка, а при новом сообщении от собеседника вернётся чистым
+      const clearedAt = new Date().toISOString();
+      setClearedAtByRoom((prev) => {
+        const next = { ...prev, [room.id]: clearedAt };
+        clearedAtMapRef.current = next;
+        writeClearedAtMapToStorage(session.user.id, next);
+        return next;
+      });
+      markRoomAsRead(room.id, clearedAt);
     } else {
+      // Полное удаление (канал владельцем или личный чат у обоих)
       await supabase.from('messages').delete().eq('room_id', room.id);
       await supabase.from('room_members').delete().eq('room_id', room.id);
       await supabase.from('rooms').delete().eq('id', room.id);
@@ -2188,9 +2232,13 @@ export default function App() {
     const lastReadIso = readMapSnapshot[roomId];
     const lastReadMs = lastReadIso ? new Date(lastReadIso).getTime() : 0;
 
+    const clearedAtIso = clearedAtMapRef.current[roomId];
+    const clearedAtMs = clearedAtIso ? new Date(clearedAtIso).getTime() : 0;
+
     const unreadCount = list.filter((m) => {
       if (m.sender_id === session?.user?.id) return false;
       if (hiddenMessageIds.includes(m.id)) return false;
+      if (clearedAtMs && new Date(m.created_at).getTime() <= clearedAtMs) return false;
       if (m.content?.startsWith('__BURN__')) return false;
       if (m.content?.startsWith('__SCHED__') && new Date(m.created_at) > new Date()) return false;
       if (!lastReadIso) return true;
@@ -2209,6 +2257,12 @@ export default function App() {
       ...(overrideReadMap || {}),
     };
     lastReadMapRef.current = effectiveReadMap;
+
+    const latestClearedMap = {
+      ...readClearedAtMapFromStorage(session.user.id),
+      ...clearedAtMapRef.current,
+    };
+    clearedAtMapRef.current = latestClearedMap;
 
     if (tab === 'channels') {
       const [{ data: memberChannels }, { data: ownedChannels }] = await Promise.all([
@@ -2271,6 +2325,18 @@ export default function App() {
               .neq('user_id', session.user.id);
             const peer = others?.[0]?.profiles;
             const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
+
+            // Если пользователь "удалил чат у себя", скрываем его до появления более нового сообщения
+            const clearedAtIso = latestClearedMap[r.id];
+            if (clearedAtIso) {
+              const clearedMs = new Date(clearedAtIso).getTime();
+              const lastMsgMs = lastMessage?.created_at ? new Date(lastMessage.created_at).getTime() : 0;
+              if (lastMsgMs <= clearedMs) {
+                nextUnread[r.id] = 0;
+                continue;
+              }
+            }
+
             const isOpenNow = activeRoomRef.current?.id === r.id && !document.hidden;
             if (isOpenNow && lastMessage?.created_at) {
               markRoomAsRead(r.id, lastMessage.created_at);
@@ -2889,6 +2955,10 @@ export default function App() {
 
   const visibleMessages = messages.filter((m) => {
     if (hiddenMessageIds.includes(m.id)) {
+      return false;
+    }
+    const clearedAtIso = activeRoom?.id ? clearedAtByRoom[activeRoom.id] : undefined;
+    if (clearedAtIso && new Date(m.created_at).getTime() <= new Date(clearedAtIso).getTime()) {
       return false;
     }
     const parsed = parseMessageContent(m.content);
@@ -4287,30 +4357,53 @@ export default function App() {
               </div>
             )}
 
-            <button
-              onClick={() => handleDeleteOrLeaveRoom(roomActionTarget)}
-              className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
-                isLight
-                  ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
-                  : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
-              }`}
-            >
-              {roomActionTarget.is_channel && roomActionTarget.owner_id !== session.user.id ? (
-                <>
-                  <LeaveIcon size={16} />
-                  <span>{t.leaveChannelBtn}</span>
-                </>
-              ) : (
-                <>
-                  <Trash2 size={16} />
-                  <span>
-                    {roomActionTarget.is_channel
-                      ? lang === 'ru' ? 'Удалить канал' : 'Delete channel'
-                      : lang === 'ru' ? 'Удалить чат' : 'Delete chat'}
-                  </span>
-                </>
-              )}
-            </button>
+            {roomActionTarget.is_channel ? (
+              <button
+                onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, roomActionTarget.owner_id === session.user.id)}
+                className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
+                  isLight
+                    ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
+                    : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                }`}
+              >
+                {roomActionTarget.owner_id !== session.user.id ? (
+                  <>
+                    <LeaveIcon size={16} />
+                    <span>{t.leaveChannelBtn}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    <span>{lang === 'ru' ? 'Удалить канал' : 'Delete channel'}</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="space-y-1.5">
+                <button
+                  onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, false)}
+                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition border ${
+                    isLight
+                      ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
+                      : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
+                  }`}
+                >
+                  <Trash2 size={15} />
+                  <span>{lang === 'ru' ? 'Удалить у себя' : 'Delete for me'}</span>
+                </button>
+                <button
+                  onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, true)}
+                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
+                    isLight
+                      ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
+                      : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                  }`}
+                >
+                  <Trash2 size={15} />
+                  <span>{lang === 'ru' ? 'Удалить у обоих' : 'Delete for both'}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
