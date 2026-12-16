@@ -2372,6 +2372,22 @@ export default function App() {
 
           if (!membership) return;
 
+          // Подгружаем данные комнаты, чтобы проверить: это канал и кто его владелец
+          const { data: roomData } = await supabase
+            .from('rooms')
+            .select('*')
+            .eq('id', msg.room_id)
+            .maybeSingle();
+
+          // Если это канал, который создал сам пользователь — уведомления не шлём
+          const isOwnChannel =
+            Boolean(roomData?.is_channel) && roomData?.owner_id === session.user.id;
+
+          if (isOwnChannel) {
+            loadRooms();
+            return;
+          }
+
           const isCurrentOpenRoom = !document.hidden && activeRoomRef.current?.id === msg.room_id;
           if (isCurrentOpenRoom) {
             markRoomAsRead(msg.room_id, msg.created_at || new Date().toISOString());
@@ -2408,12 +2424,6 @@ export default function App() {
               .from('profiles')
               .select('display_name, username')
               .eq('id', msg.sender_id)
-              .maybeSingle();
-
-            const { data: roomData } = await supabase
-              .from('rooms')
-              .select('*')
-              .eq('id', msg.room_id)
               .maybeSingle();
 
             const title = roomData?.is_channel
