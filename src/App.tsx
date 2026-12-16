@@ -908,6 +908,38 @@ const formatDaySeparator = (
   });
 };
 
+const formatRoomListTime = (
+  isoDate: string,
+  lang: 'ru' | 'en',
+  yesterdayLabel: string
+) => {
+  const date = new Date(isoDate);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round((today.getTime() - msgDay.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  if (diffDays === 1) {
+    return yesterdayLabel;
+  }
+
+  const isSameYear = date.getFullYear() === now.getFullYear();
+  if (isSameYear) {
+    return date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+    });
+  }
+  return date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -3070,7 +3102,7 @@ export default function App() {
             const peerOnline = !r.is_channel && isPeerOnline(r.peer?.id);
             const unread = unreadByRoom[r.id] ?? r.unreadCount ?? 0;
             const lastTime = r.lastMessage?.created_at
-              ? new Date(r.lastMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              ? formatRoomListTime(r.lastMessage.created_at, lang, t.yesterday)
               : null;
             const isLastMine = !r.is_channel && r.lastMessage?.sender_id === session?.user?.id;
             const isLastRead = Boolean(r.lastMessage?.read_at);
