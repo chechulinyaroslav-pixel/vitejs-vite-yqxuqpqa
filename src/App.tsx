@@ -4,8 +4,8 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
-  Link2, Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
-  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2
+  Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
+  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft
 } from 'lucide-react';
 
 // Утилита преобразования VAPID Public Key для PushManager
@@ -55,6 +55,55 @@ const subscribeDeviceToPush = async (userId: string) => {
   } catch {
     // Тихо игнорируем сбой сети или блокировку Push со стороны браузера
   }
+};
+
+// Системные фоны баннера профиля
+const SYSTEM_BANNERS = [
+  {
+    id: 'preset:graphite',
+    labelRu: 'Графит',
+    labelEn: 'Graphite',
+    style: 'linear-gradient(135deg, #4b5563 0%, #1f242d 55%, #111318 100%)',
+  },
+  {
+    id: 'preset:titanium',
+    labelRu: 'Титан',
+    labelEn: 'Titanium',
+    style: 'linear-gradient(135deg, #9ca3af 0%, #4b5563 45%, #181b22 100%)',
+  },
+  {
+    id: 'preset:obsidian',
+    labelRu: 'Обсидиан',
+    labelEn: 'Obsidian',
+    style: 'linear-gradient(135deg, #272b36 0%, #14171f 50%, #090a0d 100%)',
+  },
+  {
+    id: 'preset:emerald',
+    labelRu: 'Изумруд',
+    labelEn: 'Emerald',
+    style: 'linear-gradient(135deg, #10b981 0%, #065f46 45%, #11181c 100%)',
+  },
+  {
+    id: 'preset:midnight',
+    labelRu: 'Полночь',
+    labelEn: 'Midnight',
+    style: 'linear-gradient(135deg, #3b82f6 0%, #1e3a8a 45%, #11141d 100%)',
+  },
+] as const;
+
+const getBannerStyle = (bannerUrl?: string | null): React.CSSProperties => {
+  if (!bannerUrl) {
+    return { background: SYSTEM_BANNERS[0].style };
+  }
+  if (bannerUrl.startsWith('preset:')) {
+    const found = SYSTEM_BANNERS.find((b) => b.id === bannerUrl);
+    return { background: found ? found.style : SYSTEM_BANNERS[0].style };
+  }
+  return {
+    backgroundImage: `url(${bannerUrl})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  };
 };
 
 // Словарь локализации (RU / EN)
@@ -128,6 +177,14 @@ const TRANSLATIONS = {
     deleteForMe: 'Удалить у меня',
     deleteForAll: 'Удалить у всех',
     profileTitle: 'Профиль QVEX',
+    editProfileTitle: 'Редактирование профиля',
+    editProfileBtn: 'Редактировать профиль',
+    sendMessageBtn: 'Написать сообщение',
+    statusRowLabel: 'Статус',
+    bioRowLabel: 'О себе',
+    usernameRowLabel: 'Имя пользователя',
+    bannerLabel: 'Фон баннера профиля',
+    uploadBannerBtn: 'Своё фото',
     choosePhoto: 'Выбрать фото',
     deletePhoto: 'Удалить фото',
     displayName: 'Отображаемое имя',
@@ -138,14 +195,12 @@ const TRANSLATIONS = {
     removeStatus: 'Убрать статус',
     bioLabel: 'О себе',
     bioPlaceholder: 'Пара слов о себе или ссылка...',
-    inviteSectionTitle: 'Ссылка и QR-код для быстрого чата',
+    inviteSectionTitle: 'QR-код и ссылка для быстрого чата',
     inviteHint: 'Отправь ссылку другу или покажи QR-код — чат откроется автоматически.',
     copied: 'Скопировано!',
-    copyLink: 'Копировать',
-    showQr: 'QR-код',
-    hideQr: 'Скрыть QR',
+    copyLink: 'Копировать ссылку',
     saving: 'Сохранение...',
-    saveProfile: 'Сохранить профиль',
+    saveProfile: 'Сохранить изменения',
     newChannelTitle: 'Новый канал в QVEX',
     channelNameLabel: 'Название канала',
     channelDescLabel: 'Описание',
@@ -168,7 +223,7 @@ const TRANSLATIONS = {
     pushEnabled: 'Включены',
     pushEnableBtn: 'Разрешить',
     pushBlocked: 'Заблокировано в браузере',
-    editProfileShortcut: 'Редактировать профиль и аватарку',
+    editProfileShortcut: 'Открыть и редактировать профиль',
     logout: 'Выйти',
     downloadApp: 'Скачать на ПК и телефон',
     installModalTitle: 'Установить приложение QVEX',
@@ -248,6 +303,14 @@ const TRANSLATIONS = {
     deleteForMe: 'Delete for me',
     deleteForAll: 'Delete for everyone',
     profileTitle: 'QVEX Profile',
+    editProfileTitle: 'Edit Profile',
+    editProfileBtn: 'Edit Profile',
+    sendMessageBtn: 'Send Message',
+    statusRowLabel: 'Status',
+    bioRowLabel: 'Bio',
+    usernameRowLabel: 'Username',
+    bannerLabel: 'Profile Banner Background',
+    uploadBannerBtn: 'Custom photo',
     choosePhoto: 'Choose photo',
     deletePhoto: 'Remove photo',
     displayName: 'Display Name',
@@ -258,14 +321,12 @@ const TRANSLATIONS = {
     removeStatus: 'Clear status',
     bioLabel: 'Bio',
     bioPlaceholder: 'A few words about yourself or a link...',
-    inviteSectionTitle: 'Direct Invite Link & QR Code',
+    inviteSectionTitle: 'QR Code & Direct Invite Link',
     inviteHint: 'Share this link or scan the QR code to start a chat instantly.',
     copied: 'Copied!',
-    copyLink: 'Copy',
-    showQr: 'QR Code',
-    hideQr: 'Hide QR',
+    copyLink: 'Copy link',
     saving: 'Saving...',
-    saveProfile: 'Save Profile',
+    saveProfile: 'Save Changes',
     newChannelTitle: 'New QVEX Channel',
     channelNameLabel: 'Channel Name',
     channelDescLabel: 'Description',
@@ -288,7 +349,7 @@ const TRANSLATIONS = {
     pushEnabled: 'Enabled',
     pushEnableBtn: 'Allow',
     pushBlocked: 'Blocked in browser',
-    editProfileShortcut: 'Edit profile & avatar',
+    editProfileShortcut: 'Open & edit profile',
     logout: 'Log out',
     downloadApp: 'Download for PC & Mobile',
     installModalTitle: 'Install QVEX App',
@@ -582,13 +643,23 @@ const Avatar = ({
   profile,
   size = 'md',
   isOnline,
+  borderClass = 'border-[#13151a]',
 }: {
   profile: any;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   isOnline?: boolean;
+  borderClass?: string;
 }) => {
-  const dims = size === 'sm' ? 'w-9 h-9 text-xs' : size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm';
-  const dotSize = size === 'lg' ? 'w-4 h-4 border-2' : 'w-3 h-3 border-2';
+  const dims =
+    size === 'sm'
+      ? 'w-9 h-9 text-xs'
+      : size === 'lg'
+      ? 'w-20 h-20 text-2xl'
+      : size === 'xl'
+      ? 'w-24 h-24 text-3xl'
+      : 'w-10 h-10 text-sm';
+  const dotSize = size === 'xl' || size === 'lg' ? 'w-4 h-4 border-2' : 'w-3 h-3 border-2';
+  const ringClass = size === 'xl' ? 'border-[3px] border-[#d1d5db]/85 shadow-xl' : 'border border-gray-600';
   const letter = (profile?.display_name || profile?.username || 'Q')[0]?.toUpperCase();
 
   return (
@@ -597,18 +668,18 @@ const Avatar = ({
         <img
           src={profile.avatar_url}
           alt="avatar"
-          className={`${dims} rounded-full object-cover border border-gray-600 shrink-0`}
+          className={`${dims} rounded-full object-cover ${ringClass} shrink-0 bg-[#161920]`}
         />
       ) : (
         <div
-          className={`${dims} rounded-full bg-gradient-to-br from-gray-600 to-gray-900 border border-gray-600 flex items-center justify-center font-bold text-gray-200 shrink-0`}
+          className={`${dims} rounded-full bg-gradient-to-br from-gray-600 to-gray-900 ${ringClass} flex items-center justify-center font-bold text-gray-200 shrink-0`}
         >
           {letter}
         </div>
       )}
       {typeof isOnline === 'boolean' && (
         <span
-          className={`absolute bottom-0 right-0 ${dotSize} rounded-full border-[#13151a] ${
+          className={`absolute bottom-0.5 right-0.5 ${dotSize} rounded-full ${borderClass} ${
             isOnline ? 'bg-emerald-400' : 'bg-gray-500'
           }`}
         />
@@ -896,21 +967,24 @@ export default function App() {
     }
   }, [session?.user?.id]);
 
-  // Модальные окна и просмотрщик фото
-  const [showProfileModal, setShowProfileModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  // Единый просмотр профиля + отдельное окно редактирования + QR-модалка
   const [viewedProfile, setViewedProfile] = useState<any>(null);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [qrModalProfile, setQrModalProfile] = useState<any>(null);
+  const [copiedNick, setCopiedNick] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
-  // Поля формы профиля
+  // Поля формы редактирования профиля
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
   const [pBio, setPBio] = useState('');
   const [pStatus, setPStatus] = useState('');
   const [pAvatar, setPAvatar] = useState('');
+  const [pBanner, setPBanner] = useState<string>('preset:graphite');
   const [savingProfile, setSavingProfile] = useState(false);
-  const [copiedInvite, setCopiedInvite] = useState(false);
-  const [showProfileQr, setShowProfileQr] = useState(false);
 
   // Авторизация
   const [isRegister, setIsRegister] = useState(false);
@@ -1117,7 +1191,7 @@ export default function App() {
     }
   };
 
-  // Отправка статуса прочтения входящих сообщений в Supabase (чтобы у собеседника обновились галочки)
+  // Отправка статуса прочтения входящих сообщений в Supabase
   const markIncomingMessagesAsReadInDb = async (roomId: string, isChannel?: boolean) => {
     const userId = sessionRef.current?.user?.id;
     if (!roomId || !userId || isChannel || document.hidden) return;
@@ -1277,12 +1351,16 @@ export default function App() {
         setLightboxImageUrl(null);
         return;
       }
-      if (viewedProfile) {
-        setViewedProfile(null);
+      if (qrModalProfile) {
+        setQrModalProfile(null);
         return;
       }
-      if (showProfileModal) {
-        setShowProfileModal(false);
+      if (showEditProfileModal) {
+        setShowEditProfileModal(false);
+        return;
+      }
+      if (viewedProfile) {
+        setViewedProfile(null);
         return;
       }
       if (showSettingsModal) {
@@ -1305,7 +1383,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeRoom, viewedProfile, showProfileModal, showSettingsModal, showCreateChannel, showInstallModal, lightboxImageUrl]);
+  }, [activeRoom, viewedProfile, showEditProfileModal, qrModalProfile, showSettingsModal, showCreateChannel, showInstallModal, lightboxImageUrl]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -1324,7 +1402,13 @@ export default function App() {
 
       const { data: created } = await supabase
         .from('profiles')
-        .upsert({ id: userId, username: autoNick, display_name: autoNick, custom_status: null })
+        .upsert({
+          id: userId,
+          username: autoNick,
+          display_name: autoNick,
+          custom_status: null,
+          banner_url: 'preset:graphite',
+        })
         .select()
         .single();
 
@@ -1352,15 +1436,36 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const openMyProfile = () => {
+  // Открытие единого профиля (своего или собеседника)
+  const openUnifiedProfile = async (targetProfile: any) => {
+    if (!targetProfile) return;
+    setCopiedNick(false);
+    setViewedProfile(targetProfile);
+
+    if (targetProfile.id) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', targetProfile.id)
+        .maybeSingle();
+      if (data) {
+        setViewedProfile(data);
+        if (data.id === session?.user?.id) {
+          setProfile(data);
+        }
+      }
+    }
+  };
+
+  // Открытие отдельного окна редактирования профиля
+  const openEditProfile = () => {
     setPUsername(profile?.username || '');
     setPDisplayName(profile?.display_name || '');
     setPBio(profile?.bio || '');
     setPStatus(profile?.custom_status || '');
     setPAvatar(profile?.avatar_url || '');
-    setCopiedInvite(false);
-    setShowProfileQr(false);
-    setShowProfileModal(true);
+    setPBanner(profile?.banner_url || 'preset:graphite');
+    setShowEditProfileModal(true);
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1371,7 +1476,7 @@ export default function App() {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const size = 180;
+        const size = 200;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
@@ -1379,7 +1484,45 @@ export default function App() {
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx?.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        setPAvatar(canvas.toDataURL('image/jpeg', 0.8));
+        setPAvatar(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const targetW = 600;
+        const targetH = 240;
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+
+        const targetRatio = targetW / targetH;
+        const imgRatio = img.width / img.height;
+        let sx = 0;
+        let sy = 0;
+        let sWidth = img.width;
+        let sHeight = img.height;
+
+        if (imgRatio > targetRatio) {
+          sWidth = img.height * targetRatio;
+          sx = (img.width - sWidth) / 2;
+        } else {
+          sHeight = img.width / targetRatio;
+          sy = (img.height - sHeight) / 2;
+        }
+
+        ctx?.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
+        setPBanner(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = event.target?.result as string;
     };
@@ -1403,16 +1546,18 @@ export default function App() {
         bio: pBio.trim(),
         custom_status: pStatus.trim() || null,
         avatar_url: pAvatar || null,
+        banner_url: pBanner || 'preset:graphite',
       })
       .select()
       .single();
 
     setSavingProfile(false);
     if (error) {
-      alert('Этот @никнейм уже занят другим пользователем');
+      alert('Этот @никнейм уже занят другим пользователем или не добавлена колонка banner_url');
     } else if (data) {
       setProfile(data);
-      setShowProfileModal(false);
+      setViewedProfile(data);
+      setShowEditProfileModal(false);
     }
   };
 
@@ -2076,17 +2221,18 @@ export default function App() {
   const bgCard = theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
   const msgFontClass = fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm';
 
-  const currentNickForLink = (pUsername || profile?.username || '').trim().toLowerCase();
-  const inviteLink = `${window.location.origin}/?add=${encodeURIComponent(currentNickForLink)}`;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&bgcolor=161920&color=e5e7eb&margin=8&data=${encodeURIComponent(inviteLink)}`;
+  const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
 
-  const handleCopyInviteLink = () => {
-    navigator.clipboard.writeText(inviteLink);
+  // Данные для модального окна QR-кода
+  const qrNick = (qrModalProfile?.username || '').trim().toLowerCase();
+  const qrInviteLink = `${window.location.origin}/?add=${encodeURIComponent(qrNick)}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=161920&color=e5e7eb&margin=8&data=${encodeURIComponent(qrInviteLink)}`;
+
+  const handleCopyQrInviteLink = () => {
+    navigator.clipboard.writeText(qrInviteLink);
     setCopiedInvite(true);
     setTimeout(() => setCopiedInvite(false), 2000);
   };
-
-  const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
 
   if (!session) {
     return (
@@ -2175,6 +2321,8 @@ export default function App() {
 
   const canPost = !activeRoom?.is_channel || activeRoom?.owner_id === session.user.id;
   const activePeerOnline = !activeRoom?.is_channel && isPeerOnline(activeRoom?.peer?.id);
+  const isViewedSelf = Boolean(viewedProfile && viewedProfile.id === session?.user?.id);
+  const viewedOnline = isViewedSelf ? true : isPeerOnline(viewedProfile?.id);
 
   return (
     <div className={`h-screen flex ${bgMain} text-gray-100 overflow-hidden`}>
@@ -2182,7 +2330,7 @@ export default function App() {
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r border-[#23262f]`}>
         <div className="p-3.5 border-b border-[#23262f] flex items-center justify-between gap-2">
           <button
-            onClick={openMyProfile}
+            onClick={() => openUnifiedProfile(profile)}
             className="flex items-center gap-3 text-left hover:bg-[#1b1e26] p-1.5 rounded-xl transition flex-1 min-w-0"
             title={t.profileTitle}
           >
@@ -2468,7 +2616,7 @@ export default function App() {
                   ←
                 </button>
                 <div
-                  onClick={() => !activeRoom.is_channel && activeRoom.peer && setViewedProfile(activeRoom.peer)}
+                  onClick={() => !activeRoom.is_channel && activeRoom.peer && openUnifiedProfile(activeRoom.peer)}
                   className={`flex items-center gap-3 ${!activeRoom.is_channel ? 'cursor-pointer hover:opacity-85' : ''}`}
                 >
                   {!activeRoom.is_channel && (
@@ -3013,6 +3161,375 @@ export default function App() {
         )}
       </div>
 
+      {/* ЕДИНАЯ КАРТОЧКА ПРОСМОТРА ПРОФИЛЯ (ВАРИАНТ 2: ОБЛОЖКА + НАЕЗЖАЮЩИЙ АВАТАР + СПИСОК) */}
+      {viewedProfile && (
+        <div
+          onClick={() => setViewedProfile(null)}
+          className="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#12141a] border border-[#2a2f3d] rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative"
+          >
+            {/* Верхняя шапка с названием QVEX и кнопкой закрытия */}
+            <div className="relative h-36 w-full" style={getBannerStyle(viewedProfile.banner_url)}>
+              <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
+              <div className="relative z-10 flex items-center justify-between px-4 pt-3.5">
+                <span className="text-xs font-bold tracking-[0.22em] text-white/90 drop-shadow">
+                  QVEX
+                </span>
+                <button
+                  onClick={() => setViewedProfile(null)}
+                  className="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-gray-200 hover:text-white flex items-center justify-center transition backdrop-blur-xs"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+
+            {/* Наезжающий аватар, Имя и @username */}
+            <div className="px-5 pb-6 -mt-12 relative z-10 flex flex-col items-center text-center">
+              <Avatar
+                profile={viewedProfile}
+                size="xl"
+                isOnline={viewedOnline}
+                borderClass="border-[#12141a]"
+              />
+
+              <h3 className="font-bold text-xl text-gray-100 mt-3 leading-tight">
+                {viewedProfile.display_name || viewedProfile.username}
+              </h3>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(`@${viewedProfile.username}`);
+                  setCopiedNick(true);
+                  setTimeout(() => setCopiedNick(false), 1800);
+                }}
+                className="text-xs text-gray-400 hover:text-gray-200 mt-1 flex items-center gap-1.5 transition"
+              >
+                <span>@{viewedProfile.username}</span>
+                {copiedNick && <span className="text-emerald-400 font-medium">• {t.copied}</span>}
+              </button>
+
+              {/* Сгруппированный блок характеристик (Статус, О себе, Никнейм + QR) */}
+              <div className="w-full mt-5 bg-[#181b23] border border-[#262b38] rounded-2xl divide-y divide-[#242834] text-left overflow-hidden">
+                {/* Строка статуса */}
+                <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="text-xs text-gray-400 shrink-0">{t.statusRowLabel}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {viewedProfile.custom_status ? (
+                      <span className="text-xs text-gray-100 font-medium truncate">
+                        {viewedProfile.custom_status}
+                      </span>
+                    ) : (
+                      <span className={`text-xs font-medium ${viewedOnline ? 'text-emerald-400' : 'text-gray-400'}`}>
+                        {viewedOnline ? t.onlineStatus : t.offlineStatus}
+                      </span>
+                    )}
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        viewedOnline ? 'bg-emerald-400' : 'bg-gray-500'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                {/* Строка О себе (показывается, если заполнено) */}
+                {viewedProfile.bio && (
+                  <div className="px-4 py-3 flex items-start justify-between gap-4">
+                    <span className="text-xs text-gray-400 shrink-0 pt-0.5">{t.bioRowLabel}</span>
+                    <span className="text-xs text-gray-100 text-right leading-relaxed break-words">
+                      {viewedProfile.bio}
+                    </span>
+                  </div>
+                )}
+
+                {/* Строка Никнейм + кнопка QR */}
+                <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="text-xs text-gray-400 shrink-0">{t.usernameRowLabel}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs text-gray-100 font-medium truncate">
+                      @{viewedProfile.username}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCopiedInvite(false);
+                        setQrModalProfile(viewedProfile);
+                      }}
+                      title="QR-код"
+                      className="p-1.5 rounded-lg bg-[#222632] hover:bg-[#2d3342] text-gray-300 hover:text-white transition shrink-0"
+                    >
+                      <QrCode size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Главная кнопка действия внизу */}
+              <div className="w-full mt-4">
+                {isViewedSelf ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewedProfile(null);
+                      openEditProfile();
+                    }}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg"
+                  >
+                    <Pencil size={15} />
+                    <span>{t.editProfileBtn}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = viewedProfile;
+                      setViewedProfile(null);
+                      if (activeRoom?.peer?.id !== target.id) {
+                        startDirectChat(target);
+                      }
+                    }}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg"
+                  >
+                    <MessageSquare size={15} />
+                    <span>{t.sendMessageBtn}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ОТДЕЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ + ВЫБОР ФОНА БАННЕРА */}
+      {showEditProfileModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-[#14171e] border border-[#2c303c] rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
+            {/* Шапка экрана редактирования */}
+            <div className="sticky top-0 z-20 bg-[#14171e]/95 backdrop-blur-xs px-5 py-4 border-b border-[#242834] flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditProfileModal(false);
+                  openUnifiedProfile(profile);
+                }}
+                className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+              >
+                <ArrowLeft size={16} />
+                <span>{t.cancelEdit}</span>
+              </button>
+              <h3 className="font-bold text-sm text-gray-100">{t.editProfileTitle}</h3>
+              <button
+                type="button"
+                onClick={() => setShowEditProfileModal(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="pb-6">
+              {/* Живой предпросмотр баннера и аватарки */}
+              <div className="relative h-32 w-full" style={getBannerStyle(pBanner)}>
+                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
+                  <Camera size={13} />
+                  <span>{t.uploadBannerBtn}</span>
+                  <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
+                </label>
+              </div>
+
+              <div className="px-5 -mt-11 relative z-10 flex flex-col items-center">
+                <div className="relative group">
+                  <Avatar
+                    profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }}
+                    size="lg"
+                    borderClass="border-[#14171e]"
+                  />
+                  <label className="absolute inset-0 bg-black/55 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
+                    <Camera size={20} className="text-white" />
+                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3 mt-2">
+                  <label className="text-xs text-gray-300 hover:text-white cursor-pointer underline">
+                    {t.choosePhoto}
+                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                  </label>
+                  {pAvatar && (
+                    <button
+                      type="button"
+                      onClick={() => setPAvatar('')}
+                      className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 underline"
+                    >
+                      <Trash2 size={12} /> {t.deletePhoto}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-5 mt-5 space-y-4">
+                {/* Выбор системного баннера или своего фото */}
+                <div>
+                  <label className="block text-xs text-gray-400 mb-2">{t.bannerLabel}</label>
+                  <div className="grid grid-cols-6 gap-2">
+                    {SYSTEM_BANNERS.map((b) => {
+                      const isSelected = pBanner === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => setPBanner(b.id)}
+                          title={lang === 'ru' ? b.labelRu : b.labelEn}
+                          style={{ background: b.style }}
+                          className={`h-10 rounded-xl border transition relative flex items-center justify-center ${
+                            isSelected
+                              ? 'border-white ring-2 ring-white/40 scale-105'
+                              : 'border-white/15 hover:border-white/40'
+                          }`}
+                        >
+                          {isSelected && <Check size={14} className="text-white drop-shadow" />}
+                        </button>
+                      );
+                    })}
+
+                    <label
+                      title={t.uploadBannerBtn}
+                      className={`h-10 rounded-xl border border-dashed flex items-center justify-center cursor-pointer transition ${
+                        pBanner && !pBanner.startsWith('preset:')
+                          ? 'border-white bg-white/10 text-white'
+                          : 'border-gray-600 hover:border-gray-400 text-gray-400 hover:text-white bg-[#1b1f29]'
+                      }`}
+                    >
+                      <ImageIcon size={15} />
+                      <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">{t.displayName}</label>
+                  <input
+                    type="text"
+                    placeholder={t.displayNamePlaceholder}
+                    value={pDisplayName}
+                    onChange={(e) => setPDisplayName(e.target.value)}
+                    className="w-full bg-[#1b1f29] border border-[#2f3545] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">{t.usernameLabel}</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="chech_ya"
+                    value={pUsername}
+                    onChange={(e) => setPUsername(e.target.value)}
+                    className="w-full bg-[#1b1f29] border border-[#2f3545] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">{t.statusLabel}</label>
+                  <input
+                    type="text"
+                    placeholder={t.statusPlaceholder}
+                    value={pStatus}
+                    onChange={(e) => setPStatus(e.target.value)}
+                    className="w-full bg-[#1b1f29] border border-[#2f3545] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 mb-2"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {STATUS_PRESETS.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setPStatus(st)}
+                        className="text-xs bg-[#202531] hover:bg-[#2a3040] border border-[#32384a] px-2.5 py-1 rounded-lg text-gray-300 transition"
+                      >
+                        {st}
+                      </button>
+                    ))}
+                    {pStatus && (
+                      <button
+                        type="button"
+                        onClick={() => setPStatus('')}
+                        className="text-xs bg-[#2a1d21] hover:bg-[#38242a] border border-[#4a2e36] px-2.5 py-1 rounded-lg text-red-300 transition"
+                      >
+                        {t.removeStatus}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">{t.bioLabel}</label>
+                  <textarea
+                    rows={2}
+                    placeholder={t.bioPlaceholder}
+                    value={pBio}
+                    onChange={(e) => setPBio(e.target.value)}
+                    className="w-full bg-[#1b1f29] border border-[#2f3545] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="w-full bg-gradient-to-r from-gray-200 to-gray-300 text-black font-semibold py-3 rounded-2xl hover:from-white hover:to-gray-200 transition shadow-lg"
+                >
+                  {savingProfile ? t.saving : t.saveProfile}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ОТДЕЛЬНОЕ ОКНО: QR-КОД И ПРИГЛАСИТЕЛЬНАЯ ССЫЛКА */}
+      {qrModalProfile && (
+        <div
+          onClick={() => setQrModalProfile(null)}
+          className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#161920] border border-[#2c303c] rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-gray-300">{t.inviteSectionTitle}</span>
+              <button onClick={() => setQrModalProfile(null)} className="text-gray-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 pt-1">
+              <div className="p-3 bg-[#12141a] border border-[#2e3444] rounded-2xl">
+                <img src={qrImageUrl} alt="QVEX QR" className="w-44 h-44 rounded-lg" />
+              </div>
+              <div className="font-semibold text-sm text-gray-100 mt-1">
+                {qrModalProfile.display_name || qrModalProfile.username}
+              </div>
+              <div className="text-xs text-gray-400">@{qrModalProfile.username}</div>
+            </div>
+
+            <p className="text-[11px] text-gray-500 leading-snug">{t.inviteHint}</p>
+
+            <button
+              type="button"
+              onClick={handleCopyQrInviteLink}
+              className="w-full py-2.5 bg-[#242834] hover:bg-[#2e3444] border border-[#383f52] rounded-xl text-xs font-semibold text-gray-100 flex items-center justify-center gap-2 transition"
+            >
+              {copiedInvite ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              <span>{copiedInvite ? t.copied : t.copyLink}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ЛАЙТБОКС ПОЛНОЭКРАННОГО ПРОСМОТРА ФОТО */}
       {lightboxImageUrl && (
         <div
@@ -3109,7 +3626,7 @@ export default function App() {
             </div>
 
             <button
-              onClick={() => { setShowSettingsModal(false); openMyProfile(); }}
+              onClick={() => { setShowSettingsModal(false); openUnifiedProfile(profile); }}
               className="w-full flex items-center justify-between p-3 bg-[#1e212b] hover:bg-[#262a37] border border-[#313644] rounded-xl transition"
             >
               <div className="flex items-center gap-3">
@@ -3276,213 +3793,6 @@ export default function App() {
                 </button>
               )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКА СВОЕГО ПРОФИЛЯ + ССЫЛКА И QR-КОД */}
-      {showProfileModal && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg">{t.profileTitle}</h3>
-              <button onClick={() => setShowProfileModal(false)} className="text-gray-400 hover:text-white">
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="flex flex-col items-center gap-2.5">
-                <div className="relative group">
-                  <Avatar profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }} size="lg" />
-                  <label className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
-                    <Camera size={22} className="text-white" />
-                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                  </label>
-                </div>
-                <div className="flex items-center gap-3">
-                  <label className="text-xs text-gray-400 hover:text-gray-200 cursor-pointer underline">
-                    {t.choosePhoto}
-                    <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                  </label>
-                  {pAvatar && (
-                    <button
-                      type="button"
-                      onClick={() => setPAvatar('')}
-                      className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 underline"
-                    >
-                      <Trash2 size={12} /> {t.deletePhoto}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {currentNickForLink && (
-                <div className="p-3.5 bg-[#1b1e27] border border-[#2e3342] rounded-xl space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
-                      <Link2 size={14} className="text-gray-400" /> {t.inviteSectionTitle}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowProfileQr(!showProfileQr)}
-                      className="text-xs text-gray-300 hover:text-white bg-[#252936] border border-[#353b4d] px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
-                    >
-                      <QrCode size={13} /> {showProfileQr ? t.hideQr : t.showQr}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={inviteLink}
-                      onClick={(e) => (e.target as HTMLInputElement).select()}
-                      className="flex-1 bg-[#13151c] border border-[#2a2f3d] rounded-lg px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none truncate"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCopyInviteLink}
-                      className="px-3 py-1.5 bg-[#282d3b] hover:bg-[#323849] border border-[#3b4256] rounded-lg text-xs font-medium text-gray-100 flex items-center gap-1.5 shrink-0 transition"
-                    >
-                      {copiedInvite ? <Check size={13} className="text-gray-200" /> : <Copy size={13} />}
-                      {copiedInvite ? t.copied : t.copyLink}
-                    </button>
-                  </div>
-
-                  {showProfileQr && (
-                    <div className="pt-2 flex flex-col items-center gap-2">
-                      <div className="p-2.5 bg-[#161920] border border-[#343a4b] rounded-2xl shadow-inner">
-                        <img
-                          src={qrImageUrl}
-                          alt="QVEX QR"
-                          className="w-40 h-40 rounded-lg"
-                        />
-                      </div>
-                      <span className="text-[11px] text-gray-400 text-center">@{currentNickForLink}</span>
-                    </div>
-                  )}
-
-                  <p className="text-[11px] text-gray-500 leading-snug">
-                    {t.inviteHint}
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.displayName}</label>
-                <input
-                  type="text"
-                  placeholder={t.displayNamePlaceholder}
-                  value={pDisplayName}
-                  onChange={(e) => setPDisplayName(e.target.value)}
-                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.usernameLabel}</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="chech_ya"
-                  value={pUsername}
-                  onChange={(e) => setPUsername(e.target.value)}
-                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.statusLabel}</label>
-                <input
-                  type="text"
-                  placeholder={t.statusPlaceholder}
-                  value={pStatus}
-                  onChange={(e) => setPStatus(e.target.value)}
-                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 mb-2"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {STATUS_PRESETS.map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setPStatus(st)}
-                      className="text-xs bg-[#222631] hover:bg-[#2c313f] border border-[#343949] px-2.5 py-1 rounded-lg text-gray-300 transition"
-                    >
-                      {st}
-                    </button>
-                  ))}
-                  {pStatus && (
-                    <button
-                      type="button"
-                      onClick={() => setPStatus('')}
-                      className="text-xs bg-[#2a1d21] hover:bg-[#38242a] border border-[#4a2e36] px-2.5 py-1 rounded-lg text-red-300 transition"
-                    >
-                      {t.removeStatus}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.bioLabel}</label>
-                <textarea
-                  rows={2}
-                  placeholder={t.bioPlaceholder}
-                  value={pBio}
-                  onChange={(e) => setPBio(e.target.value)}
-                  className="w-full bg-[#1e212b] border border-[#313644] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-2.5 rounded-xl hover:opacity-90 transition"
-              >
-                {savingProfile ? t.saving : t.saveProfile}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* МОДАЛЬНОЕ ОКНО: ПРОСМОТР КАРТОЧКИ СОБЕСЕДНИКА */}
-      {viewedProfile && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#161920] border border-[#2c303c] rounded-2xl p-6 w-full max-w-sm text-center relative shadow-2xl">
-            <button
-              onClick={() => setViewedProfile(null)}
-              className="absolute right-4 top-4 text-gray-400 hover:text-white"
-            >
-              <X size={20} />
-            </button>
-            <div className="flex justify-center mb-3">
-              <Avatar profile={viewedProfile} size="lg" isOnline={isPeerOnline(viewedProfile.id)} />
-            </div>
-            <h3 className="font-bold text-lg">{viewedProfile.display_name || viewedProfile.username}</h3>
-            <p className="text-xs text-gray-400">@{viewedProfile.username}</p>
-            <div className="mt-2">
-              <span
-                className={`inline-block text-xs px-2.5 py-0.5 rounded-full border ${
-                  isPeerOnline(viewedProfile.id)
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                    : 'bg-[#1d2028] border-[#2d3240] text-gray-400'
-                }`}
-              >
-                {isPeerOnline(viewedProfile.id) ? t.onlineStatus : t.offlineStatus}
-              </span>
-            </div>
-            {viewedProfile.custom_status && (
-              <div className="inline-block mt-2 text-xs bg-[#222631] border border-[#343949] px-3 py-1 rounded-full text-gray-200">
-                {viewedProfile.custom_status}
-              </div>
-            )}
-            {viewedProfile.bio && (
-              <p className="text-sm text-gray-300 mt-4 bg-[#1c2029] p-3 rounded-xl border border-[#2a2f3c]">
-                {viewedProfile.bio}
-              </p>
-            )}
           </div>
         </div>
       )}
