@@ -4,7 +4,7 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
-  Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
+  Copy, Check, QrCode, Bell, BellOff, BellRing, SmartphoneNfc, Pencil,
   Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft,
   Lock, Users, UserPlus, LogOut as LeaveIcon
 } from 'lucide-react';
@@ -1236,6 +1236,72 @@ export default function App() {
   const [deleteMenuMsgId, setDeleteMenuMsgId] = useState<string | null>(null);
   const [hiddenMessageIds, setHiddenMessageIds] = useState<string[]>([]);
 
+  // Контекстное меню чата/канала (долгое нажатие или правый клик)
+  const [roomActionTarget, setRoomActionTarget] = useState<any>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef<boolean>(false);
+
+  // Отключённые уведомления по комнатам: { [roomId]: ISO-дата окончания или 'forever' }
+  const [mutedRooms, setMutedRooms] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('qvex_muted_rooms') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const mutedRoomsRef = useRef<Record<string, string>>(mutedRooms);
+
+  useEffect(() => {
+    mutedRoomsRef.current = mutedRooms;
+    localStorage.setItem('qvex_muted_rooms', JSON.stringify(mutedRooms));
+  }, [mutedRooms]);
+
+  const isRoomMuted = (roomId?: string) => {
+    if (!roomId) return false;
+    const val = mutedRoomsRef.current[roomId] ?? mutedRooms[roomId];
+    if (!val) return false;
+    if (val === 'forever') return true;
+    return new Date(val).getTime() > Date.now();
+  };
+
+  const setRoomMute = (roomId: string, duration: '1h' | '8h' | '24h' | 'forever' | 'unmute') => {
+    setMutedRooms((prev) => {
+      const next = { ...prev };
+      if (duration === 'unmute') {
+        delete next[roomId];
+      } else if (duration === 'forever') {
+        next[roomId] = 'forever';
+      } else {
+        const hours = duration === '1h' ? 1 : duration === '8h' ? 8 : 24;
+        next[roomId] = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+      }
+      mutedRoomsRef.current = next;
+      return next;
+    });
+    setRoomActionTarget(null);
+  };
+
+  const handleRoomPressStart = (room: any) => {
+    longPressTriggeredRef.current = false;
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+    }
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(35);
+      }
+      setRoomActionTarget(room);
+    }, 480);
+  };
+
+  const handleRoomPressEnd = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
   // Рефы для актуальных значений
   const sessionRef = useRef<any>(null);
   const lastReadMapRef = useRef<Record<string, string>>({});
@@ -1560,6 +1626,44 @@ export default function App() {
     }
   };
 
+  // Удаление чата / выход из канала / удаление канала владельцем
+  const handleDeleteOrLeaveRoom = async (room: any) => {
+    if (!room?.id || !session?.user?.id) return;
+    setRoomActionTarget(null);
+
+    const isChannel = Boolean(room.is_channel);
+    const isOwner = room.owner_id === session.user.id;
+
+    if (isChannel && !isOwner) {
+      await supabase
+        .from('room_members')
+        .delete()
+        .eq('room_id', room.id)
+        .eq('user_id', session.user.id);
+    } else {
+      await supabase.from('messages').delete().eq('room_id', room.id);
+      await supabase.from('room_members').delete().eq('room_id', room.id);
+      await supabase.from('rooms').delete().eq('id', room.id);
+    }
+
+    setRooms((prev) => prev.filter((r) => r.id !== room.id));
+    setUnreadByRoom((prev) => {
+      const next = { ...prev };
+      delete next[room.id];
+      return next;
+    });
+    setMutedRooms((prev) => {
+      const next = { ...prev };
+      delete next[room.id];
+      return next;
+    });
+
+    if (activeRoomRef.current?.id === room.id) {
+      closeRoom();
+    }
+    loadRooms();
+  };
+
   // Поиск пользователей / каналов и создание канала
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -1581,6 +1685,10 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      if (roomActionTarget) {
+        setRoomActionTarget(null);
+        return;
+      }
       if (lightboxImageUrl) {
         setLightboxImageUrl(null);
         return;
@@ -1626,6 +1734,7 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [
+    roomActionTarget,
     activeRoom,
     viewedProfile,
     showEditProfileModal,
@@ -2274,11 +2383,13 @@ export default function App() {
             }));
           }
 
-          if (soundEnabledRef.current) {
+          const mutedNow = isRoomMuted(msg.room_id);
+
+          if (!mutedNow && soundEnabledRef.current) {
             playNotifySound();
           }
 
-          if (vibrateEnabledRef.current) {
+          if (!mutedNow && vibrateEnabledRef.current) {
             triggerVibration();
           }
 
@@ -2288,6 +2399,7 @@ export default function App() {
             document.hidden || activeRoomRef.current?.id !== msg.room_id;
 
           if (
+            !mutedNow &&
             isAnotherChatOrHidden &&
             typeof Notification !== 'undefined' &&
             Notification.permission === 'granted'
@@ -3160,8 +3272,27 @@ export default function App() {
             return (
               <button
                 key={r.id}
-                onClick={() => openRoom(r)}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition ${
+                onClick={() => {
+                  if (longPressTriggeredRef.current) {
+                    longPressTriggeredRef.current = false;
+                    return;
+                  }
+                  openRoom(r);
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setRoomActionTarget(r);
+                }}
+                onTouchStart={() => handleRoomPressStart(r)}
+                onTouchEnd={handleRoomPressEnd}
+                onTouchMove={handleRoomPressEnd}
+                onTouchCancel={handleRoomPressEnd}
+                onMouseDown={(e) => {
+                  if (e.button === 0) handleRoomPressStart(r);
+                }}
+                onMouseUp={handleRoomPressEnd}
+                onMouseLeave={handleRoomPressEnd}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition select-none ${
                   isSelected
                     ? isLight
                       ? 'bg-white border border-[#c5cedb] shadow-xs'
@@ -3195,6 +3326,9 @@ export default function App() {
                       <span className="truncate">{title}</span>
                       {r.is_channel && r.is_private && (
                         <Lock size={12} className={`${textSecondary} shrink-0`} />
+                      )}
+                      {isRoomMuted(r.id) && (
+                        <BellOff size={12} className={`${textMuted} shrink-0`} />
                       )}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -3342,7 +3476,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            {/* Шапка чата или канала (клик открывает профиль собеседника или профиль канала) */}
+            {/* Шапка чата или канала */}
             <div className={`h-16 px-4 border-b ${borderBase} ${bgSidebar} flex items-center justify-between`}>
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
@@ -4052,6 +4186,124 @@ export default function App() {
           </>
         )}
       </div>
+
+      {/* МОДАЛЬНОЕ ОКНО ДЕЙСТВИЙ ПО ЗАЖАТИЮ ЧАТА / КАНАЛА */}
+      {roomActionTarget && (
+        <div
+          onClick={() => setRoomActionTarget(null)}
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`${bgModal} border ${borderStrong} rounded-3xl p-5 w-full max-w-xs shadow-2xl space-y-3`}
+          >
+            <div className={`flex items-center justify-between gap-2 pb-2 border-b ${borderBase}`}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar
+                  profile={roomActionTarget.is_channel ? roomActionTarget : roomActionTarget.peer}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className={`font-semibold text-sm truncate ${textPrimary}`}>
+                    {roomActionTarget.is_channel
+                      ? roomActionTarget.name
+                      : roomActionTarget.peer?.display_name || `@${roomActionTarget.peer?.username}`}
+                  </div>
+                  <div className={`text-[11px] ${textSecondary}`}>
+                    {isRoomMuted(roomActionTarget.id)
+                      ? lang === 'ru' ? 'Уведомления отключены' : 'Notifications muted'
+                      : lang === 'ru' ? 'Уведомления включены' : 'Notifications on'}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setRoomActionTarget(null)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {isRoomMuted(roomActionTarget.id) ? (
+              <button
+                onClick={() => setRoomMute(roomActionTarget.id, 'unmute')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+                  isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900' : 'bg-[#222632] hover:bg-[#2d3342] text-gray-100'
+                }`}
+              >
+                <BellRing size={16} />
+                <span>{lang === 'ru' ? 'Включить уведомления' : 'Unmute notifications'}</span>
+              </button>
+            ) : (
+              <div className="space-y-1.5">
+                <div className={`text-[11px] font-medium px-1 ${textSecondary} flex items-center gap-1.5`}>
+                  <BellOff size={13} />
+                  <span>{lang === 'ru' ? 'Отключить уведомления:' : 'Mute notifications:'}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    onClick={() => setRoomMute(roomActionTarget.id, '1h')}
+                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
+                    }`}
+                  >
+                    {lang === 'ru' ? 'На 1 час' : '1 hour'}
+                  </button>
+                  <button
+                    onClick={() => setRoomMute(roomActionTarget.id, '8h')}
+                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
+                    }`}
+                  >
+                    {lang === 'ru' ? 'На 8 часов' : '8 hours'}
+                  </button>
+                  <button
+                    onClick={() => setRoomMute(roomActionTarget.id, '24h')}
+                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
+                    }`}
+                  >
+                    {lang === 'ru' ? 'На 24 часа' : '24 hours'}
+                  </button>
+                  <button
+                    onClick={() => setRoomMute(roomActionTarget.id, 'forever')}
+                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
+                    }`}
+                  >
+                    {lang === 'ru' ? 'Навсегда' : 'Forever'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => handleDeleteOrLeaveRoom(roomActionTarget)}
+              className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
+                isLight
+                  ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
+                  : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+              }`}
+            >
+              {roomActionTarget.is_channel && roomActionTarget.owner_id !== session.user.id ? (
+                <>
+                  <LeaveIcon size={16} />
+                  <span>{t.leaveChannelBtn}</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 size={16} />
+                  <span>
+                    {roomActionTarget.is_channel
+                      ? lang === 'ru' ? 'Удалить канал' : 'Delete channel'
+                      : lang === 'ru' ? 'Удалить чат' : 'Delete chat'}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ЕДИНАЯ КАРТОЧКА ПРОСМОТРА ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ */}
       {viewedProfile && (
