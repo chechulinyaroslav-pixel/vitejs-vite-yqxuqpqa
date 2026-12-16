@@ -5,7 +5,8 @@ import {
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
   Copy, Check, QrCode, Bell, SmartphoneNfc, Pencil,
-  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft
+  Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft,
+  Lock, Users, UserPlus, LogOut as LeaveIcon
 } from 'lucide-react';
 
 // Утилита преобразования VAPID Public Key для PushManager
@@ -57,7 +58,17 @@ const subscribeDeviceToPush = async (userId: string) => {
   }
 };
 
-// Системные фоны баннера профиля
+// Генерация уникального пригласительного кода канала
+const generateInviteCode = () => {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let res = '';
+  for (let i = 0; i < 10; i++) {
+    res += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return res;
+};
+
+// Системные фоны баннера профиля и каналов
 const SYSTEM_BANNERS = [
   {
     id: 'preset:graphite',
@@ -122,12 +133,31 @@ const TRANSLATIONS = {
     chats: 'Личные',
     channels: 'Каналы',
     searchPlaceholder: 'Найти по @нику или имени...',
+    searchChannelsPlaceholder: 'Найти канал по названию или ссылке...',
     createChannel: 'Создать канал',
     noChats: 'Векс ждёт твоих первых сообщений! Введи @никнейм друга в поиске выше.',
-    noChannels: 'Эфир пуст. Создай первый авторский канал в QVEX!',
-    publicChannel: 'Публичный канал QVEX',
+    noChannels: 'Ты пока не подписан ни на один канал. Создай свой или найди публичный канал в поиске выше!',
+    noChannelsFound: 'Публичные каналы не найдены. Приватный канал можно открыть только по пригласительной ссылке.',
+    openChannelBtn: 'Открыть',
+    subscribedBadge: 'Вы подписаны',
+    publicChannel: 'Публичный канал',
+    privateChannel: 'Приватный канал',
     communityChannel: 'Канал сообщества',
     channelBadge: 'Канал',
+    subscribersLabel: 'Подписчики',
+    channelTypeLabel: 'Тип канала',
+    channelDescRowLabel: 'Описание',
+    channelInviteRowLabel: 'Пригласительная ссылка',
+    channelProfileTitle: 'Профиль канала',
+    editChannelTitle: 'Редактирование канала',
+    editChannelBtn: 'Редактировать канал',
+    joinChannelBtn: 'Подписаться на канал',
+    leaveChannelBtn: 'Выйти из канала',
+    channelAccessHint: 'Нажми «Подписаться на канал», чтобы получать новые посты в свой список каналов.',
+    privateChannelToggle: 'Приватный канал (только по ссылке)',
+    privateChannelHint: 'Не отображается в поиске по названию — вход только по уникальной ссылке или QR-коду.',
+    publicChannelHint: 'Виден в поиске по названию и доступен по пригласительной ссылке.',
+    channelNotFound: 'Канал по этой ссылке не найден или был удалён.',
     onlineStatus: 'В сети',
     offlineStatus: 'Не в сети',
     youPrefix: 'Вы: ',
@@ -150,8 +180,8 @@ const TRANSLATIONS = {
     welcomeDesc: 'Быстрый, стильный и без лишнего шума. Маскот Векс уже на связи — вот что доступно:',
     featChatsTitle: 'Личные чаты и ветки',
     featChatsDesc: 'Мгновенная переписка по @никнейму с удобными ветками ответов.',
-    featChannelsTitle: 'Авторские каналы',
-    featChannelsDesc: 'Создавай собственные ленты постов и читай каналы других авторов.',
+    featChannelsTitle: 'Уникальные каналы',
+    featChannelsDesc: 'Создавай публичные или приватные каналы с профилем, обложкой и ссылкой-приглашением.',
     featBurnTitle: 'Исчезающие сообщения',
     featBurnDesc: 'Секретные сообщения с таймером сгорания и отложенная отправка.',
     featReactTitle: 'Фото, видео и голосовые',
@@ -183,7 +213,7 @@ const TRANSLATIONS = {
     statusRowLabel: 'Статус',
     bioRowLabel: 'О себе',
     usernameRowLabel: 'Имя пользователя',
-    bannerLabel: 'Фон баннера профиля',
+    bannerLabel: 'Фон баннера',
     uploadBannerBtn: 'Своё фото',
     choosePhoto: 'Выбрать фото',
     deletePhoto: 'Удалить фото',
@@ -195,8 +225,8 @@ const TRANSLATIONS = {
     removeStatus: 'Убрать статус',
     bioLabel: 'О себе',
     bioPlaceholder: 'Пара слов о себе или ссылка...',
-    inviteSectionTitle: 'QR-код и ссылка для быстрого чата',
-    inviteHint: 'Отправь ссылку другу или покажи QR-код — чат откроется автоматически.',
+    inviteSectionTitle: 'QR-код и ссылка для быстрого входа',
+    inviteHint: 'Отправь ссылку другу или покажи QR-код — откроется автоматически.',
     copied: 'Скопировано!',
     copyLink: 'Копировать ссылку',
     saving: 'Сохранение...',
@@ -249,12 +279,31 @@ const TRANSLATIONS = {
     chats: 'Direct',
     channels: 'Channels',
     searchPlaceholder: 'Find by @username or name...',
+    searchChannelsPlaceholder: 'Search public channels by name or link...',
     createChannel: 'Create channel',
     noChats: 'Vex is waiting for your first chats! Search for a friend by @username above.',
-    noChannels: 'No channels yet. Create the first channel on QVEX!',
-    publicChannel: 'Public QVEX channel',
+    noChannels: 'You have not joined any channels yet. Create your own or search for a public channel above!',
+    noChannelsFound: 'No public channels found. Private channels can only be opened via an invite link.',
+    openChannelBtn: 'Open',
+    subscribedBadge: 'Joined',
+    publicChannel: 'Public channel',
+    privateChannel: 'Private channel',
     communityChannel: 'Community channel',
     channelBadge: 'Channel',
+    subscribersLabel: 'Subscribers',
+    channelTypeLabel: 'Visibility',
+    channelDescRowLabel: 'Description',
+    channelInviteRowLabel: 'Invite link',
+    channelProfileTitle: 'Channel Profile',
+    editChannelTitle: 'Edit Channel',
+    editChannelBtn: 'Edit Channel',
+    joinChannelBtn: 'Subscribe to Channel',
+    leaveChannelBtn: 'Leave Channel',
+    channelAccessHint: 'Tap "Subscribe to Channel" to keep it in your channel list.',
+    privateChannelToggle: 'Private channel (invite link only)',
+    privateChannelHint: 'Hidden from name search — accessible only via unique invite link or QR code.',
+    publicChannelHint: 'Discoverable by name in search and via invite link.',
+    channelNotFound: 'Channel not found or has been deleted.',
     onlineStatus: 'Online',
     offlineStatus: 'Offline',
     youPrefix: 'You: ',
@@ -277,8 +326,8 @@ const TRANSLATIONS = {
     welcomeDesc: 'Fast, sleek, and noise-free. Mascot Vex is online — here is what you can do:',
     featChatsTitle: 'Direct Chats & Threads',
     featChatsDesc: 'Instant real-time messaging by @username with clean reply threads.',
-    featChannelsTitle: 'Creator Channels',
-    featChannelsDesc: 'Launch your own post feeds and follow channels from other creators.',
+    featChannelsTitle: 'Unique Channels',
+    featChannelsDesc: 'Create public or private channels with custom banners, avatars, and invite links.',
     featBurnTitle: 'Disappearing & Scheduled',
     featBurnDesc: 'Send self-destructing secret messages or schedule messages for later.',
     featReactTitle: 'Photos, Videos & Voice',
@@ -310,7 +359,7 @@ const TRANSLATIONS = {
     statusRowLabel: 'Status',
     bioRowLabel: 'Bio',
     usernameRowLabel: 'Username',
-    bannerLabel: 'Profile Banner Background',
+    bannerLabel: 'Banner Background',
     uploadBannerBtn: 'Custom photo',
     choosePhoto: 'Choose photo',
     deletePhoto: 'Remove photo',
@@ -322,8 +371,8 @@ const TRANSLATIONS = {
     removeStatus: 'Clear status',
     bioLabel: 'Bio',
     bioPlaceholder: 'A few words about yourself or a link...',
-    inviteSectionTitle: 'QR Code & Direct Invite Link',
-    inviteHint: 'Share this link or scan the QR code to start a chat instantly.',
+    inviteSectionTitle: 'QR Code & Invite Link',
+    inviteHint: 'Share this link or scan the QR code to open instantly.',
     copied: 'Copied!',
     copyLink: 'Copy link',
     saving: 'Saving...',
@@ -666,7 +715,7 @@ const MetallicReactionIcon = ({
   );
 };
 
-// Компонент аватарки пользователя
+// Компонент аватарки пользователя или канала
 const Avatar = ({
   profile,
   size = 'md',
@@ -688,7 +737,7 @@ const Avatar = ({
       : 'w-10 h-10 text-sm';
   const dotSize = size === 'xl' || size === 'lg' ? 'w-4 h-4 border-2' : 'w-3 h-3 border-2';
   const ringClass = size === 'xl' ? 'border-[3px] border-[#cbd5e1] shadow-xl' : 'border border-gray-500/70';
-  const letter = (profile?.display_name || profile?.username || 'Q')[0]?.toUpperCase();
+  const letter = (profile?.display_name || profile?.name || profile?.username || 'Q')[0]?.toUpperCase();
 
   return (
     <div className="relative shrink-0 inline-flex">
@@ -879,18 +928,22 @@ export default function App() {
     };
   }, []);
 
-  // Перехват пригласительной ссылки ?add=username или перехода из push ?roomId=...
+  // Перехват пригласительных ссылок ?add=username, ?channel=code или перехода из push ?roomId=...
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const addNick = params.get('add');
+    const channelInvite = params.get('channel');
     const roomIdParam = params.get('roomId');
     if (addNick) {
       localStorage.setItem('qvex_invite_add', addNick.trim().toLowerCase());
     }
+    if (channelInvite) {
+      localStorage.setItem('qvex_invite_channel', channelInvite.trim());
+    }
     if (roomIdParam) {
       localStorage.setItem('qvex_open_room_id', roomIdParam.trim());
     }
-    if (addNick || roomIdParam) {
+    if (addNick || channelInvite || roomIdParam) {
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
@@ -998,17 +1051,33 @@ export default function App() {
     }
   }, [session?.user?.id]);
 
-  // Единый просмотр профиля + отдельное окно редактирования + QR-модалка
+  // Единый просмотр профиля пользователя + редактирование профиля + QR-модалка
   const [viewedProfile, setViewedProfile] = useState<any>(null);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
-  const [qrModalProfile, setQrModalProfile] = useState<any>(null);
+  const [qrModalData, setQrModalData] = useState<{
+    title: string;
+    subtitle: string;
+    link: string;
+  } | null>(null);
   const [copiedNick, setCopiedNick] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // Единый просмотр профиля канала + редактирование канала
+  const [viewedChannel, setViewedChannel] = useState<any>(null);
+  const [channelSubCount, setChannelSubCount] = useState<number>(0);
+  const [isChannelMember, setIsChannelMember] = useState<boolean>(false);
+  const [showEditChannelModal, setShowEditChannelModal] = useState(false);
+  const [cName, setCName] = useState('');
+  const [cDesc, setCDesc] = useState('');
+  const [cAvatar, setCAvatar] = useState('');
+  const [cBanner, setCBanner] = useState('preset:graphite');
+  const [cIsPrivate, setCIsPrivate] = useState(false);
+  const [savingChannel, setSavingChannel] = useState(false);
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
-  // Поля формы редактирования профиля
+  // Поля формы редактирования профиля пользователя
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
   const [pBio, setPBio] = useState('');
@@ -1324,7 +1393,7 @@ export default function App() {
     };
   }, [unreadByRoom]);
 
-  const openRoom = (room: any) => {
+  const openRoom = async (room: any) => {
     if (!activeRoom) {
       window.history.pushState({ qvexView: 'room' }, '');
     }
@@ -1337,6 +1406,23 @@ export default function App() {
     setEditingMsg(null);
     setDeleteMenuMsgId(null);
     setOpenReactionPickerId(null);
+
+    if (room?.is_channel && session?.user?.id) {
+      const { count } = await supabase
+        .from('room_members')
+        .select('*', { count: 'exact', head: true })
+        .eq('room_id', room.id);
+      setChannelSubCount(count || 0);
+
+      const { data: memberRow } = await supabase
+        .from('room_members')
+        .select('room_id')
+        .eq('room_id', room.id)
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      setIsChannelMember(Boolean(memberRow) || room.owner_id === session.user.id);
+    }
+
     if (room?.id) {
       const lmCreatedAt = room.lastMessage?.created_at || new Date().toISOString();
       markRoomAsRead(room.id, lmCreatedAt);
@@ -1360,12 +1446,15 @@ export default function App() {
     }
   };
 
-  // Поиск и создание канала
+  // Поиск пользователей / каналов и создание канала
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [channelSearchQuery, setChannelSearchQuery] = useState('');
+  const [channelSearchResults, setChannelSearchResults] = useState<any[]>([]);
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [channelName, setChannelName] = useState('');
   const [channelDesc, setChannelDesc] = useState('');
+  const [channelIsPrivate, setChannelIsPrivate] = useState(false);
 
   // Ветки, исчезающие сообщения, отложенная отправка и реакции
   const [replyTo, setReplyTo] = useState<any>(null);
@@ -1382,8 +1471,16 @@ export default function App() {
         setLightboxImageUrl(null);
         return;
       }
-      if (qrModalProfile) {
-        setQrModalProfile(null);
+      if (qrModalData) {
+        setQrModalData(null);
+        return;
+      }
+      if (showEditChannelModal) {
+        setShowEditChannelModal(false);
+        return;
+      }
+      if (viewedChannel) {
+        setViewedChannel(null);
         return;
       }
       if (showEditProfileModal) {
@@ -1414,7 +1511,18 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeRoom, viewedProfile, showEditProfileModal, qrModalProfile, showSettingsModal, showCreateChannel, showInstallModal, lightboxImageUrl]);
+  }, [
+    activeRoom,
+    viewedProfile,
+    showEditProfileModal,
+    viewedChannel,
+    showEditChannelModal,
+    qrModalData,
+    showSettingsModal,
+    showCreateChannel,
+    showInstallModal,
+    lightboxImageUrl,
+  ]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -1467,7 +1575,50 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Открытие единого профиля (своего или собеседника)
+  // Обработка пригласительной ссылки в канал (?channel=invite_code)
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    const pendingChannelCode = localStorage.getItem('qvex_invite_channel');
+    if (!pendingChannelCode) return;
+
+    localStorage.removeItem('qvex_invite_channel');
+    const joinChannelByCode = async () => {
+      const { data: ch } = await supabase
+        .from('rooms')
+        .select('*')
+        .eq('is_channel', true)
+        .eq('invite_code', pendingChannelCode)
+        .maybeSingle();
+
+      if (!ch) {
+        alert(t.channelNotFound);
+        return;
+      }
+
+      const { data: existingMember } = await supabase
+        .from('room_members')
+        .select('room_id')
+        .eq('room_id', ch.id)
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+
+      if (!existingMember) {
+        await supabase.from('room_members').insert({
+          room_id: ch.id,
+          user_id: session.user.id,
+          role: ch.owner_id === session.user.id ? 'admin' : 'member',
+        });
+      }
+
+      setTab('channels');
+      await openRoom({ ...ch, lastMessage: null, unreadCount: 0 });
+      loadRooms();
+    };
+
+    joinChannelByCode();
+  }, [session?.user?.id]);
+
+  // Открытие единого профиля пользователя
   const openUnifiedProfile = async (targetProfile: any) => {
     if (!targetProfile) return;
     setCopiedNick(false);
@@ -1488,7 +1639,193 @@ export default function App() {
     }
   };
 
-  // Открытие отдельного окна редактирования профиля
+  // Открытие единого профиля канала
+  const openUnifiedChannelProfile = async (channelRoom: any) => {
+    if (!channelRoom?.id || !session?.user?.id) return;
+    setCopiedInvite(false);
+    setViewedChannel(channelRoom);
+
+    const [{ data: freshRoom }, { count }, { data: memberRow }] = await Promise.all([
+      supabase.from('rooms').select('*').eq('id', channelRoom.id).maybeSingle(),
+      supabase.from('room_members').select('*', { count: 'exact', head: true }).eq('room_id', channelRoom.id),
+      supabase
+        .from('room_members')
+        .select('room_id')
+        .eq('room_id', channelRoom.id)
+        .eq('user_id', session.user.id)
+        .maybeSingle(),
+    ]);
+
+    const merged = { ...channelRoom, ...(freshRoom || {}) };
+    // Если у старого канала ещё нет invite_code и текущий пользователь — владелец, создадим его
+    if (!merged.invite_code && merged.owner_id === session.user.id) {
+      const newCode = generateInviteCode();
+      const { data: updated } = await supabase
+        .from('rooms')
+        .update({ invite_code: newCode })
+        .eq('id', merged.id)
+        .select()
+        .single();
+      if (updated) {
+        Object.assign(merged, updated);
+      }
+    }
+
+    setViewedChannel(merged);
+    if (activeRoomRef.current?.id === merged.id) {
+      setActiveRoom((prev: any) => (prev ? { ...prev, ...merged } : prev));
+    }
+    setChannelSubCount(count || 0);
+    setIsChannelMember(Boolean(memberRow) || merged.owner_id === session.user.id);
+  };
+
+  // Подписка / выход из канала
+  const handleJoinChannel = async (channelRoom: any) => {
+    if (!channelRoom?.id || !session?.user?.id) return;
+    const { data: existing } = await supabase
+      .from('room_members')
+      .select('room_id')
+      .eq('room_id', channelRoom.id)
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+
+    if (!existing) {
+      await supabase.from('room_members').insert({
+        room_id: channelRoom.id,
+        user_id: session.user.id,
+        role: 'member',
+      });
+    }
+
+    setIsChannelMember(true);
+    setChannelSubCount((prev) => prev + (existing ? 0 : 1));
+    loadRooms();
+  };
+
+  const handleLeaveChannel = async (channelRoom: any) => {
+    if (!channelRoom?.id || !session?.user?.id) return;
+    if (channelRoom.owner_id === session.user.id) return;
+
+    await supabase
+      .from('room_members')
+      .delete()
+      .eq('room_id', channelRoom.id)
+      .eq('user_id', session.user.id);
+
+    setIsChannelMember(false);
+    setChannelSubCount((prev) => Math.max(0, prev - 1));
+    setViewedChannel(null);
+    if (activeRoom?.id === channelRoom.id) {
+      closeRoom();
+    }
+    loadRooms();
+  };
+
+  // Открытие окна редактирования канала
+  const openEditChannel = (channelRoom: any) => {
+    setCName(channelRoom?.name || '');
+    setCDesc(channelRoom?.description || '');
+    setCAvatar(channelRoom?.avatar_url || '');
+    setCBanner(channelRoom?.banner_url || 'preset:graphite');
+    setCIsPrivate(Boolean(channelRoom?.is_private));
+    setShowEditChannelModal(true);
+  };
+
+  const handleChannelAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 200;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx?.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setCAvatar(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleChannelBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const targetW = 600;
+        const targetH = 240;
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+
+        const targetRatio = targetW / targetH;
+        const imgRatio = img.width / img.height;
+        let sx = 0;
+        let sy = 0;
+        let sWidth = img.width;
+        let sHeight = img.height;
+
+        if (imgRatio > targetRatio) {
+          sWidth = img.height * targetRatio;
+          sx = (img.width - sWidth) / 2;
+        } else {
+          sHeight = img.width / targetRatio;
+          sy = (img.height - sHeight) / 2;
+        }
+
+        ctx?.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
+        setCBanner(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveChannel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewedChannel?.id || !cName.trim()) return;
+
+    setSavingChannel(true);
+    const inviteCode = viewedChannel.invite_code || generateInviteCode();
+    const { data, error } = await supabase
+      .from('rooms')
+      .update({
+        name: cName.trim(),
+        description: cDesc.trim(),
+        avatar_url: cAvatar || null,
+        banner_url: cBanner || 'preset:graphite',
+        is_private: cIsPrivate,
+        invite_code: inviteCode,
+      })
+      .eq('id', viewedChannel.id)
+      .select()
+      .single();
+
+    setSavingChannel(false);
+    if (error) {
+      alert(`Ошибка обновления канала: ${error.message}`);
+    } else if (data) {
+      const updatedRoom = { ...viewedChannel, ...data };
+      setViewedChannel(updatedRoom);
+      setActiveRoom((prev: any) => (prev?.id === data.id ? { ...prev, ...data } : prev));
+      setRooms((prev) => prev.map((r) => (r.id === data.id ? { ...r, ...data } : r)));
+      setShowEditChannelModal(false);
+    }
+  };
+
+  // Открытие отдельного окна редактирования профиля пользователя
   const openEditProfile = () => {
     setPUsername(profile?.username || '');
     setPDisplayName(profile?.display_name || '');
@@ -1652,15 +1989,36 @@ export default function App() {
     lastReadMapRef.current = effectiveReadMap;
 
     if (tab === 'channels') {
-      const { data } = await supabase
-        .from('rooms')
-        .select('*')
-        .eq('is_channel', true)
-        .order('created_at', { ascending: false });
+      // Загружаем только уникальные каналы, на которые подписан пользователь или создал сам
+      const [{ data: memberChannels }, { data: ownedChannels }] = await Promise.all([
+        supabase
+          .from('room_members')
+          .select('room_id, rooms(*)')
+          .eq('user_id', session.user.id),
+        supabase
+          .from('rooms')
+          .select('*')
+          .eq('is_channel', true)
+          .eq('owner_id', session.user.id),
+      ]);
+
+      const channelMap = new Map<string, any>();
+      (memberChannels || []).forEach((item: any) => {
+        if (item.rooms && item.rooms.is_channel) {
+          channelMap.set(item.rooms.id, item.rooms);
+        }
+      });
+      (ownedChannels || []).forEach((ch: any) => {
+        channelMap.set(ch.id, ch);
+      });
+
+      const userChannels = Array.from(channelMap.values()).sort(
+        (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      );
 
       const nextUnread: Record<string, number> = {};
       const enriched = await Promise.all(
-        (data || []).map(async (ch) => {
+        userChannels.map(async (ch) => {
           const { lastMessage, unreadCount } = await loadRoomStats(ch.id, effectiveReadMap);
           const isOpenNow = activeRoomRef.current?.id === ch.id && !document.hidden;
           if (isOpenNow && lastMessage?.created_at) {
@@ -1919,6 +2277,57 @@ export default function App() {
     return () => clearTimeout(debounce);
   }, [searchQuery, session?.user?.id]);
 
+  // Поиск каналов по названию (публичные) или по пригласительной ссылке / коду (любые)
+  useEffect(() => {
+    const searchChannels = async () => {
+      const raw = channelSearchQuery.trim();
+      if (!raw || !session?.user?.id) {
+        setChannelSearchResults([]);
+        return;
+      }
+
+      // Проверяем, не вставлена ли пригласительная ссылка или код ?channel=...
+      let extractedCode: string | null = null;
+      const urlMatch = raw.match(/[?&]channel=([a-zA-Z0-9_-]+)/);
+      if (urlMatch) {
+        extractedCode = urlMatch[1];
+      } else if (/^[a-z0-9]{8,16}$/i.test(raw)) {
+        extractedCode = raw;
+      }
+
+      if (extractedCode) {
+        const { data: byCode } = await supabase
+          .from('rooms')
+          .select('*')
+          .eq('is_channel', true)
+          .eq('invite_code', extractedCode)
+          .limit(5);
+        if (byCode && byCode.length > 0) {
+          setChannelSearchResults(byCode);
+          return;
+        }
+      }
+
+      // Поиск публичных каналов по названию
+      const cleanName = raw.replace(/[%_]/g, '\\$&');
+      const { data, error } = await supabase
+        .from('rooms')
+        .select('*')
+        .eq('is_channel', true)
+        .or('is_private.is.null,is_private.eq.false')
+        .ilike('name', `%${cleanName}%`)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (!error) {
+        setChannelSearchResults(data || []);
+      }
+    };
+
+    const debounce = setTimeout(searchChannels, 200);
+    return () => clearTimeout(debounce);
+  }, [channelSearchQuery, session?.user?.id]);
+
   const startDirectChat = async (peer: any) => {
     setSearchQuery('');
     setSearchResults([]);
@@ -1946,19 +2355,35 @@ export default function App() {
     }
   };
 
+  const handleOpenSearchedChannel = async (ch: any) => {
+    setChannelSearchQuery('');
+    setChannelSearchResults([]);
+    await openRoom({ ...ch, lastMessage: null, unreadCount: 0 });
+  };
+
   const handleCreateChannel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!channelName.trim()) return;
-    const { data: newRoom } = await supabase
+    const inviteCode = generateInviteCode();
+
+    const { data: newRoom, error } = await supabase
       .from('rooms')
       .insert({
         name: channelName.trim(),
         description: channelDesc.trim(),
         is_channel: true,
+        is_private: channelIsPrivate,
+        invite_code: inviteCode,
+        banner_url: 'preset:graphite',
         owner_id: session.user.id,
       })
       .select()
       .single();
+
+    if (error) {
+      alert(`Ошибка создания канала: ${error.message}`);
+      return;
+    }
 
     if (newRoom) {
       await supabase.from('room_members').insert({
@@ -1968,9 +2393,10 @@ export default function App() {
       });
       setChannelName('');
       setChannelDesc('');
+      setChannelIsPrivate(false);
       setShowCreateChannel(false);
-      loadRooms();
-      openRoom({ ...newRoom, lastMessage: null, unreadCount: 0 });
+      await loadRooms();
+      await openRoom({ ...newRoom, lastMessage: null, unreadCount: 0 });
     }
   };
 
@@ -2219,7 +2645,7 @@ export default function App() {
     const lm = room.lastMessage;
     if (!lm) {
       return room.is_channel
-        ? room.description || t.publicChannel
+        ? room.description || (room.is_private ? t.privateChannel : t.publicChannel)
         : room.peer?.custom_status || `@${room.peer?.username}`;
     }
 
@@ -2265,15 +2691,16 @@ export default function App() {
 
   const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
 
-  // Данные для модального окна QR-кода
-  const qrNick = (qrModalProfile?.username || '').trim().toLowerCase();
-  const qrInviteLink = `${window.location.origin}/?add=${encodeURIComponent(qrNick)}`;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=${
-    isLight ? 'ffffff' : '161920'
-  }&color=${isLight ? '0f172a' : 'e5e7eb'}&margin=8&data=${encodeURIComponent(qrInviteLink)}`;
+  // Данные для модального окна QR-кода (универсальное для пользователей и каналов)
+  const qrImageUrl = qrModalData
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=${
+        isLight ? 'ffffff' : '161920'
+      }&color=${isLight ? '0f172a' : 'e5e7eb'}&margin=8&data=${encodeURIComponent(qrModalData.link)}`
+    : '';
 
   const handleCopyQrInviteLink = () => {
-    navigator.clipboard.writeText(qrInviteLink);
+    if (!qrModalData) return;
+    navigator.clipboard.writeText(qrModalData.link);
     setCopiedInvite(true);
     setTimeout(() => setCopiedInvite(false), 2000);
   };
@@ -2367,6 +2794,10 @@ export default function App() {
   const activePeerOnline = !activeRoom?.is_channel && isPeerOnline(activeRoom?.peer?.id);
   const isViewedSelf = Boolean(viewedProfile && viewedProfile.id === session?.user?.id);
   const viewedOnline = isViewedSelf ? true : isPeerOnline(viewedProfile?.id);
+  const isViewedChannelOwner = Boolean(viewedChannel && viewedChannel.owner_id === session?.user?.id);
+  const channelInviteLink = viewedChannel?.invite_code
+    ? `${window.location.origin}/?channel=${encodeURIComponent(viewedChannel.invite_code)}`
+    : `${window.location.origin}/?roomId=${encodeURIComponent(viewedChannel?.id || '')}`;
 
   return (
     <div className={`h-screen flex ${bgMain} ${textPrimary} overflow-hidden transition-colors duration-150`}>
@@ -2435,7 +2866,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* Поиск по @ или создание канала */}
+        {/* Поиск по @ или поиск/создание канала */}
         {tab === 'chats' ? (
           <div className="px-3 mb-2 relative">
             <div className={`flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
@@ -2510,17 +2941,90 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div className="px-3 mb-2">
-            <button
-              onClick={() => setShowCreateChannel(true)}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 ${
-                isLight
-                  ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
-                  : 'bg-[#1e222b] hover:bg-[#282c37] border-[#323744] text-gray-100'
-              } border rounded-xl text-sm font-medium transition`}
-            >
-              <Plus size={16} /> {t.createChannel}
-            </button>
+          <div className="px-3 mb-2 space-y-2 relative">
+            <div className="flex items-center gap-2">
+              <div className={`flex-1 flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
+                <Search size={15} className={`${textSecondary} mr-2 shrink-0`} />
+                <input
+                  type="text"
+                  placeholder={t.searchChannelsPlaceholder}
+                  value={channelSearchQuery}
+                  onChange={(e) => setChannelSearchQuery(e.target.value)}
+                  className={`bg-transparent text-xs w-full focus:outline-none ${textPrimary}`}
+                />
+                {channelSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChannelSearchQuery('');
+                      setChannelSearchResults([]);
+                    }}
+                    className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ml-1`}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              <button
+                onClick={() => setShowCreateChannel(true)}
+                title={t.createChannel}
+                className={`p-2.5 ${
+                  isLight
+                    ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
+                    : 'bg-[#1e222b] hover:bg-[#282c37] border-[#323744] text-gray-100'
+                } border rounded-xl transition shrink-0`}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+
+            {channelSearchQuery.trim() && (
+              <div
+                className={`absolute left-3 right-3 mt-1 ${
+                  isLight ? 'bg-white border-[#c3cbd8]' : 'bg-[#1e2129] border-[#323744]'
+                } border rounded-xl shadow-2xl z-20 max-h-72 overflow-y-auto`}
+              >
+                {channelSearchResults.length === 0 ? (
+                  <div className={`px-3.5 py-3 text-xs ${textSecondary} text-center leading-relaxed`}>
+                    {t.noChannelsFound}
+                  </div>
+                ) : (
+                  channelSearchResults.map((ch) => {
+                    const alreadyJoined = rooms.some((r) => r.id === ch.id);
+                    return (
+                      <button
+                        key={ch.id}
+                        onClick={() => handleOpenSearchedChannel(ch)}
+                        className={`w-full px-3 py-2.5 text-left text-sm ${
+                          isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
+                        } flex items-center justify-between gap-2.5 transition`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar profile={ch} size="sm" />
+                          <div className="min-w-0">
+                            <div className="font-medium truncate flex items-center gap-1.5">
+                              <span>{ch.name}</span>
+                              {ch.is_private && <Lock size={12} className={textSecondary} />}
+                            </div>
+                            <div className={`text-xs ${textSecondary} truncate`}>
+                              {ch.description || (ch.is_private ? t.privateChannel : t.publicChannel)}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`text-[11px] px-2 py-0.5 rounded-md ${
+                            isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
+                          } shrink-0`}
+                        >
+                          {alreadyJoined ? t.subscribedBadge : t.openChannelBtn}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -2558,9 +3062,7 @@ export default function App() {
                 }`}
               >
                 {r.is_channel ? (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-600 to-slate-900 border border-slate-500 flex items-center justify-center font-bold text-sm text-gray-100 shrink-0">
-                    {r.name?.[0]?.toUpperCase()}
-                  </div>
+                  <Avatar profile={r} size="md" />
                 ) : (
                   <Avatar
                     profile={r.peer}
@@ -2572,7 +3074,7 @@ export default function App() {
                 <div className="overflow-hidden flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`text-sm truncate ${
+                      className={`text-sm truncate flex items-center gap-1.5 ${
                         unread > 0
                           ? isLight
                             ? 'font-bold text-slate-950'
@@ -2580,7 +3082,10 @@ export default function App() {
                           : 'font-medium'
                       }`}
                     >
-                      {title}
+                      <span className="truncate">{title}</span>
+                      {r.is_channel && r.is_private && (
+                        <Lock size={12} className={`${textSecondary} shrink-0`} />
+                      )}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isLastMine && (
@@ -2727,9 +3232,9 @@ export default function App() {
           </div>
         ) : (
           <>
-            {/* Шапка чата */}
+            {/* Шапка чата или канала (клик открывает профиль собеседника или профиль канала) */}
             <div className={`h-16 px-4 border-b ${borderBase} ${bgSidebar} flex items-center justify-between`}>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
                   onClick={closeRoom}
                   className={`md:hidden ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} pr-2 text-lg leading-none`}
@@ -2737,10 +3242,18 @@ export default function App() {
                   ←
                 </button>
                 <div
-                  onClick={() => !activeRoom.is_channel && activeRoom.peer && openUnifiedProfile(activeRoom.peer)}
-                  className={`flex items-center gap-3 ${!activeRoom.is_channel ? 'cursor-pointer hover:opacity-85' : ''}`}
+                  onClick={() => {
+                    if (activeRoom.is_channel) {
+                      openUnifiedChannelProfile(activeRoom);
+                    } else if (activeRoom.peer) {
+                      openUnifiedProfile(activeRoom.peer);
+                    }
+                  }}
+                  className="flex items-center gap-3 cursor-pointer hover:opacity-85 min-w-0 flex-1"
                 >
-                  {!activeRoom.is_channel && (
+                  {activeRoom.is_channel ? (
+                    <Avatar profile={activeRoom} size="sm" />
+                  ) : (
                     <Avatar
                       profile={activeRoom.peer}
                       size="sm"
@@ -2748,22 +3261,29 @@ export default function App() {
                       borderClass={avatarRingBorder}
                     />
                   )}
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-semibold text-sm flex items-center gap-2">
-                      {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
+                      <span className="truncate">
+                        {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
+                      </span>
                       {activeRoom.is_channel && (
                         <span
-                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
+                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 shrink-0 ${
                             isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#262a34] text-gray-300'
                           }`}
                         >
+                          {activeRoom.is_private && <Lock size={10} />}
                           {t.channelBadge}
                         </span>
                       )}
                     </div>
                     <div className="text-xs flex items-center gap-1.5">
                       {activeRoom.is_channel ? (
-                        <span className={textSecondary}>{activeRoom.description || t.communityChannel}</span>
+                        <span className={`${textSecondary} truncate`}>
+                          {channelSubCount > 0
+                            ? `${t.subscribersLabel}: ${channelSubCount}`
+                            : activeRoom.description || (activeRoom.is_private ? t.privateChannel : t.publicChannel)}
+                        </span>
                       ) : (
                         <>
                           <span
@@ -2786,6 +3306,16 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              {activeRoom.is_channel && (
+                <button
+                  onClick={() => openUnifiedChannelProfile(activeRoom)}
+                  title={t.channelProfileTitle}
+                  className={`p-2 rounded-xl ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ${hoverSurface} shrink-0`}
+                >
+                  <QrCode size={18} />
+                </button>
+              )}
             </div>
 
             {/* Плашка закреплённого сообщения */}
@@ -3370,6 +3900,22 @@ export default function App() {
                   </form>
                 )}
               </div>
+            ) : !isChannelMember ? (
+              <div className={`p-3.5 ${bgSidebar} border-t ${borderBase} flex flex-col sm:flex-row items-center justify-between gap-3`}>
+                <span className={`text-xs ${textSecondary} text-center sm:text-left`}>
+                  {t.channelAccessHint}
+                </span>
+                <button
+                  onClick={() => handleJoinChannel(activeRoom)}
+                  className={`px-4 py-2 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition shrink-0 ${
+                    isLight
+                      ? 'bg-slate-800 text-white hover:bg-slate-700'
+                      : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                  }`}
+                >
+                  <UserPlus size={14} /> {t.joinChannelBtn}
+                </button>
+              </div>
             ) : (
               <div className={`p-3 ${bgSidebar} border-t ${borderBase} text-center text-xs ${textMuted}`}>
                 {t.onlyOwnerPost}
@@ -3379,7 +3925,7 @@ export default function App() {
         )}
       </div>
 
-      {/* ЕДИНАЯ КАРТОЧКА ПРОСМОТРА ПРОФИЛЯ (ОБЛОЖКА + НАЕЗЖАЮЩИЙ АВАТАР + СПИСОК) */}
+      {/* ЕДИНАЯ КАРТОЧКА ПРОСМОТРА ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ */}
       {viewedProfile && (
         <div
           onClick={() => setViewedProfile(null)}
@@ -3391,7 +3937,6 @@ export default function App() {
               isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
             } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative`}
           >
-            {/* Верхняя шапка с названием QVEX и кнопкой закрытия */}
             <div className="relative h-36 w-full" style={getBannerStyle(viewedProfile.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
               <div className="relative z-10 flex items-center justify-between px-4 pt-3.5">
@@ -3407,7 +3952,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Наезжающий аватар, Имя и @username */}
             <div className="px-5 pb-6 -mt-12 relative z-10 flex flex-col items-center text-center">
               <Avatar
                 profile={viewedProfile}
@@ -3437,13 +3981,11 @@ export default function App() {
                 )}
               </button>
 
-              {/* Сгруппированный блок характеристик (Статус, О себе, Никнейм + QR) */}
               <div
                 className={`w-full mt-5 ${
                   isLight ? 'bg-white border-[#d2d8e2] divide-[#e5eaf1]' : 'bg-[#181b23] border-[#262b38] divide-[#242834]'
                 } border rounded-2xl divide-y text-left overflow-hidden shadow-2xs`}
               >
-                {/* Строка статуса */}
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} shrink-0`}>{t.statusRowLabel}</span>
                   <div className="flex items-center gap-2 min-w-0">
@@ -3472,7 +4014,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Строка О себе (показывается, если заполнено) */}
                 {viewedProfile.bio && (
                   <div className="px-4 py-3 flex items-start justify-between gap-4">
                     <span className={`text-xs ${textSecondary} shrink-0 pt-0.5`}>{t.bioRowLabel}</span>
@@ -3482,7 +4023,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Строка Никнейм + кнопка QR */}
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} shrink-0`}>{t.usernameRowLabel}</span>
                   <div className="flex items-center gap-2 min-w-0">
@@ -3493,7 +4033,12 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setCopiedInvite(false);
-                        setQrModalProfile(viewedProfile);
+                        const userNick = (viewedProfile.username || '').trim().toLowerCase();
+                        setQrModalData({
+                          title: viewedProfile.display_name || viewedProfile.username,
+                          subtitle: `@${viewedProfile.username}`,
+                          link: `${window.location.origin}/?add=${encodeURIComponent(userNick)}`,
+                        });
                       }}
                       title="QR-код"
                       className={`p-1.5 rounded-lg transition shrink-0 ${
@@ -3508,7 +4053,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Главная кнопка действия внизу */}
               <div className="w-full mt-4">
                 {isViewedSelf ? (
                   <button
@@ -3552,7 +4096,374 @@ export default function App() {
         </div>
       )}
 
-      {/* ОТДЕЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ + ВЫБОР ФОНА БАННЕРА */}
+      {/* ЕДИНАЯ КАРТОЧКА ПРОСМОТРА ПРОФИЛЯ КАНАЛА */}
+      {viewedChannel && (
+        <div
+          onClick={() => setViewedChannel(null)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`${
+              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
+            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative`}
+          >
+            {/* Верхняя шапка с обложкой канала */}
+            <div className="relative h-36 w-full" style={getBannerStyle(viewedChannel.banner_url)}>
+              <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
+              <div className="relative z-10 flex items-center justify-between px-4 pt-3.5">
+                <span className="text-xs font-bold tracking-[0.22em] text-white/95 drop-shadow">
+                  QVEX • {t.channelBadge.toUpperCase()}
+                </span>
+                <button
+                  onClick={() => setViewedChannel(null)}
+                  className="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-gray-100 hover:text-white flex items-center justify-center transition backdrop-blur-xs"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+
+            {/* Наезжающий аватар канала, название и тип */}
+            <div className="px-5 pb-6 -mt-12 relative z-10 flex flex-col items-center text-center">
+              <Avatar
+                profile={viewedChannel}
+                size="xl"
+                borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#12141a]'}
+              />
+
+              <h3 className={`font-bold text-xl ${textPrimary} mt-3 leading-tight`}>
+                {viewedChannel.name}
+              </h3>
+
+              <div className={`text-xs ${textSecondary} mt-1 flex items-center gap-1.5`}>
+                {viewedChannel.is_private ? (
+                  <>
+                    <Lock size={12} />
+                    <span>{t.privateChannel}</span>
+                  </>
+                ) : (
+                  <>
+                    <Radio size={12} />
+                    <span>{t.publicChannel}</span>
+                  </>
+                )}
+              </div>
+
+              {/* Сгруппированный блок характеристик канала */}
+              <div
+                className={`w-full mt-5 ${
+                  isLight ? 'bg-white border-[#d2d8e2] divide-[#e5eaf1]' : 'bg-[#181b23] border-[#262b38] divide-[#242834]'
+                } border rounded-2xl divide-y text-left overflow-hidden shadow-2xs`}
+              >
+                {/* Подписчики */}
+                <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className={`text-xs ${textSecondary} flex items-center gap-1.5`}>
+                    <Users size={13} /> {t.subscribersLabel}
+                  </span>
+                  <span className={`text-xs ${textPrimary} font-semibold`}>
+                    {Math.max(1, channelSubCount)}
+                  </span>
+                </div>
+
+                {/* Описание канала */}
+                {viewedChannel.description && (
+                  <div className="px-4 py-3 flex items-start justify-between gap-4">
+                    <span className={`text-xs ${textSecondary} shrink-0 pt-0.5`}>{t.channelDescRowLabel}</span>
+                    <span className={`text-xs ${textPrimary} text-right leading-relaxed break-words`}>
+                      {viewedChannel.description}
+                    </span>
+                  </div>
+                )}
+
+                {/* Пригласительная ссылка + QR */}
+                <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className={`text-xs ${textSecondary} shrink-0`}>{t.channelInviteRowLabel}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(channelInviteLink);
+                        setCopiedInvite(true);
+                        setTimeout(() => setCopiedInvite(false), 1800);
+                      }}
+                      className={`text-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition truncate ${
+                        isLight
+                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                          : 'bg-[#222632] hover:bg-[#2d3342] text-gray-200'
+                      }`}
+                    >
+                      {copiedInvite ? <Check size={13} className="text-emerald-500 shrink-0" /> : <Copy size={13} className="shrink-0" />}
+                      <span className="truncate">{copiedInvite ? t.copied : t.copyLink}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCopiedInvite(false);
+                        setQrModalData({
+                          title: viewedChannel.name,
+                          subtitle: viewedChannel.is_private ? t.privateChannel : t.publicChannel,
+                          link: channelInviteLink,
+                        });
+                      }}
+                      title="QR-код"
+                      className={`p-1.5 rounded-lg transition shrink-0 ${
+                        isLight
+                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                          : 'bg-[#222632] hover:bg-[#2d3342] text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      <QrCode size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Главная кнопка действия в профиле канала */}
+              <div className="w-full mt-4">
+                {isViewedChannelOwner ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = viewedChannel;
+                      setViewedChannel(null);
+                      openEditChannel(target);
+                    }}
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                      isLight
+                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                    }`}
+                  >
+                    <Pencil size={15} />
+                    <span>{t.editChannelBtn}</span>
+                  </button>
+                ) : isChannelMember ? (
+                  <button
+                    type="button"
+                    onClick={() => handleLeaveChannel(viewedChannel)}
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition border ${
+                      isLight
+                        ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
+                        : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                    }`}
+                  >
+                    <LeaveIcon size={15} />
+                    <span>{t.leaveChannelBtn}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleJoinChannel(viewedChannel)}
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                      isLight
+                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                    }`}
+                  >
+                    <UserPlus size={15} />
+                    <span>{t.joinChannelBtn}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ОКНО РЕДАКТИРОВАНИЯ КАНАЛА (ДЛЯ ВЛАДЕЛЬЦА) */}
+      {showEditChannelModal && viewedChannel && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div
+            className={`${
+              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#14171e] border-[#2c303c]'
+            } border rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}
+          >
+            <div
+              className={`sticky top-0 z-20 ${
+                isLight ? 'bg-[#f8fafc]/95 border-[#d2d8e2]' : 'bg-[#14171e]/95 border-[#242834]'
+              } backdrop-blur-xs px-5 py-4 border-b flex items-center justify-between`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditChannelModal(false);
+                  openUnifiedChannelProfile(viewedChannel);
+                }}
+                className={`flex items-center gap-1.5 text-xs ${textSecondary} ${
+                  isLight ? 'hover:text-slate-900' : 'hover:text-white'
+                } transition`}
+              >
+                <ArrowLeft size={16} />
+                <span>{t.cancelEdit}</span>
+              </button>
+              <h3 className={`font-bold text-sm ${textPrimary}`}>{t.editChannelTitle}</h3>
+              <button
+                type="button"
+                onClick={() => setShowEditChannelModal(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveChannel} className="pb-6">
+              <div className="relative h-32 w-full" style={getBannerStyle(cBanner)}>
+                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
+                  <Camera size={13} />
+                  <span>{t.uploadBannerBtn}</span>
+                  <input type="file" accept="image/*" onChange={handleChannelBannerUpload} className="hidden" />
+                </label>
+              </div>
+
+              <div className="px-5 -mt-11 relative z-10 flex flex-col items-center">
+                <div className="relative group">
+                  <Avatar
+                    profile={{ ...viewedChannel, avatar_url: cAvatar, name: cName || viewedChannel.name }}
+                    size="lg"
+                    borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#14171e]'}
+                  />
+                  <label className="absolute inset-0 bg-black/55 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
+                    <Camera size={20} className="text-white" />
+                    <input type="file" accept="image/*" onChange={handleChannelAvatarUpload} className="hidden" />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3 mt-2">
+                  <label
+                    className={`text-xs ${
+                      isLight ? 'text-slate-700 hover:text-slate-950' : 'text-gray-300 hover:text-white'
+                    } cursor-pointer underline`}
+                  >
+                    {t.choosePhoto}
+                    <input type="file" accept="image/*" onChange={handleChannelAvatarUpload} className="hidden" />
+                  </label>
+                  {cAvatar && (
+                    <button
+                      type="button"
+                      onClick={() => setCAvatar('')}
+                      className="text-xs text-red-500 hover:text-red-400 flex items-center gap-1 underline"
+                    >
+                      <Trash2 size={12} /> {t.deletePhoto}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-5 mt-5 space-y-4">
+                <div>
+                  <label className={`block text-xs ${textSecondary} mb-2`}>{t.bannerLabel}</label>
+                  <div className="grid grid-cols-6 gap-2">
+                    {SYSTEM_BANNERS.map((b) => {
+                      const isSelected = cBanner === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => setCBanner(b.id)}
+                          title={lang === 'ru' ? b.labelRu : b.labelEn}
+                          style={{ background: b.style }}
+                          className={`h-10 rounded-xl border transition relative flex items-center justify-center ${
+                            isSelected
+                              ? isLight
+                                ? 'border-slate-900 ring-2 ring-slate-500/40 scale-105'
+                                : 'border-white ring-2 ring-white/40 scale-105'
+                              : 'border-black/20 hover:opacity-90'
+                          }`}
+                        >
+                          {isSelected && <Check size={14} className="text-white drop-shadow" />}
+                        </button>
+                      );
+                    })}
+
+                    <label
+                      title={t.uploadBannerBtn}
+                      className={`h-10 rounded-xl border border-dashed flex items-center justify-center cursor-pointer transition ${
+                        cBanner && !cBanner.startsWith('preset:')
+                          ? isLight
+                            ? 'border-slate-900 bg-slate-200 text-slate-900'
+                            : 'border-white bg-white/10 text-white'
+                          : isLight
+                          ? 'border-slate-400 hover:border-slate-700 text-slate-600 bg-white'
+                          : 'border-gray-600 hover:border-gray-400 text-gray-400 hover:text-white bg-[#1b1f29]'
+                      }`}
+                    >
+                      <ImageIcon size={15} />
+                      <input type="file" accept="image/*" onChange={handleChannelBannerUpload} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelNameLabel}</label>
+                  <input
+                    type="text"
+                    required
+                    value={cName}
+                    onChange={(e) => setCName(e.target.value)}
+                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  />
+                </div>
+
+                <div>
+                  <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelDescLabel}</label>
+                  <textarea
+                    rows={2}
+                    placeholder={t.channelDescPlaceholder}
+                    value={cDesc}
+                    onChange={(e) => setCDesc(e.target.value)}
+                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none resize-none`}
+                  />
+                </div>
+
+                {/* Переключатель приватности канала */}
+                <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
+                  <div className="min-w-0">
+                    <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
+                      <Lock size={13} />
+                      <span>{t.privateChannelToggle}</span>
+                    </div>
+                    <p className={`text-[11px] ${textSecondary} mt-1 leading-snug`}>
+                      {cIsPrivate ? t.privateChannelHint : t.publicChannelHint}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCIsPrivate(!cIsPrivate)}
+                    className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                      cIsPrivate ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                        cIsPrivate
+                          ? isLight
+                            ? 'left-6 bg-white'
+                            : 'left-6 bg-black'
+                          : 'left-1 bg-white'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingChannel}
+                  className={`w-full font-semibold py-3 rounded-2xl transition shadow-md ${
+                    isLight
+                      ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                      : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                  }`}
+                >
+                  {savingChannel ? t.saving : t.saveProfile}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ОТДЕЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ */}
       {showEditProfileModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div
@@ -3560,7 +4471,6 @@ export default function App() {
               isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#14171e] border-[#2c303c]'
             } border rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}
           >
-            {/* Шапка экрана редактирования */}
             <div
               className={`sticky top-0 z-20 ${
                 isLight ? 'bg-[#f8fafc]/95 border-[#d2d8e2]' : 'bg-[#14171e]/95 border-[#242834]'
@@ -3590,7 +4500,6 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSaveProfile} className="pb-6">
-              {/* Живой предпросмотр баннера и аватарки */}
               <div className="relative h-32 w-full" style={getBannerStyle(pBanner)}>
                 <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
                   <Camera size={13} />
@@ -3634,7 +4543,6 @@ export default function App() {
               </div>
 
               <div className="px-5 mt-5 space-y-4">
-                {/* Выбор системного баннера или своего фото */}
                 <div>
                   <label className={`block text-xs ${textSecondary} mb-2`}>{t.bannerLabel}</label>
                   <div className="grid grid-cols-6 gap-2">
@@ -3770,9 +4678,9 @@ export default function App() {
       )}
 
       {/* ОТДЕЛЬНОЕ ОКНО: QR-КОД И ПРИГЛАСИТЕЛЬНАЯ ССЫЛКА */}
-      {qrModalProfile && (
+      {qrModalData && (
         <div
-          onClick={() => setQrModalProfile(null)}
+          onClick={() => setQrModalData(null)}
           className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50"
         >
           <div
@@ -3782,7 +4690,7 @@ export default function App() {
             <div className="flex items-center justify-between">
               <span className={`text-xs font-semibold ${textSecondary}`}>{t.inviteSectionTitle}</span>
               <button
-                onClick={() => setQrModalProfile(null)}
+                onClick={() => setQrModalData(null)}
                 className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
               >
                 <X size={18} />
@@ -3798,9 +4706,9 @@ export default function App() {
                 <img src={qrImageUrl} alt="QVEX QR" className="w-44 h-44 rounded-lg" />
               </div>
               <div className={`font-semibold text-sm ${textPrimary} mt-1`}>
-                {qrModalProfile.display_name || qrModalProfile.username}
+                {qrModalData.title}
               </div>
-              <div className={`text-xs ${textSecondary}`}>@{qrModalProfile.username}</div>
+              <div className={`text-xs ${textSecondary}`}>{qrModalData.subtitle}</div>
             </div>
 
             <p className={`text-[11px] ${textMuted} leading-snug`}>{t.inviteHint}</p>
@@ -3974,7 +4882,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Выбор темы оформления: Графит / OLED / Светлая сталь */}
             <div>
               <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
                 <Palette size={14} /> {t.themeLabel}
@@ -4122,10 +5029,10 @@ export default function App() {
         </div>
       )}
 
-      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА */}
+      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА (ПУБЛИЧНЫЙ ИЛИ ПРИВАТНЫЙ) */}
       {showCreateChannel && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md`}>
+          <div className={`${bgModal} border ${borderStrong} rounded-3xl p-6 w-full max-w-md shadow-2xl`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className={`font-bold text-lg ${textPrimary}`}>{t.newChannelTitle}</h3>
               <button
@@ -4144,7 +5051,7 @@ export default function App() {
                   placeholder="QVEX News"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
               <div>
@@ -4154,9 +5061,40 @@ export default function App() {
                   placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
+
+              {/* Переключатель: публичный или приватный канал */}
+              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
+                <div className="min-w-0">
+                  <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
+                    <Lock size={13} />
+                    <span>{t.privateChannelToggle}</span>
+                  </div>
+                  <p className={`text-[11px] ${textSecondary} mt-1 leading-snug`}>
+                    {channelIsPrivate ? t.privateChannelHint : t.publicChannelHint}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChannelIsPrivate(!channelIsPrivate)}
+                  className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                    channelIsPrivate ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                      channelIsPrivate
+                        ? isLight
+                          ? 'left-6 bg-white'
+                          : 'left-6 bg-black'
+                        : 'left-1 bg-white'
+                    }`}
+                  />
+                </button>
+              </div>
+
               <button
                 type="submit"
                 className={`w-full font-semibold py-2.5 rounded-xl transition ${
