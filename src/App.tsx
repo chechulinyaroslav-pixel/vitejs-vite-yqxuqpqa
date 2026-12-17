@@ -132,10 +132,13 @@ const TRANSLATIONS = {
     noAccount: 'Нет аккаунта? Зарегистрироваться',
     chats: 'Личные',
     channels: 'Каналы',
+    profileNav: 'Профиль',
+    settingsNav: 'Настройки',
     today: 'Сегодня',
     yesterday: 'Вчера',
     searchPlaceholder: 'Найти по @нику или имени...',
     searchChannelsPlaceholder: 'Найти канал по названию или ссылке...',
+    unifiedSearchPlaceholder: 'Поиск людей, @ников и каналов...',
     createChannel: 'Создать канал',
     noChats: 'Векс ждёт твоих первых сообщений! Введи @никнейм друга в поиске выше.',
     noChannels: 'Ты пока не подписан ни на один канал. Создай свой или найди публичный канал в поиске выше!',
@@ -280,10 +283,13 @@ const TRANSLATIONS = {
     noAccount: 'No account yet? Register',
     chats: 'Direct',
     channels: 'Channels',
+    profileNav: 'Profile',
+    settingsNav: 'Settings',
     today: 'Today',
     yesterday: 'Yesterday',
     searchPlaceholder: 'Find by @username or name...',
     searchChannelsPlaceholder: 'Search public channels by name or link...',
+    unifiedSearchPlaceholder: 'Search people, @users & channels...',
     createChannel: 'Create channel',
     noChats: 'Vex is waiting for your first chats! Search for a friend by @username above.',
     noChannels: 'You have not joined any channels yet. Create your own or search for a public channel above!',
@@ -1665,16 +1671,12 @@ export default function App() {
     const isOwner = room.owner_id === session.user.id;
 
     if (isChannel && !isOwner) {
-      // Подписчик выходит из канала
       await supabase
         .from('room_members')
         .delete()
         .eq('room_id', room.id)
         .eq('user_id', session.user.id);
     } else if (!isChannel && !forEveryone) {
-      // Удалить личный чат ТОЛЬКО у себя:
-      // сохраняем текущее время как границу очистки; старая история у нас скроется,
-      // чат пропадёт из списка, а при новом сообщении от собеседника вернётся чистым
       const clearedAt = new Date().toISOString();
       setClearedAtByRoom((prev) => {
         const next = { ...prev, [room.id]: clearedAt };
@@ -1684,7 +1686,6 @@ export default function App() {
       });
       markRoomAsRead(room.id, clearedAt);
     } else {
-      // Полное удаление (канал владельцем или личный чат у обоих)
       await supabase.from('messages').delete().eq('room_id', room.id);
       await supabase.from('room_members').delete().eq('room_id', room.id);
       await supabase.from('rooms').delete().eq('id', room.id);
@@ -1708,10 +1709,9 @@ export default function App() {
     loadRooms();
   };
 
-  // Поиск пользователей / каналов и создание канала
+  // Единый поиск пользователей / каналов и создание канала
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [channelSearchQuery, setChannelSearchQuery] = useState('');
   const [channelSearchResults, setChannelSearchResults] = useState<any[]>([]);
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [channelName, setChannelName] = useState('');
@@ -2326,7 +2326,6 @@ export default function App() {
             const peer = others?.[0]?.profiles;
             const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
 
-            // Если пользователь "удалил чат у себя", скрываем его до появления более нового сообщения
             const clearedAtIso = latestClearedMap[r.id];
             if (clearedAtIso) {
               const clearedMs = new Date(clearedAtIso).getTime();
@@ -2438,14 +2437,12 @@ export default function App() {
 
           if (!membership) return;
 
-          // Подгружаем данные комнаты, чтобы проверить: это канал и кто его владелец
           const { data: roomData } = await supabase
             .from('rooms')
             .select('*')
             .eq('id', msg.room_id)
             .maybeSingle();
 
-          // Если это канал, который создал сам пользователь — уведомления не шлём
           const isOwnChannel =
             Boolean(roomData?.is_channel) && roomData?.owner_id === session.user.id;
 
@@ -2539,53 +2536,37 @@ export default function App() {
     };
   }, [session]);
 
-  // Глобальный поиск пользователей по @нику или имени
+  // Единый глобальный поиск: пользователи + публичные каналы / каналы по ссылке
   useEffect(() => {
-    const searchUsers = async () => {
+    const runUnifiedSearch = async () => {
       const raw = searchQuery.trim();
       if (!raw || !session?.user?.id) {
         setSearchResults([]);
+        setChannelSearchResults([]);
         return;
       }
 
       const cleanQuery = raw.replace(/^@+/, '').replace(/[%_]/g, '\\$&');
 
-      let query = supabase
+      // 1. Поиск пользователей
+      let userQuery = supabase
         .from('profiles')
         .select('*')
         .neq('id', session.user.id)
         .order('username', { ascending: true })
-        .limit(20);
+        .limit(12);
 
       if (cleanQuery.length > 0) {
         if (raw.startsWith('@')) {
-          query = query.ilike('username', `%${cleanQuery}%`);
+          userQuery = userQuery.ilike('username', `%${cleanQuery}%`);
         } else {
-          query = query.or(
+          userQuery = userQuery.or(
             `username.ilike.%${cleanQuery}%,display_name.ilike.%${cleanQuery}%`
           );
         }
       }
 
-      const { data, error } = await query;
-      if (!error) {
-        setSearchResults(data || []);
-      }
-    };
-
-    const debounce = setTimeout(searchUsers, 180);
-    return () => clearTimeout(debounce);
-  }, [searchQuery, session?.user?.id]);
-
-  // Поиск каналов по названию (публичные) или по пригласительной ссылке / коду (любые)
-  useEffect(() => {
-    const searchChannels = async () => {
-      const raw = channelSearchQuery.trim();
-      if (!raw || !session?.user?.id) {
-        setChannelSearchResults([]);
-        return;
-      }
-
+      // 2. Поиск каналов (по коду/ссылке или по названию)
       let extractedCode: string | null = null;
       const urlMatch = raw.match(/[?&]channel=([a-zA-Z0-9_-]+)/);
       if (urlMatch) {
@@ -2594,41 +2575,37 @@ export default function App() {
         extractedCode = raw;
       }
 
-      if (extractedCode) {
-        const { data: byCode } = await supabase
-          .from('rooms')
-          .select('*')
-          .eq('is_channel', true)
-          .eq('invite_code', extractedCode)
-          .limit(5);
-        if (byCode && byCode.length > 0) {
-          setChannelSearchResults(byCode);
-          return;
-        }
-      }
+      const channelPromise = extractedCode
+        ? supabase
+            .from('rooms')
+            .select('*')
+            .eq('is_channel', true)
+            .eq('invite_code', extractedCode)
+            .limit(5)
+        : supabase
+            .from('rooms')
+            .select('*')
+            .eq('is_channel', true)
+            .or('is_private.is.null,is_private.eq.false')
+            .ilike('name', `%${cleanQuery}%`)
+            .order('created_at', { ascending: false })
+            .limit(12);
 
-      const cleanName = raw.replace(/[%_]/g, '\\$&');
-      const { data, error } = await supabase
-        .from('rooms')
-        .select('*')
-        .eq('is_channel', true)
-        .or('is_private.is.null,is_private.eq.false')
-        .ilike('name', `%${cleanName}%`)
-        .order('created_at', { ascending: false })
-        .limit(20);
+      const [{ data: usersData, error: usersErr }, { data: channelsData, error: chErr }] =
+        await Promise.all([userQuery, channelPromise]);
 
-      if (!error) {
-        setChannelSearchResults(data || []);
-      }
+      if (!usersErr) setSearchResults(usersData || []);
+      if (!chErr) setChannelSearchResults(channelsData || []);
     };
 
-    const debounce = setTimeout(searchChannels, 200);
+    const debounce = setTimeout(runUnifiedSearch, 180);
     return () => clearTimeout(debounce);
-  }, [channelSearchQuery, session?.user?.id]);
+  }, [searchQuery, session?.user?.id]);
 
   const startDirectChat = async (peer: any) => {
     setSearchQuery('');
     setSearchResults([]);
+    setChannelSearchResults([]);
 
     const existing = rooms.find((r) => r.peer?.id === peer.id);
     if (existing) {
@@ -2654,7 +2631,8 @@ export default function App() {
   };
 
   const handleOpenSearchedChannel = async (ch: any) => {
-    setChannelSearchQuery('');
+    setSearchQuery('');
+    setSearchResults([]);
     setChannelSearchResults([]);
     await openRoom({ ...ch, lastMessage: null, unreadCount: 0 });
   };
@@ -2693,6 +2671,7 @@ export default function App() {
       setChannelDesc('');
       setChannelIsPrivate(false);
       setShowCreateChannel(false);
+      setTab('channels');
       await loadRooms();
       await openRoom({ ...newRoom, lastMessage: null, unreadCount: 0 });
     }
@@ -2993,7 +2972,6 @@ export default function App() {
 
   const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
 
-  // Данные для модального окна QR-кода (универсальное для пользователей и каналов)
   const qrImageUrl = qrModalData
     ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=${
         isLight ? 'ffffff' : '161920'
@@ -3105,77 +3083,14 @@ export default function App() {
     <div className={`h-screen flex ${bgMain} ${textPrimary} overflow-hidden transition-colors duration-150`}>
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r ${borderBase}`}>
-        <div className={`p-3.5 border-b ${borderBase} flex items-center justify-between gap-2`}>
-          <button
-            onClick={() => openUnifiedProfile(profile)}
-            className={`flex items-center gap-3 text-left ${hoverSurface} p-1.5 rounded-xl transition flex-1 min-w-0`}
-            title={t.profileTitle}
-          >
-            <Avatar profile={profile} size="md" isOnline={true} borderClass={avatarRingBorder} />
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold text-sm truncate flex items-center gap-1.5">
-                {profile?.display_name || profile?.username || 'QVEX'}
-              </div>
-              <div className={`text-xs ${textSecondary} truncate`}>
-                {profile?.custom_status || `@${profile?.username}`}
-              </div>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setShowSettingsModal(true)}
-              title={t.settingsTitle}
-              className={`p-2 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} rounded-lg ${hoverSurface}`}
-            >
-              <Settings size={17} />
-            </button>
-            <button
-              onClick={() => supabase.auth.signOut()}
-              title={t.logout}
-              className={`p-2 ${textSecondary} hover:text-red-500 rounded-lg ${hoverSurface}`}
-            >
-              <LogOut size={17} />
-            </button>
-          </div>
-        </div>
-
-        {/* Переключатель: Личные / Каналы */}
-        <div className={`grid grid-cols-2 gap-1 p-2 ${bgMain} m-3 rounded-xl border ${borderBase}`}>
-          <button
-            onClick={() => { setTab('chats'); setActiveRoom(null); activeRoomRef.current = null; }}
-            className={`flex items-center justify-center gap-2 py-2 text-xs font-medium rounded-lg transition ${
-              tab === 'chats'
-                ? isLight
-                  ? 'bg-white text-slate-900 shadow-sm border border-[#d2d8e2]'
-                  : 'bg-[#232731] text-white shadow'
-                : `${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-gray-200'}`
-            }`}
-          >
-            <MessageSquare size={15} /> {t.chats}
-          </button>
-          <button
-            onClick={() => { setTab('channels'); setActiveRoom(null); activeRoomRef.current = null; }}
-            className={`flex items-center justify-center gap-2 py-2 text-xs font-medium rounded-lg transition ${
-              tab === 'channels'
-                ? isLight
-                  ? 'bg-white text-slate-900 shadow-sm border border-[#d2d8e2]'
-                  : 'bg-[#232731] text-white shadow'
-                : `${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-gray-200'}`
-            }`}
-          >
-            <Radio size={15} /> {t.channels}
-          </button>
-        </div>
-
-        {/* Поиск по @ или поиск/создание канала */}
-        {tab === 'chats' ? (
-          <div className="px-3 mb-2 relative">
-            <div className={`flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
+        {/* Единый поиск сверху + кнопка создания канала */}
+        <div className={`p-3 border-b ${borderBase} relative`}>
+          <div className="flex items-center gap-2">
+            <div className={`flex-1 flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
               <Search size={16} className={`${textSecondary} mr-2 shrink-0`} />
               <input
                 type="text"
-                placeholder={t.searchPlaceholder}
+                placeholder={t.unifiedSearchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={`bg-transparent text-sm w-full focus:outline-none ${textPrimary}`}
@@ -3186,6 +3101,7 @@ export default function App() {
                   onClick={() => {
                     setSearchQuery('');
                     setSearchResults([]);
+                    setChannelSearchResults([]);
                   }}
                   className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ml-1`}
                 >
@@ -3194,144 +3110,122 @@ export default function App() {
               )}
             </div>
 
-            {searchQuery.trim() && (
-              <div
-                className={`absolute left-3 right-3 mt-1 ${
-                  isLight ? 'bg-white border-[#c3cbd8]' : 'bg-[#1e2129] border-[#323744]'
-                } border rounded-xl shadow-2xl z-20 max-h-72 overflow-y-auto`}
-              >
-                {searchResults.length === 0 ? (
-                  <div className={`px-3.5 py-3 text-xs ${textSecondary} text-center`}>
-                    {lang === 'ru' ? 'Пользователи не найдены' : 'No users found'}
-                  </div>
-                ) : (
-                  searchResults.map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => startDirectChat(u)}
-                      className={`w-full px-3 py-2.5 text-left text-sm ${
-                        isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
-                      } flex items-center justify-between gap-2.5 transition`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Avatar
-                          profile={u}
-                          size="sm"
-                          isOnline={isPeerOnline(u.id)}
-                          borderClass={isLight ? 'border-white' : 'border-[#1e2129]'}
-                        />
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">
-                            {u.display_name || u.username}
-                          </div>
-                          <div className={`text-xs ${textSecondary} truncate`}>
-                            @{u.username}
-                          </div>
-                        </div>
+            <button
+              onClick={() => setShowCreateChannel(true)}
+              title={t.createChannel}
+              className={`p-2.5 ${
+                isLight
+                  ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
+                  : 'bg-[#1e222b] hover:bg-[#282c37] border-[#323744] text-gray-100'
+              } border rounded-xl transition shrink-0`}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+
+          {searchQuery.trim() && (
+            <div
+              className={`absolute left-3 right-3 mt-1.5 ${
+                isLight ? 'bg-white border-[#c3cbd8]' : 'bg-[#1e2129] border-[#323744]'
+              } border rounded-xl shadow-2xl z-30 max-h-80 overflow-y-auto`}
+            >
+              {searchResults.length === 0 && channelSearchResults.length === 0 ? (
+                <div className={`px-3.5 py-3 text-xs ${textSecondary} text-center`}>
+                  {lang === 'ru' ? 'Никого и ничего не найдено' : 'No users or channels found'}
+                </div>
+              ) : (
+                <>
+                  {searchResults.length > 0 && (
+                    <div>
+                      <div className={`px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider ${textMuted}`}>
+                        {t.chats}
                       </div>
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-md ${
-                          isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
-                        } shrink-0`}
-                      >
-                        {lang === 'ru' ? 'Чат' : 'Chat'}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="px-3 mb-2 space-y-2 relative">
-            <div className="flex items-center gap-2">
-              <div className={`flex-1 flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
-                <Search size={15} className={`${textSecondary} mr-2 shrink-0`} />
-                <input
-                  type="text"
-                  placeholder={t.searchChannelsPlaceholder}
-                  value={channelSearchQuery}
-                  onChange={(e) => setChannelSearchQuery(e.target.value)}
-                  className={`bg-transparent text-xs w-full focus:outline-none ${textPrimary}`}
-                />
-                {channelSearchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChannelSearchQuery('');
-                      setChannelSearchResults([]);
-                    }}
-                    className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ml-1`}
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              <button
-                onClick={() => setShowCreateChannel(true)}
-                title={t.createChannel}
-                className={`p-2.5 ${
-                  isLight
-                    ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
-                    : 'bg-[#1e222b] hover:bg-[#282c37] border-[#323744] text-gray-100'
-                } border rounded-xl transition shrink-0`}
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-
-            {channelSearchQuery.trim() && (
-              <div
-                className={`absolute left-3 right-3 mt-1 ${
-                  isLight ? 'bg-white border-[#c3cbd8]' : 'bg-[#1e2129] border-[#323744]'
-                } border rounded-xl shadow-2xl z-20 max-h-72 overflow-y-auto`}
-              >
-                {channelSearchResults.length === 0 ? (
-                  <div className={`px-3.5 py-3 text-xs ${textSecondary} text-center leading-relaxed`}>
-                    {t.noChannelsFound}
-                  </div>
-                ) : (
-                  channelSearchResults.map((ch) => {
-                    const alreadyJoined = rooms.some((r) => r.id === ch.id);
-                    return (
-                      <button
-                        key={ch.id}
-                        onClick={() => handleOpenSearchedChannel(ch)}
-                        className={`w-full px-3 py-2.5 text-left text-sm ${
-                          isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
-                        } flex items-center justify-between gap-2.5 transition`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar profile={ch} size="sm" />
-                          <div className="min-w-0">
-                            <div className="font-medium truncate flex items-center gap-1.5">
-                              <span>{ch.name}</span>
-                              {ch.is_private && <Lock size={12} className={textSecondary} />}
-                            </div>
-                            <div className={`text-xs ${textSecondary} truncate`}>
-                              {ch.description || (ch.is_private ? t.privateChannel : t.publicChannel)}
+                      {searchResults.map((u) => (
+                        <button
+                          key={u.id}
+                          onClick={() => {
+                            setChannelSearchResults([]);
+                            startDirectChat(u);
+                          }}
+                          className={`w-full px-3 py-2 text-left text-sm ${
+                            isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
+                          } flex items-center justify-between gap-2.5 transition`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Avatar
+                              profile={u}
+                              size="sm"
+                              isOnline={isPeerOnline(u.id)}
+                              borderClass={isLight ? 'border-white' : 'border-[#1e2129]'}
+                            />
+                            <div className="min-w-0">
+                              <div className="font-medium truncate">
+                                {u.display_name || u.username}
+                              </div>
+                              <div className={`text-xs ${textSecondary} truncate`}>
+                                @{u.username}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-md ${
-                            isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
-                          } shrink-0`}
-                        >
-                          {alreadyJoined ? t.subscribedBadge : t.openChannelBtn}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-md ${
+                              isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
+                            } shrink-0`}
+                          >
+                            {lang === 'ru' ? 'Чат' : 'Chat'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {channelSearchResults.length > 0 && (
+                    <div className={searchResults.length > 0 ? `border-t ${borderBase} mt-1 pt-1` : ''}>
+                      <div className={`px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider ${textMuted}`}>
+                        {t.channels}
+                      </div>
+                      {channelSearchResults.map((ch) => {
+                        const alreadyJoined = rooms.some((r) => r.id === ch.id);
+                        return (
+                          <button
+                            key={ch.id}
+                            onClick={() => handleOpenSearchedChannel(ch)}
+                            className={`w-full px-3 py-2 text-left text-sm ${
+                              isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
+                            } flex items-center justify-between gap-2.5 transition`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Avatar profile={ch} size="sm" />
+                              <div className="min-w-0">
+                                <div className="font-medium truncate flex items-center gap-1.5">
+                                  <span>{ch.name}</span>
+                                  {ch.is_private && <Lock size={12} className={textSecondary} />}
+                                </div>
+                                <div className={`text-xs ${textSecondary} truncate`}>
+                                  {ch.description || (ch.is_private ? t.privateChannel : t.publicChannel)}
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[11px] px-2 py-0.5 rounded-md ${
+                                isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
+                              } shrink-0`}
+                            >
+                              {alreadyJoined ? t.subscribedBadge : t.openChannelBtn}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Список диалогов / каналов */}
-        <div className="flex-1 overflow-y-auto px-2 space-y-1">
+        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
           {rooms.length === 0 && (
             <div className={`flex flex-col items-center text-center text-xs ${textMuted} mt-8 px-4 gap-3`}>
               <QvexMascot size={64} />
@@ -3490,6 +3384,71 @@ export default function App() {
             </button>
           </div>
         )}
+
+        {/* Нижняя панель навигации */}
+        <div className={`px-2 py-2 border-t ${borderBase} ${bgSidebar} grid grid-cols-5 gap-1 shrink-0`}>
+          <button
+            onClick={() => {
+              setTab('chats');
+              setActiveRoom(null);
+              activeRoomRef.current = null;
+            }}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
+              tab === 'chats'
+                ? isLight
+                  ? 'bg-white text-slate-900 shadow-2xs border border-[#d2d8e2]'
+                  : 'bg-[#232731] text-white'
+                : `${textSecondary} ${hoverSurface}`
+            }`}
+          >
+            <MessageSquare size={18} />
+            <span className="truncate max-w-full">{t.chats}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setTab('channels');
+              setActiveRoom(null);
+              activeRoomRef.current = null;
+            }}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
+              tab === 'channels'
+                ? isLight
+                  ? 'bg-white text-slate-900 shadow-2xs border border-[#d2d8e2]'
+                  : 'bg-[#232731] text-white'
+                : `${textSecondary} ${hoverSurface}`
+            }`}
+          >
+            <Radio size={18} />
+            <span className="truncate max-w-full">{t.channels}</span>
+          </button>
+
+          <button
+            onClick={() => openUnifiedProfile(profile)}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${textSecondary} ${hoverSurface}`}
+          >
+            <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center">
+              <Avatar profile={profile} size="sm" />
+            </div>
+            <span className="truncate max-w-full">{t.profileNav}</span>
+          </button>
+
+          <button
+            onClick={() => setShowSettingsModal(true)}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${textSecondary} ${hoverSurface}`}
+          >
+            <Settings size={18} />
+            <span className="truncate max-w-full">{t.settingsNav}</span>
+          </button>
+
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${textSecondary} hover:text-red-500 ${hoverSurface}`}
+          >
+            <LogOut size={18} />
+            <span className="truncate max-w-full">{t.logout}</span>
+          </button>
+        </div>
       </div>
 
       {/* ПРАВАЯ ПАНЕЛЬ */}
@@ -4055,7 +4014,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Предпросмотр выбранного фото или видео */}
                 {selectedMediaPreview && selectedMediaFile && (
                   <div
                     className={`flex items-center justify-between gap-3 ${
@@ -4459,7 +4417,7 @@ export default function App() {
                 <span>@{viewedProfile.username}</span>
                 {copiedNick && (
                   <span className={isLight ? 'text-emerald-600 font-medium' : 'text-emerald-400 font-medium'}>
-                    • {t.copied}
+                    - {t.copied}
                   </span>
                 )}
               </button>
