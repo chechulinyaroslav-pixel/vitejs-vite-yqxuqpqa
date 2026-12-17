@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from './supabase';
 import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
@@ -1218,6 +1218,20 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
+  // Истории (Stories) для личных аккаунтов и каналов
+  const [stories, setStories] = useState<any[]>([]);
+  const [showCreateStoryModal, setShowCreateStoryModal] = useState(false);
+  const [storyTargetRoom, setStoryTargetRoom] = useState<any>(null);
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyPreview, setStoryPreview] = useState<string | null>(null);
+  const [storyMediaType, setStoryMediaType] = useState<'image' | 'video'>('image');
+  const [storyCaption, setStoryCaption] = useState('');
+  const [isUploadingStory, setIsUploadingStory] = useState(false);
+  const [activeStoryList, setActiveStoryList] = useState<any[] | null>(null);
+  const [activeStoryIndex, setActiveStoryIndex] = useState(0);
+  const [activeStoryTitle, setActiveStoryTitle] = useState('');
+  const storyFileInputRef = useRef<HTMLInputElement>(null);
+
   // Поля формы редактирования профиля пользователя
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
@@ -1269,7 +1283,7 @@ export default function App() {
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef<boolean>(false);
 
-  // Отключённые уведомления по комнатам: { [roomId]: ISO-дата окончания или 'forever' }
+  // Отключённые уведомления по комнатам
   const [mutedRooms, setMutedRooms] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem('qvex_muted_rooms') || '{}');
@@ -1729,6 +1743,14 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      if (activeStoryList) {
+        setActiveStoryList(null);
+        return;
+      }
+      if (showCreateStoryModal) {
+        setShowCreateStoryModal(false);
+        return;
+      }
       if (roomActionTarget) {
         setRoomActionTarget(null);
         return;
@@ -1778,6 +1800,8 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [
+    activeStoryList,
+    showCreateStoryModal,
     roomActionTarget,
     activeRoom,
     viewedProfile,
@@ -1841,6 +1865,159 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Загрузка, создание, удаление и просмотр историй
+  const loadStories = async () => {
+    if (!session?.user?.id) return;
+    const { data } = await supabase
+      .from('stories')
+      .select('*, author:profiles(*), room:rooms(id, name, avatar_url, owner_id)')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: true });
+
+    setStories(data || []);
+  };
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    loadStories();
+    const storyChannel = supabase
+      .channel('qvex-stories-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, () => {
+        loadStories();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(storyChannel);
+    };
+  }, [session?.user?.id]);
+
+  const openStoryCreator = (channelRoom: any = null) => {
+    setStoryTargetRoom(channelRoom);
+    setStoryFile(null);
+    if (storyPreview) URL.revokeObjectURL(storyPreview);
+    setStoryPreview(null);
+    setStoryCaption('');
+    setShowCreateStoryModal(true);
+  };
+
+  const handleStoryFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      alert(t.fileTooLarge);
+      return;
+    }
+    const isVideo = file.type.startsWith('video/');
+    if (storyPreview) URL.revokeObjectURL(storyPreview);
+    setStoryFile(file);
+    setStoryMediaType(isVideo ? 'video' : 'image');
+    setStoryPreview(URL.createObjectURL(file));
+  };
+
+  const handlePublishStory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!storyFile || !session?.user?.id || isUploadingStory) return;
+
+    setIsUploadingStory(true);
+    const ext = storyFile.name.split('.').pop()?.toLowerCase() || (storyMediaType === 'video' ? 'mp4' : 'jpg');
+    const filePath = `stories/${session.user.id}_${Date.now()}.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('chat-media')
+      .upload(filePath, storyFile, { contentType: storyFile.type, upsert: false });
+
+    if (uploadErr) {
+      setIsUploadingStory(false);
+      alert(`Ошибка загрузки истории: ${uploadErr.message}`);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from('chat-media').getPublicUrl(filePath);
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    const { error: insertErr } = await supabase.from('stories').insert({
+      user_id: session.user.id,
+      room_id: storyTargetRoom?.id || null,
+      media_url: urlData.publicUrl,
+      media_type: storyMediaType,
+      caption: storyCaption.trim() || null,
+      expires_at: expiresAt,
+    });
+
+    setIsUploadingStory(false);
+    if (insertErr) {
+      alert(`Ошибка публикации истории: ${insertErr.message}`);
+      return;
+    }
+
+    setShowCreateStoryModal(false);
+    setStoryFile(null);
+    if (storyPreview) URL.revokeObjectURL(storyPreview);
+    setStoryPreview(null);
+    setStoryCaption('');
+    await loadStories();
+  };
+
+  const handleDeleteStory = async (storyId: string) => {
+    await supabase.from('stories').delete().eq('id', storyId);
+    setStories((prev) => prev.filter((s) => s.id !== storyId));
+    setActiveStoryList((prev) => {
+      if (!prev) return null;
+      const next = prev.filter((s) => s.id !== storyId);
+      if (next.length === 0) return null;
+      setActiveStoryIndex((idx) => Math.min(idx, next.length - 1));
+      return next;
+    });
+  };
+
+  const openStoryViewer = (list: any[], title: string, startIdx = 0) => {
+    if (!list || list.length === 0) return;
+    setActiveStoryTitle(title);
+    setActiveStoryIndex(startIdx);
+    setActiveStoryList(list);
+  };
+
+  const myPersonalStories = stories.filter((s) => !s.room_id && s.user_id === session?.user?.id);
+  const viewedUserStories = viewedProfile
+    ? stories.filter((s) => !s.room_id && s.user_id === viewedProfile.id)
+    : [];
+  const viewedChannelStories = viewedChannel
+    ? stories.filter((s) => s.room_id === viewedChannel.id)
+    : [];
+
+  const storyFeedGroups = useMemo(() => {
+    const map = new Map<string, { key: string; title: string; profile: any; isChannel: boolean; items: any[] }>();
+    stories.forEach((st) => {
+      if (!st.room_id && st.user_id === session?.user?.id) return;
+      if (st.room_id) {
+        const key = `ch_${st.room_id}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            title: st.room?.name || 'Канал',
+            profile: st.room,
+            isChannel: true,
+            items: [],
+          });
+        }
+        map.get(key)!.items.push(st);
+      } else if (st.author) {
+        const key = `u_${st.user_id}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            title: st.author.display_name || st.author.username,
+            profile: st.author,
+            isChannel: false,
+            items: [],
+          });
+        }
+        map.get(key)!.items.push(st);
+      }
+    });
+    return Array.from(map.values());
+  }, [stories, session?.user?.id]);
 
   // Обработка пригласительной ссылки в канал (?channel=invite_code)
   useEffect(() => {
@@ -3224,6 +3401,64 @@ export default function App() {
           )}
         </div>
 
+        {/* Полоса историй сверху списка чатов */}
+        <div className={`px-3 py-2.5 border-b ${borderBase} flex items-center gap-3 overflow-x-auto`}>
+          <div className="flex flex-col items-center gap-1 shrink-0 w-14">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  if (myPersonalStories.length > 0) {
+                    openStoryViewer(myPersonalStories, profile?.display_name || profile?.username || 'Вы');
+                  } else {
+                    openStoryCreator(null);
+                  }
+                }}
+                className={`rounded-full p-[2px] transition ${
+                  myPersonalStories.length > 0
+                    ? 'bg-gradient-to-tr from-sky-400 via-emerald-400 to-indigo-400'
+                    : 'bg-transparent'
+                }`}
+              >
+                <div className={`rounded-full p-[1.5px] ${bgSidebar}`}>
+                  <Avatar profile={profile} size="md" />
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => openStoryCreator(null)}
+                title={lang === 'ru' ? 'Добавить историю' : 'Add story'}
+                className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 ${avatarRingBorder} ${
+                  isLight ? 'bg-slate-900 text-white' : 'bg-gray-100 text-black'
+                } hover:scale-105 transition`}
+              >
+                <Plus size={12} strokeWidth={3} />
+              </button>
+            </div>
+            <span className={`text-[10px] truncate w-full text-center ${textSecondary}`}>
+              {lang === 'ru' ? 'Моя' : 'You'}
+            </span>
+          </div>
+
+          {storyFeedGroups.map((group) => (
+            <button
+              key={group.key}
+              type="button"
+              onClick={() => openStoryViewer(group.items, group.title)}
+              className="flex flex-col items-center gap-1 shrink-0 w-14 group"
+            >
+              <div className="rounded-full p-[2px] bg-gradient-to-tr from-sky-400 via-emerald-400 to-indigo-400 group-hover:scale-105 transition">
+                <div className={`rounded-full p-[1.5px] ${bgSidebar}`}>
+                  <Avatar profile={group.profile} size="md" />
+                </div>
+              </div>
+              <span className={`text-[10px] truncate w-full text-center ${textPrimary}`}>
+                {group.title}
+              </span>
+            </button>
+          ))}
+        </div>
+
         {/* Список диалогов / каналов */}
         <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
           {rooms.length === 0 && (
@@ -4376,7 +4611,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
             className={`${
               isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
-            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative`}
+            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
           >
             <div className="relative h-36 w-full" style={getBannerStyle(viewedProfile.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
@@ -4494,6 +4729,53 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Истории в профиле пользователя */}
+              {(viewedUserStories.length > 0 || isViewedSelf) && (
+                <div className="w-full mt-4 text-left">
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <span className={`text-xs font-semibold ${textSecondary}`}>
+                      {lang === 'ru' ? 'Истории' : 'Stories'} ({viewedUserStories.length})
+                    </span>
+                    {isViewedSelf && (
+                      <button
+                        type="button"
+                        onClick={() => openStoryCreator(null)}
+                        className={`text-xs flex items-center gap-1 font-medium ${
+                          isLight ? 'text-slate-800 hover:text-black' : 'text-gray-200 hover:text-white'
+                        }`}
+                      >
+                        <Plus size={13} />
+                        <span>{lang === 'ru' ? 'Добавить' : 'Add'}</span>
+                      </button>
+                    )}
+                  </div>
+                  {viewedUserStories.length > 0 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {viewedUserStories.map((st, idx) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() =>
+                            openStoryViewer(
+                              viewedUserStories,
+                              viewedProfile.display_name || viewedProfile.username,
+                              idx
+                            )
+                          }
+                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 border border-white/15 hover:opacity-90 transition bg-black"
+                        >
+                          {st.media_type === 'video' ? (
+                            <video src={st.media_url} className="w-full h-full object-cover" muted playsInline />
+                          ) : (
+                            <img src={st.media_url} alt="story" className="w-full h-full object-cover" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="w-full mt-4">
                 {isViewedSelf ? (
                   <button
@@ -4547,7 +4829,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
             className={`${
               isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
-            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative`}
+            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
           >
             <div className="relative h-36 w-full" style={getBannerStyle(viewedChannel.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
@@ -4653,6 +4935,47 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              {/* Истории в профиле канала */}
+              {(viewedChannelStories.length > 0 || isViewedChannelOwner) && (
+                <div className="w-full mt-4 text-left">
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <span className={`text-xs font-semibold ${textSecondary}`}>
+                      {lang === 'ru' ? 'Истории канала' : 'Channel stories'} ({viewedChannelStories.length})
+                    </span>
+                    {isViewedChannelOwner && (
+                      <button
+                        type="button"
+                        onClick={() => openStoryCreator(viewedChannel)}
+                        className={`text-xs flex items-center gap-1 font-medium ${
+                          isLight ? 'text-slate-800 hover:text-black' : 'text-gray-200 hover:text-white'
+                        }`}
+                      >
+                        <Plus size={13} />
+                        <span>{lang === 'ru' ? 'Добавить' : 'Add'}</span>
+                      </button>
+                    )}
+                  </div>
+                  {viewedChannelStories.length > 0 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {viewedChannelStories.map((st, idx) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => openStoryViewer(viewedChannelStories, viewedChannel.name, idx)}
+                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 border border-white/15 hover:opacity-90 transition bg-black"
+                        >
+                          {st.media_type === 'video' ? (
+                            <video src={st.media_url} className="w-full h-full object-cover" muted playsInline />
+                          ) : (
+                            <img src={st.media_url} alt="story" className="w-full h-full object-cover" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="w-full mt-4">
                 {isViewedChannelOwner ? (
@@ -5481,20 +5804,20 @@ export default function App() {
                 <input
                   type="text"
                   required
-                  placeholder="QVEX News"
+                  placeholder="Например: Новости технологий"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
               <div>
                 <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelDescLabel}</label>
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none resize-none`}
                 />
               </div>
 
@@ -5529,13 +5852,223 @@ export default function App() {
 
               <button
                 type="submit"
-                className={`w-full font-semibold py-2.5 rounded-xl transition ${
-                  isLight ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-gray-200 text-black hover:bg-white'
+                className={`w-full font-semibold py-3 rounded-2xl transition shadow-md ${
+                  isLight
+                    ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                    : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
                 }`}
               >
                 {t.createChannel}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* МОДАЛКА СОЗДАНИЯ ИСТОРИИ */}
+      {showCreateStoryModal && (
+        <div
+          onClick={() => !isUploadingStory && setShowCreateStoryModal(false)}
+          className="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`${bgModal} border ${borderStrong} rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className={`font-bold text-base ${textPrimary}`}>
+                {storyTargetRoom
+                  ? lang === 'ru'
+                    ? `История в «${storyTargetRoom.name}»`
+                    : `Story in "${storyTargetRoom.name}"`
+                  : lang === 'ru'
+                  ? 'Новая история (24 ч)'
+                  : 'New Story (24h)'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateStoryModal(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handlePublishStory} className="space-y-3">
+              <input
+                ref={storyFileInputRef}
+                type="file"
+                accept="image/*,video/*"
+                onChange={handleStoryFileChange}
+                className="hidden"
+              />
+
+              {storyPreview ? (
+                <div className="relative rounded-2xl overflow-hidden bg-black border border-white/10 aspect-[9/14] max-h-72 mx-auto flex items-center justify-center">
+                  {storyMediaType === 'video' ? (
+                    <video src={storyPreview} controls playsInline className="w-full h-full object-contain" />
+                  ) : (
+                    <img src={storyPreview} alt="preview" className="w-full h-full object-contain" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => storyFileInputRef.current?.click()}
+                    className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs border border-white/15"
+                  >
+                    {lang === 'ru' ? 'Заменить' : 'Change'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => storyFileInputRef.current?.click()}
+                  className={`w-full h-48 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
+                    isLight
+                      ? 'border-slate-300 bg-slate-100 hover:bg-slate-200/70 text-slate-600'
+                      : 'border-[#32384a] bg-[#1b1f29] hover:bg-[#232836] text-gray-300'
+                  }`}
+                >
+                  <Camera size={28} />
+                  <span className="text-xs font-medium">
+                    {lang === 'ru' ? 'Выбрать фото или видео' : 'Choose photo or video'}
+                  </span>
+                </button>
+              )}
+
+              <input
+                type="text"
+                placeholder={lang === 'ru' ? 'Подпись к истории (необязательно)...' : 'Add a caption (optional)...'}
+                value={storyCaption}
+                onChange={(e) => setStoryCaption(e.target.value)}
+                className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+              />
+
+              <button
+                type="submit"
+                disabled={!storyFile || isUploadingStory}
+                className={`w-full py-2.5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 ${
+                  isLight
+                    ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                    : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                }`}
+              >
+                {isUploadingStory && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {isUploadingStory
+                    ? lang === 'ru'
+                      ? 'Публикация...'
+                      : 'Publishing...'
+                    : lang === 'ru'
+                    ? 'Опубликовать историю'
+                    : 'Post Story'}
+                </span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТРЩИК ИСТОРИЙ */}
+      {activeStoryList && activeStoryList[activeStoryIndex] && (
+        <div
+          onClick={() => setActiveStoryList(null)}
+          className="fixed inset-0 bg-black/95 flex items-center justify-center z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full h-full sm:w-[400px] sm:h-[85vh] sm:rounded-3xl overflow-hidden bg-black flex flex-col justify-between"
+          >
+            {/* Полоски прогресса + шапка */}
+            <div className="relative z-20 p-3 bg-gradient-to-b from-black/75 to-transparent">
+              <div className="flex gap-1 mb-2.5">
+                {activeStoryList.map((st, idx) => (
+                  <div key={st.id} className="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
+                    <div
+                      className={`h-full bg-white transition-all ${
+                        idx <= activeStoryIndex ? 'w-full' : 'w-0'
+                      }`}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 text-white">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-sm font-semibold truncate">{activeStoryTitle}</span>
+                  <span className="text-xs text-white/70 shrink-0">
+                    {new Date(activeStoryList[activeStoryIndex].created_at).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeStoryList[activeStoryIndex].user_id === session?.user?.id && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteStory(activeStoryList[activeStoryIndex].id)}
+                      className="p-1.5 rounded-full bg-black/40 hover:bg-red-500/80 text-white transition"
+                      title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveStoryList(null)}
+                    className="p-1.5 rounded-full bg-black/40 hover:bg-white/20 text-white transition"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Медиа */}
+            <div className="absolute inset-0 flex items-center justify-center bg-black">
+              {activeStoryList[activeStoryIndex].media_type === 'video' ? (
+                <video
+                  key={activeStoryList[activeStoryIndex].id}
+                  src={activeStoryList[activeStoryIndex].media_url}
+                  autoPlay
+                  playsInline
+                  controls
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <img
+                  src={activeStoryList[activeStoryIndex].media_url}
+                  alt="story"
+                  className="w-full h-full object-contain"
+                />
+              )}
+            </div>
+
+            {/* Невидимые зоны навигации влево / вправо */}
+            <button
+              type="button"
+              onClick={() => setActiveStoryIndex((idx) => Math.max(0, idx - 1))}
+              className="absolute left-0 top-16 bottom-20 w-1/3 z-10"
+              aria-label="Prev"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (activeStoryIndex < activeStoryList.length - 1) {
+                  setActiveStoryIndex((idx) => idx + 1);
+                } else {
+                  setActiveStoryList(null);
+                }
+              }}
+              className="absolute right-0 top-16 bottom-20 w-1/3 z-10"
+              aria-label="Next"
+            />
+
+            {/* Подпись снизу */}
+            {activeStoryList[activeStoryIndex].caption && (
+              <div className="relative z-20 p-4 bg-gradient-to-t from-black/80 to-transparent text-white text-sm text-center">
+                {activeStoryList[activeStoryIndex].caption}
+              </div>
+            )}
           </div>
         </div>
       )}
