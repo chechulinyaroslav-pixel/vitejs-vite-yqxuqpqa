@@ -4,7 +4,7 @@ import {
   MessageSquare, Radio, Search, Send, Plus, LogOut,
   CornerDownRight, Clock, Flame, Pin, X, Camera, Settings, Trash2,
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
-  Copy, Check, QrCode, Bell, BellOff, BellRing, SmartphoneNfc, Pencil,
+  Copy, Check, QrCode, BellOff, BellRing, SmartphoneNfc, Pencil,
   Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft,
   Lock, Users, UserPlus, LogOut as LeaveIcon, FileText,
   Archive, ArchiveRestore, RotateCw, FlipHorizontal, SlidersHorizontal, Sparkles,
