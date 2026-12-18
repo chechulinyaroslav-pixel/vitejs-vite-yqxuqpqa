@@ -1230,6 +1230,8 @@ export default function App() {
   const [activeStoryList, setActiveStoryList] = useState<any[] | null>(null);
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [activeStoryTitle, setActiveStoryTitle] = useState('');
+  const [storyProgress, setStoryProgress] = useState(0);
+  const STORY_DURATION_MS = 5000;
   const storyFileInputRef = useRef<HTMLInputElement>(null);
 
   // Поля формы редактирования профиля пользователя
@@ -1975,8 +1977,43 @@ export default function App() {
     if (!list || list.length === 0) return;
     setActiveStoryTitle(title);
     setActiveStoryIndex(startIdx);
+    setStoryProgress(0);
     setActiveStoryList(list);
   };
+
+  // Автопрокрутка историй и закрытие после последней на главную страницу с чатами и каналами
+  useEffect(() => {
+    if (!activeStoryList || !activeStoryList[activeStoryIndex]) {
+      setStoryProgress(0);
+      return;
+    }
+
+    const currentStory = activeStoryList[activeStoryIndex];
+    setStoryProgress(0);
+
+    // Для видео ждём окончания ролика (onEnded), а для фото запускаем таймер на 5 секунд
+    if (currentStory.media_type === 'video') {
+      return;
+    }
+
+    const startTime = Date.now();
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const percent = Math.min(100, (elapsed / STORY_DURATION_MS) * 100);
+      setStoryProgress(percent);
+
+      if (elapsed >= STORY_DURATION_MS) {
+        window.clearInterval(interval);
+        if (activeStoryIndex < activeStoryList.length - 1) {
+          setActiveStoryIndex((idx) => idx + 1);
+        } else {
+          setActiveStoryList(null);
+        }
+      }
+    }, 50);
+
+    return () => window.clearInterval(interval);
+  }, [activeStoryList, activeStoryIndex]);
 
   const myPersonalStories = stories.filter((s) => !s.room_id && s.user_id === session?.user?.id);
   const viewedUserStories = viewedProfile
@@ -5767,14 +5804,14 @@ export default function App() {
                   {t.pushEnabled}
                 </span>
               ) : notifPermission === 'denied' ? (
-                <span className="text-[11px] text-red-500 text-right shrink-0">
-                  {t.pushBlocked}
-                </span>
+                <span className="text-[11px] text-red-500 text-right shrink-0">{t.pushBlocked}</span>
               ) : (
                 <button
                   onClick={requestPushPermission}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition shrink-0 ${
-                    isLight ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-gray-200 text-black hover:bg-white'
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0 ${
+                    isLight
+                      ? 'bg-slate-800 text-white hover:bg-slate-700'
+                      : 'bg-gray-200 hover:bg-white text-black'
                   }`}
                 >
                   {t.pushEnableBtn}
@@ -5785,10 +5822,10 @@ export default function App() {
         </div>
       )}
 
-      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА (ПУБЛИЧНЫЙ ИЛИ ПРИВАТНЫЙ) */}
+      {/* МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ КАНАЛА */}
       {showCreateChannel && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-3xl p-6 w-full max-w-md shadow-2xl`}>
+          <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md shadow-2xl`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className={`font-bold text-lg ${textPrimary}`}>{t.newChannelTitle}</h3>
               <button
@@ -5804,7 +5841,7 @@ export default function App() {
                 <input
                   type="text"
                   required
-                  placeholder="Например: Новости технологий"
+                  placeholder="QVEX News"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
                   className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
@@ -5813,7 +5850,7 @@ export default function App() {
               <div>
                 <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelDescLabel}</label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
@@ -5852,10 +5889,10 @@ export default function App() {
 
               <button
                 type="submit"
-                className={`w-full font-semibold py-3 rounded-2xl transition shadow-md ${
+                className={`w-full font-semibold py-2.5 rounded-xl transition ${
                   isLight
-                    ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                    : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                    ? 'bg-slate-800 text-white hover:bg-slate-700'
+                    : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
                 }`}
               >
                 {t.createChannel}
@@ -5865,11 +5902,11 @@ export default function App() {
         </div>
       )}
 
-      {/* МОДАЛКА СОЗДАНИЯ ИСТОРИИ */}
+      {/* МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ИСТОРИИ */}
       {showCreateStoryModal && (
         <div
-          onClick={() => !isUploadingStory && setShowCreateStoryModal(false)}
-          className="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          onClick={() => setShowCreateStoryModal(false)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -5886,11 +5923,10 @@ export default function App() {
                   : 'New Story (24h)'}
               </h3>
               <button
-                type="button"
                 onClick={() => setShowCreateStoryModal(false)}
                 className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
 
@@ -5904,16 +5940,16 @@ export default function App() {
               />
 
               {storyPreview ? (
-                <div className="relative rounded-2xl overflow-hidden bg-black border border-white/10 aspect-[9/14] max-h-72 mx-auto flex items-center justify-center">
+                <div className="relative rounded-2xl overflow-hidden bg-black aspect-[9/14] max-h-72 mx-auto flex items-center justify-center border border-white/10">
                   {storyMediaType === 'video' ? (
                     <video src={storyPreview} controls playsInline className="w-full h-full object-contain" />
                   ) : (
-                    <img src={storyPreview} alt="preview" className="w-full h-full object-contain" />
+                    <img src={storyPreview} alt="story preview" className="w-full h-full object-contain" />
                   )}
                   <button
                     type="button"
                     onClick={() => storyFileInputRef.current?.click()}
-                    className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs border border-white/15"
+                    className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/65 text-white text-xs border border-white/20"
                   >
                     {lang === 'ru' ? 'Заменить' : 'Change'}
                   </button>
@@ -5922,37 +5958,37 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => storyFileInputRef.current?.click()}
-                  className={`w-full h-48 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
+                  className={`w-full h-44 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
                     isLight
-                      ? 'border-slate-300 bg-slate-100 hover:bg-slate-200/70 text-slate-600'
-                      : 'border-[#32384a] bg-[#1b1f29] hover:bg-[#232836] text-gray-300'
+                      ? 'border-slate-300 hover:border-slate-500 bg-white text-slate-600'
+                      : 'border-[#343948] hover:border-gray-400 bg-[#1a1d26] text-gray-300'
                   }`}
                 >
-                  <Camera size={28} />
+                  <ImageIcon size={28} />
                   <span className="text-xs font-medium">
-                    {lang === 'ru' ? 'Выбрать фото или видео' : 'Choose photo or video'}
+                    {lang === 'ru' ? 'Выбери фото или видео' : 'Choose photo or video'}
                   </span>
                 </button>
               )}
 
               <input
                 type="text"
-                placeholder={lang === 'ru' ? 'Подпись к истории (необязательно)...' : 'Add a caption (optional)...'}
                 value={storyCaption}
                 onChange={(e) => setStoryCaption(e.target.value)}
+                placeholder={lang === 'ru' ? 'Подпись к истории...' : 'Story caption...'}
                 className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
               />
 
               <button
                 type="submit"
                 disabled={!storyFile || isUploadingStory}
-                className={`w-full py-2.5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 ${
+                className={`w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 ${
                   isLight
-                    ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                    : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                    ? 'bg-slate-800 text-white hover:bg-slate-700'
+                    : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
                 }`}
               >
-                {isUploadingStory && <Loader2 size={15} className="animate-spin" />}
+                {isUploadingStory && <Loader2 size={16} className="animate-spin" />}
                 <span>
                   {isUploadingStory
                     ? lang === 'ru'
@@ -5960,7 +5996,7 @@ export default function App() {
                       : 'Publishing...'
                     : lang === 'ru'
                     ? 'Опубликовать историю'
-                    : 'Post Story'}
+                    : 'Publish Story'}
                 </span>
               </button>
             </form>
@@ -5972,50 +6008,56 @@ export default function App() {
       {activeStoryList && activeStoryList[activeStoryIndex] && (
         <div
           onClick={() => setActiveStoryList(null)}
-          className="fixed inset-0 bg-black/95 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black/95 flex items-center justify-center p-3 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full h-full sm:w-[400px] sm:h-[85vh] sm:rounded-3xl overflow-hidden bg-black flex flex-col justify-between"
+            className="relative w-full max-w-sm h-[86vh] bg-[#0f1116] rounded-3xl overflow-hidden flex flex-col border border-white/10 shadow-2xl"
           >
-            {/* Полоски прогресса + шапка */}
-            <div className="relative z-20 p-3 bg-gradient-to-b from-black/75 to-transparent">
+            {/* Полоски прогресса и шапка */}
+            <div className="absolute top-0 left-0 right-0 z-20 p-3 bg-gradient-to-b from-black/80 to-transparent">
               <div className="flex gap-1 mb-2.5">
                 {activeStoryList.map((st, idx) => (
                   <div key={st.id} className="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
                     <div
-                      className={`h-full bg-white transition-all ${
-                        idx <= activeStoryIndex ? 'w-full' : 'w-0'
-                      }`}
+                      className="h-full bg-white transition-all duration-75 ease-linear"
+                      style={{
+                        width:
+                          idx < activeStoryIndex
+                            ? '100%'
+                            : idx === activeStoryIndex
+                            ? `${storyProgress}%`
+                            : '0%',
+                      }}
                     />
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between gap-2 text-white">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-semibold truncate">{activeStoryTitle}</span>
-                  <span className="text-xs text-white/70 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-white font-semibold text-sm truncate">{activeStoryTitle}</div>
+                  <div className="text-white/70 text-[11px]">
                     {new Date(activeStoryList[activeStoryIndex].created_at).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
-                  </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5">
                   {activeStoryList[activeStoryIndex].user_id === session?.user?.id && (
                     <button
                       type="button"
                       onClick={() => handleDeleteStory(activeStoryList[activeStoryIndex].id)}
-                      className="p-1.5 rounded-full bg-black/40 hover:bg-red-500/80 text-white transition"
+                      className="w-8 h-8 rounded-full bg-black/50 hover:bg-red-600/80 text-white flex items-center justify-center transition"
                       title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={15} />
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setActiveStoryList(null)}
-                    className="p-1.5 rounded-full bg-black/40 hover:bg-white/20 text-white transition"
+                    className="w-8 h-8 rounded-full bg-black/50 hover:bg-white/20 text-white flex items-center justify-center transition"
                   >
                     <X size={18} />
                   </button>
@@ -6023,8 +6065,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Медиа */}
-            <div className="absolute inset-0 flex items-center justify-center bg-black">
+            {/* Контент истории */}
+            <div className="flex-1 flex items-center justify-center bg-black relative">
               {activeStoryList[activeStoryIndex].media_type === 'video' ? (
                 <video
                   key={activeStoryList[activeStoryIndex].id}
@@ -6032,6 +6074,19 @@ export default function App() {
                   autoPlay
                   playsInline
                   controls
+                  onTimeUpdate={(e) => {
+                    const v = e.currentTarget;
+                    if (v.duration > 0) {
+                      setStoryProgress((v.currentTime / v.duration) * 100);
+                    }
+                  }}
+                  onEnded={() => {
+                    if (activeStoryIndex < activeStoryList.length - 1) {
+                      setActiveStoryIndex((idx) => idx + 1);
+                    } else {
+                      setActiveStoryList(null);
+                    }
+                  }}
                   className="w-full h-full object-contain"
                 />
               ) : (
@@ -6041,31 +6096,32 @@ export default function App() {
                   className="w-full h-full object-contain"
                 />
               )}
-            </div>
 
-            {/* Невидимые зоны навигации влево / вправо */}
-            <button
-              type="button"
-              onClick={() => setActiveStoryIndex((idx) => Math.max(0, idx - 1))}
-              className="absolute left-0 top-16 bottom-20 w-1/3 z-10"
-              aria-label="Prev"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (activeStoryIndex < activeStoryList.length - 1) {
-                  setActiveStoryIndex((idx) => idx + 1);
-                } else {
-                  setActiveStoryList(null);
-                }
-              }}
-              className="absolute right-0 top-16 bottom-20 w-1/3 z-10"
-              aria-label="Next"
-            />
+              {activeStoryList.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStoryIndex((i) => Math.max(0, i - 1))}
+                    className="absolute left-0 top-16 bottom-16 w-1/4"
+                    aria-label="Prev"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activeStoryIndex < activeStoryList.length - 1
+                        ? setActiveStoryIndex(activeStoryIndex + 1)
+                        : setActiveStoryList(null)
+                    }
+                    className="absolute right-0 top-16 bottom-16 w-1/4"
+                    aria-label="Next"
+                  />
+                </>
+              )}
+            </div>
 
             {/* Подпись снизу */}
             {activeStoryList[activeStoryIndex].caption && (
-              <div className="relative z-20 p-4 bg-gradient-to-t from-black/80 to-transparent text-white text-sm text-center">
+              <div className="absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/85 to-transparent text-white text-sm text-center">
                 {activeStoryList[activeStoryIndex].caption}
               </div>
             )}
