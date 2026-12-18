@@ -6,7 +6,8 @@ import {
   Globe, Palette, Volume2, Type, UserCog, Download, Smartphone, Monitor,
   Copy, Check, QrCode, Bell, BellOff, BellRing, SmartphoneNfc, Pencil,
   Paperclip, Mic, Square, Image as ImageIcon, Film, Loader2, ArrowLeft,
-  Lock, Users, UserPlus, LogOut as LeaveIcon
+  Lock, Users, UserPlus, LogOut as LeaveIcon,
+  Archive, ArchiveRestore, RotateCw, FlipHorizontal, SlidersHorizontal, Sparkles
 } from 'lucide-react';
 
 // Утилита преобразования VAPID Public Key для PushManager
@@ -1234,6 +1235,18 @@ export default function App() {
   const STORY_DURATION_MS = 5000;
   const storyFileInputRef = useRef<HTMLInputElement>(null);
 
+  // Вкладка историй в профиле: активные или архив
+  const [profileStoryTab, setProfileStoryTab] = useState<'active' | 'archive'>('active');
+
+  // Встроенный редактор фото/видео перед отправкой в чат
+  const [showMediaEditor, setShowMediaEditor] = useState(false);
+  const [editorRotation, setEditorRotation] = useState(0);
+  const [editorFlipX, setEditorFlipX] = useState(false);
+  const [editorFilter, setEditorFilter] = useState<'none' | 'bw' | 'sepia' | 'warm' | 'vivid' | 'cool'>('none');
+  const [editorBrightness, setEditorBrightness] = useState(100);
+  const [editorContrast, setEditorContrast] = useState(100);
+  const [editorCropSquare, setEditorCropSquare] = useState(false);
+
   // Поля формы редактирования профиля пользователя
   const [pUsername, setPUsername] = useState('');
   const [pDisplayName, setPDisplayName] = useState('');
@@ -1379,6 +1392,7 @@ export default function App() {
     setSelectedMediaFile(null);
     setSelectedMediaPreview(null);
     setSelectedMediaType(null);
+    setShowMediaEditor(false);
   };
 
   const handleMediaFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1401,6 +1415,69 @@ export default function App() {
     setSelectedMediaFile(file);
     setSelectedMediaType(isVideo ? 'video' : 'image');
     setSelectedMediaPreview(URL.createObjectURL(file));
+  };
+
+  const getEditorFilterCss = () => {
+    const base = `brightness(${editorBrightness}%) contrast(${editorContrast}%)`;
+    if (editorFilter === 'bw') return `grayscale(100%) ${base}`;
+    if (editorFilter === 'sepia') return `sepia(90%) ${base}`;
+    if (editorFilter === 'warm') return `sepia(35%) saturate(135%) ${base}`;
+    if (editorFilter === 'vivid') return `saturate(165%) ${base}`;
+    if (editorFilter === 'cool') return `hue-rotate(185deg) saturate(110%) ${base}`;
+    return base;
+  };
+
+  const resetMediaEditor = () => {
+    setEditorRotation(0);
+    setEditorFlipX(false);
+    setEditorFilter('none');
+    setEditorBrightness(100);
+    setEditorContrast(100);
+    setEditorCropSquare(false);
+  };
+
+  const applyMediaEditorChanges = async () => {
+    if (!selectedMediaFile || !selectedMediaPreview) return;
+
+    if (selectedMediaType === 'image') {
+      const img = new Image();
+      img.src = selectedMediaPreview;
+      await new Promise((resolve) => {
+        img.onload = resolve;
+      });
+
+      const isRotated = editorRotation % 180 !== 0;
+      const srcW = editorCropSquare ? Math.min(img.width, img.height) : img.width;
+      const srcH = editorCropSquare ? Math.min(img.width, img.height) : img.height;
+      const sx = (img.width - srcW) / 2;
+      const sy = (img.height - srcH) / 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = isRotated ? srcH : srcW;
+      canvas.height = isRotated ? srcW : srcH;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.filter = getEditorFilterCss();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((editorRotation * Math.PI) / 180);
+        if (editorFlipX) ctx.scale(-1, 1);
+        ctx.drawImage(img, sx, sy, srcW, srcH, -srcW / 2, -srcH / 2, srcW, srcH);
+
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92)
+        );
+        if (blob) {
+          const editedFile = new File([blob], `edited_${selectedMediaFile.name.replace(/\.[^.]+$/, '')}.jpg`, {
+            type: 'image/jpeg',
+          });
+          URL.revokeObjectURL(selectedMediaPreview);
+          setSelectedMediaFile(editedFile);
+          setSelectedMediaPreview(URL.createObjectURL(blob));
+        }
+      }
+    }
+
+    setShowMediaEditor(false);
   };
 
   const uploadMediaBlob = async (blob: Blob, ext: string, contentType: string): Promise<string | null> => {
@@ -1745,6 +1822,10 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      if (showMediaEditor) {
+        setShowMediaEditor(false);
+        return;
+      }
       if (activeStoryList) {
         setActiveStoryList(null);
         return;
@@ -1802,6 +1883,7 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [
+    showMediaEditor,
     activeStoryList,
     showCreateStoryModal,
     roomActionTarget,
@@ -1868,16 +1950,51 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Загрузка, создание, удаление и просмотр историй
+  // Загрузка, создание, закрепление, архивация, удаление и просмотр историй
   const loadStories = async () => {
     if (!session?.user?.id) return;
     const { data } = await supabase
       .from('stories')
       .select('*, author:profiles(*), room:rooms(id, name, avatar_url, owner_id)')
-      .gt('expires_at', new Date().toISOString())
+      .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: true });
 
     setStories(data || []);
+  };
+
+  const handleTogglePinStory = async (story: any) => {
+    const nextVal = !story.is_pinned;
+    setStories((prev) =>
+      prev
+        .map((s) => (s.id === story.id ? { ...s, is_pinned: nextVal } : s))
+        .sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)))
+    );
+    setActiveStoryList((prev) =>
+      prev
+        ? prev.map((s) => (s.id === story.id ? { ...s, is_pinned: nextVal } : s))
+        : null
+    );
+    await supabase.from('stories').update({ is_pinned: nextVal }).eq('id', story.id);
+  };
+
+  const handleToggleArchiveStory = async (story: any) => {
+    const nextVal = !story.is_archived;
+    setStories((prev) =>
+      prev.map((s) =>
+        s.id === story.id ? { ...s, is_archived: nextVal, is_pinned: nextVal ? false : s.is_pinned } : s
+      )
+    );
+    setActiveStoryList((prev) => {
+      if (!prev) return null;
+      const next = prev.filter((s) => s.id !== story.id);
+      if (next.length === 0) return null;
+      setActiveStoryIndex((idx) => Math.min(idx, next.length - 1));
+      return next;
+    });
+    await supabase
+      .from('stories')
+      .update({ is_archived: nextVal, is_pinned: nextVal ? false : story.is_pinned })
+      .eq('id', story.id);
   };
 
   useEffect(() => {
@@ -1945,6 +2062,8 @@ export default function App() {
       media_type: storyMediaType,
       caption: storyCaption.trim() || null,
       expires_at: expiresAt,
+      is_pinned: false,
+      is_archived: false,
     });
 
     setIsUploadingStory(false);
@@ -2015,17 +2134,29 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [activeStoryList, activeStoryIndex]);
 
-  const myPersonalStories = stories.filter((s) => !s.room_id && s.user_id === session?.user?.id);
+  const nowIsoMs = now.getTime();
+  const isStoryActive = (s: any) =>
+    !s.is_archived && (Boolean(s.is_pinned) || new Date(s.expires_at).getTime() > nowIsoMs);
+
+  const myPersonalStories = stories.filter(
+    (s) => !s.room_id && s.user_id === session?.user?.id && isStoryActive(s)
+  );
+  const myArchivedStories = stories.filter(
+    (s) =>
+      !s.room_id &&
+      s.user_id === session?.user?.id &&
+      (Boolean(s.is_archived) || (!s.is_pinned && new Date(s.expires_at).getTime() <= nowIsoMs))
+  );
   const viewedUserStories = viewedProfile
-    ? stories.filter((s) => !s.room_id && s.user_id === viewedProfile.id)
+    ? stories.filter((s) => !s.room_id && s.user_id === viewedProfile.id && isStoryActive(s))
     : [];
   const viewedChannelStories = viewedChannel
-    ? stories.filter((s) => s.room_id === viewedChannel.id)
+    ? stories.filter((s) => s.room_id === viewedChannel.id && isStoryActive(s))
     : [];
 
   const storyFeedGroups = useMemo(() => {
     const map = new Map<string, { key: string; title: string; profile: any; isChannel: boolean; items: any[] }>();
-    stories.forEach((st) => {
+    stories.filter(isStoryActive).forEach((st) => {
       if (!st.room_id && st.user_id === session?.user?.id) return;
       if (st.room_id) {
         const key = `ch_${st.room_id}`;
@@ -2054,7 +2185,7 @@ export default function App() {
       }
     });
     return Array.from(map.values());
-  }, [stories, session?.user?.id]);
+  }, [stories, session?.user?.id, nowIsoMs]);
 
   // Обработка пригласительной ссылки в канал (?channel=invite_code)
   useEffect(() => {
@@ -2103,6 +2234,7 @@ export default function App() {
   const openUnifiedProfile = async (targetProfile: any) => {
     if (!targetProfile) return;
     setCopiedNick(false);
+    setProfileStoryTab('active');
     setViewedProfile(targetProfile);
 
     if (targetProfile.id) {
@@ -3293,6 +3425,9 @@ export default function App() {
     ? `${window.location.origin}/?channel=${encodeURIComponent(viewedChannel.invite_code)}`
     : `${window.location.origin}/?roomId=${encodeURIComponent(viewedChannel?.id || '')}`;
 
+  const displayedProfileStories =
+    isViewedSelf && profileStoryTab === 'archive' ? myArchivedStories : viewedUserStories;
+
   return (
     <div className={`h-screen flex ${bgMain} ${textPrimary} overflow-hidden transition-colors duration-150`}>
       {/* ЛЕВАЯ ПАНЕЛЬ */}
@@ -4313,13 +4448,30 @@ export default function App() {
                         </div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={clearSelectedMedia}
-                      className={`p-1.5 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} rounded-lg`}
-                    >
-                      <X size={16} />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetMediaEditor();
+                          setShowMediaEditor(true);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition ${
+                          isLight
+                            ? 'bg-slate-800 text-white hover:bg-slate-700'
+                            : 'bg-[#2a3040] text-gray-100 hover:bg-[#363e52]'
+                        }`}
+                      >
+                        <SlidersHorizontal size={13} />
+                        <span>{lang === 'ru' ? 'Редактор' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearSelectedMedia}
+                        className={`p-1.5 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} rounded-lg`}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -4766,18 +4918,51 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Истории в профиле пользователя */}
-              {(viewedUserStories.length > 0 || isViewedSelf) && (
+              {/* Истории в профиле пользователя (Активные + Архив) */}
+              {(viewedUserStories.length > 0 || (isViewedSelf && (myArchivedStories.length > 0 || true))) && (
                 <div className="w-full mt-4 text-left">
-                  <div className="flex items-center justify-between mb-2 px-1">
-                    <span className={`text-xs font-semibold ${textSecondary}`}>
-                      {lang === 'ru' ? 'Истории' : 'Stories'} ({viewedUserStories.length})
-                    </span>
+                  <div className="flex items-center justify-between mb-2 px-1 gap-2">
+                    {isViewedSelf ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setProfileStoryTab('active')}
+                          className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold transition ${
+                            profileStoryTab === 'active'
+                              ? isLight
+                                ? 'bg-slate-800 text-white'
+                                : 'bg-gray-200 text-black'
+                              : `${textSecondary} ${hoverSurface}`
+                          }`}
+                        >
+                          {lang === 'ru' ? 'Активные' : 'Active'} ({viewedUserStories.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProfileStoryTab('archive')}
+                          className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold transition flex items-center gap-1 ${
+                            profileStoryTab === 'archive'
+                              ? isLight
+                                ? 'bg-slate-800 text-white'
+                                : 'bg-gray-200 text-black'
+                              : `${textSecondary} ${hoverSurface}`
+                          }`}
+                        >
+                          <Archive size={11} />
+                          <span>{lang === 'ru' ? 'Архив' : 'Archive'} ({myArchivedStories.length})</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <span className={`text-xs font-semibold ${textSecondary}`}>
+                        {lang === 'ru' ? 'Истории' : 'Stories'} ({viewedUserStories.length})
+                      </span>
+                    )}
+
                     {isViewedSelf && (
                       <button
                         type="button"
                         onClick={() => openStoryCreator(null)}
-                        className={`text-xs flex items-center gap-1 font-medium ${
+                        className={`text-xs flex items-center gap-1 font-medium shrink-0 ${
                           isLight ? 'text-slate-800 hover:text-black' : 'text-gray-200 hover:text-white'
                         }`}
                       >
@@ -4786,15 +4971,16 @@ export default function App() {
                       </button>
                     )}
                   </div>
-                  {viewedUserStories.length > 0 && (
+
+                  {displayedProfileStories.length > 0 ? (
                     <div className="flex gap-2 overflow-x-auto pb-1">
-                      {viewedUserStories.map((st, idx) => (
+                      {displayedProfileStories.map((st, idx) => (
                         <button
                           key={st.id}
                           type="button"
                           onClick={() =>
                             openStoryViewer(
-                              viewedUserStories,
+                              displayedProfileStories,
                               viewedProfile.display_name || viewedProfile.username,
                               idx
                             )
@@ -4806,8 +4992,23 @@ export default function App() {
                           ) : (
                             <img src={st.media_url} alt="story" className="w-full h-full object-cover" />
                           )}
+                          {st.is_pinned && (
+                            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-sky-500 text-white flex items-center justify-center shadow">
+                              <Pin size={9} />
+                            </span>
+                          )}
                         </button>
                       ))}
+                    </div>
+                  ) : (
+                    <div className={`text-[11px] ${textMuted} px-1 py-1`}>
+                      {profileStoryTab === 'archive'
+                        ? lang === 'ru'
+                          ? 'Архив пока пуст'
+                          : 'Archive is empty'
+                        : lang === 'ru'
+                        ? 'Нет активных историй'
+                        : 'No active stories'}
                     </div>
                   )}
                 </div>
@@ -5006,6 +5207,11 @@ export default function App() {
                             <video src={st.media_url} className="w-full h-full object-cover" muted playsInline />
                           ) : (
                             <img src={st.media_url} alt="story" className="w-full h-full object-cover" />
+                          )}
+                          {st.is_pinned && (
+                            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-sky-500 text-white flex items-center justify-center shadow">
+                              <Pin size={9} />
+                            </span>
                           )}
                         </button>
                       ))}
@@ -5586,39 +5792,34 @@ export default function App() {
               </button>
             )}
 
-            <div className="space-y-3 pt-1">
-              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className={`flex items-center gap-2 font-semibold text-sm ${textPrimary}`}>
-                  <Monitor size={16} className={textSecondary} />
-                  {t.installPcTitle}
+            <div className="space-y-2.5 pt-1">
+              <div className={`${bgSubCard} border ${borderStrong} rounded-xl p-3.5`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1`}>
+                  <Monitor size={15} className={textSecondary} /> {t.installPcTitle}
                 </div>
-                <p className={`text-xs ${textSecondary} mt-1.5 leading-relaxed`}>
-                  {t.installPcSteps}
-                </p>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>{t.installPcSteps}</p>
               </div>
 
-              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className={`flex items-center gap-2 font-semibold text-sm ${textPrimary}`}>
-                  <Smartphone size={16} className={textSecondary} />
-                  {t.installPhoneTitle}
+              <div className={`${bgSubCard} border ${borderStrong} rounded-xl p-3.5`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1`}>
+                  <Smartphone size={15} className={textSecondary} /> {t.installPhoneTitle}
                 </div>
-                <p className={`text-xs ${textSecondary} mt-1.5 leading-relaxed`}>
-                  {t.installPhoneSteps}
-                </p>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>{t.installPhoneSteps}</p>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* МОДАЛЬНОЕ ОКНО: БАЗОВЫЕ НАСТРОЙКИ ПРИЛОЖЕНИЯ */}
+      {/* МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ QVEX */}
       {showSettingsModal && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
           <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-5`}>
             <div className="flex items-center justify-between">
-              <h3 className={`font-bold text-lg flex items-center gap-2 ${textPrimary}`}>
-                <Settings size={19} /> {t.settingsTitle}
-              </h3>
+              <div className="flex items-center gap-2">
+                <Settings size={18} className={textSecondary} />
+                <h3 className={`font-bold text-lg ${textPrimary}`}>{t.settingsTitle}</h3>
+              </div>
               <button
                 onClick={() => setShowSettingsModal(false)}
                 className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
@@ -5627,98 +5828,93 @@ export default function App() {
               </button>
             </div>
 
-            <button
-              onClick={() => { setShowSettingsModal(false); openUnifiedProfile(profile); }}
-              className={`w-full flex items-center justify-between p-3 ${bgSubCard} ${
-                isLight ? 'hover:bg-[#e3e8f0]' : 'hover:bg-[#262a37]'
-              } border ${borderStrong} rounded-xl transition`}
-            >
-              <div className="flex items-center gap-3">
-                <Avatar profile={profile} size="sm" />
-                <div className="text-left">
-                  <div className={`text-sm font-semibold ${textPrimary}`}>{profile?.display_name || profile?.username}</div>
-                  <div className={`text-xs ${textSecondary}`}>{t.editProfileShortcut}</div>
-                </div>
-              </div>
-              <UserCog size={18} className={textSecondary} />
-            </button>
-
             <div>
-              <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+              <div className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
                 <Globe size={14} /> {t.langLabel}
-              </label>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setLang('ru')}
-                  className={`py-2.5 px-3 rounded-xl border text-sm font-medium transition ${
+                  className={`py-2 px-3 rounded-xl text-sm border transition ${
                     lang === 'ru'
                       ? isLight
-                        ? 'bg-slate-800 text-white border-slate-800'
-                        : 'bg-gray-200 text-black border-gray-200'
-                      : `${bgSubCard} ${textSecondary} ${borderStrong}`
+                        ? 'bg-slate-800 text-white border-slate-800 font-semibold'
+                        : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold border-gray-300'
+                      : `${bgSubCard} ${borderStrong} ${textSecondary}`
                   }`}
                 >
-                  🇷🇺 Русский
+                  Русский (RU)
                 </button>
                 <button
                   onClick={() => setLang('en')}
-                  className={`py-2.5 px-3 rounded-xl border text-sm font-medium transition ${
+                  className={`py-2 px-3 rounded-xl text-sm border transition ${
                     lang === 'en'
                       ? isLight
-                        ? 'bg-slate-800 text-white border-slate-800'
-                        : 'bg-gray-200 text-black border-gray-200'
-                      : `${bgSubCard} ${textSecondary} ${borderStrong}`
+                        ? 'bg-slate-800 text-white border-slate-800 font-semibold'
+                        : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold border-gray-300'
+                      : `${bgSubCard} ${borderStrong} ${textSecondary}`
                   }`}
                 >
-                  🇬🇧 English
+                  English (EN)
                 </button>
               </div>
             </div>
 
             <div>
-              <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+              <div className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
                 <Palette size={14} /> {t.themeLabel}
-              </label>
+              </div>
               <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'graphite', label: t.themeGraphite },
-                    { id: 'oled', label: t.themeOled },
-                    { id: 'light', label: t.themeLight },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setTheme(item.id)}
-                    className={`py-2.5 px-2.5 rounded-xl border text-xs font-medium transition ${
-                      theme === item.id
-                        ? isLight
-                          ? 'bg-slate-800 text-white border-slate-800'
-                          : 'bg-gray-200 text-black border-gray-200'
-                        : `${bgSubCard} ${textSecondary} ${borderStrong}`
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                <button
+                  onClick={() => setTheme('graphite')}
+                  className={`py-2 px-2 rounded-xl text-xs border transition ${
+                    theme === 'graphite'
+                      ? isLight
+                        ? 'bg-slate-800 text-white border-slate-800 font-semibold'
+                        : 'bg-[#2a2f3c] text-white border-gray-400 font-semibold'
+                      : `${bgSubCard} ${borderStrong} ${textSecondary}`
+                  }`}
+                >
+                  {t.themeGraphite}
+                </button>
+                <button
+                  onClick={() => setTheme('oled')}
+                  className={`py-2 px-2 rounded-xl text-xs border transition ${
+                    theme === 'oled'
+                      ? 'bg-black text-white border-gray-400 font-semibold'
+                      : `${bgSubCard} ${borderStrong} ${textSecondary}`
+                  }`}
+                >
+                  {t.themeOled}
+                </button>
+                <button
+                  onClick={() => setTheme('light')}
+                  className={`py-2 px-2 rounded-xl text-xs border transition ${
+                    theme === 'light'
+                      ? 'bg-white text-slate-900 border-slate-700 font-semibold shadow-2xs'
+                      : `${bgSubCard} ${borderStrong} ${textSecondary}`
+                  }`}
+                >
+                  {t.themeLight}
+                </button>
               </div>
             </div>
 
             <div>
-              <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+              <div className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
                 <Type size={14} /> {t.fontSizeLabel}
-              </label>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {(['sm', 'md', 'lg'] as const).map((sz) => (
                   <button
                     key={sz}
                     onClick={() => setFontSize(sz)}
-                    className={`py-2 px-3 rounded-xl border text-xs font-medium transition ${
+                    className={`py-2 rounded-xl text-xs border transition ${
                       fontSize === sz
                         ? isLight
-                          ? 'bg-slate-800 text-white border-slate-800'
-                          : 'bg-gray-200 text-black border-gray-200'
-                        : `${bgSubCard} ${textSecondary} ${borderStrong}`
+                          ? 'bg-slate-800 text-white border-slate-800 font-semibold'
+                          : 'bg-[#2a2f3c] text-white border-gray-400 font-semibold'
+                        : `${bgSubCard} ${borderStrong} ${textSecondary}`
                     }`}
                   >
                     {sz === 'sm' ? t.fontSm : sz === 'md' ? t.fontMd : t.fontLg}
@@ -5727,96 +5923,113 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`flex items-center justify-between p-3 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-              <div className="flex items-center gap-3">
-                <Volume2 size={18} className={`${textSecondary} shrink-0`} />
-                <div>
-                  <div className={`text-sm font-medium ${textPrimary}`}>{t.soundLabel}</div>
-                  <div className={`text-xs ${textSecondary}`}>{t.soundDesc}</div>
+            <div className="space-y-2.5">
+              <div className={`flex items-center justify-between ${bgSubCard} border ${borderStrong} rounded-xl p-3.5`}>
+                <div className="flex items-center gap-2.5 pr-3">
+                  <Volume2 size={16} className={textSecondary} />
+                  <div>
+                    <div className={`text-sm font-medium ${textPrimary}`}>{t.soundLabel}</div>
+                    <div className={`text-[11px] ${textSecondary}`}>{t.soundDesc}</div>
+                  </div>
                 </div>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !soundEnabled;
-                  setSoundEnabled(next);
-                  if (next) playNotifySound();
-                }}
-                className={`w-11 h-6 rounded-full transition relative shrink-0 ${
-                  soundEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 w-4 h-4 rounded-full transition ${
-                    soundEnabled
-                      ? isLight
-                        ? 'left-6 bg-white'
-                        : 'left-6 bg-black'
-                      : 'left-1 bg-white'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className={`flex items-center justify-between p-3 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-              <div className="flex items-center gap-3">
-                <SmartphoneNfc size={18} className={`${textSecondary} shrink-0`} />
-                <div>
-                  <div className={`text-sm font-medium ${textPrimary}`}>{t.vibrateLabel}</div>
-                  <div className={`text-xs ${textSecondary}`}>{t.vibrateDesc}</div>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !vibrateEnabled;
-                  setVibrateEnabled(next);
-                  if (next) triggerVibration();
-                }}
-                className={`w-11 h-6 rounded-full transition relative shrink-0 ${
-                  vibrateEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 w-4 h-4 rounded-full transition ${
-                    vibrateEnabled
-                      ? isLight
-                        ? 'left-6 bg-white'
-                        : 'left-6 bg-black'
-                      : 'left-1 bg-white'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className={`flex items-center justify-between p-3 ${bgSubCard} border ${borderStrong} rounded-xl gap-3`}>
-              <div className="flex items-center gap-3">
-                <Bell size={18} className={`${textSecondary} shrink-0`} />
-                <div>
-                  <div className={`text-sm font-medium ${textPrimary}`}>{t.pushLabel}</div>
-                  <div className={`text-xs ${textSecondary}`}>{t.pushDesc}</div>
-                </div>
-              </div>
-              {notifPermission === 'granted' ? (
-                <span
-                  className={`text-xs px-2.5 py-1 rounded-lg font-medium shrink-0 ${
-                    isLight ? 'bg-slate-200 text-slate-800' : 'bg-[#2a303d] text-gray-200'
-                  }`}
-                >
-                  {t.pushEnabled}
-                </span>
-              ) : notifPermission === 'denied' ? (
-                <span className="text-[11px] text-red-500 text-right shrink-0">{t.pushBlocked}</span>
-              ) : (
                 <button
-                  onClick={requestPushPermission}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0 ${
-                    isLight
-                      ? 'bg-slate-800 text-white hover:bg-slate-700'
-                      : 'bg-gray-200 hover:bg-white text-black'
+                  onClick={() => {
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    if (next) playNotifySound();
+                  }}
+                  className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                    soundEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
                   }`}
                 >
-                  {t.pushEnableBtn}
+                  <span
+                    className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                      soundEnabled ? (isLight ? 'left-6 bg-white' : 'left-6 bg-black') : 'left-1 bg-white'
+                    }`}
+                  />
                 </button>
-              )}
+              </div>
+
+              <div className={`flex items-center justify-between ${bgSubCard} border ${borderStrong} rounded-xl p-3.5`}>
+                <div className="flex items-center gap-2.5 pr-3">
+                  <SmartphoneNfc size={16} className={textSecondary} />
+                  <div>
+                    <div className={`text-sm font-medium ${textPrimary}`}>{t.vibrateLabel}</div>
+                    <div className={`text-[11px] ${textSecondary}`}>{t.vibrateDesc}</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    const next = !vibrateEnabled;
+                    setVibrateEnabled(next);
+                    if (next) triggerVibration();
+                  }}
+                  className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                    vibrateEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 w-4 h-4 rounded-full transition ${
+                      vibrateEnabled ? (isLight ? 'left-6 bg-white' : 'left-6 bg-black') : 'left-1 bg-white'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className={`flex items-center justify-between ${bgSubCard} border ${borderStrong} rounded-xl p-3.5`}>
+                <div className="flex items-center gap-2.5 pr-3">
+                  <Bell size={16} className={textSecondary} />
+                  <div>
+                    <div className={`text-sm font-medium ${textPrimary}`}>{t.pushLabel}</div>
+                    <div className={`text-[11px] ${textSecondary}`}>{t.pushDesc}</div>
+                  </div>
+                </div>
+                {notifPermission === 'granted' ? (
+                  <span
+                    className={`text-xs border px-2.5 py-1 rounded-lg font-medium shrink-0 ${
+                      isLight
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                    }`}
+                  >
+                    {t.pushEnabled}
+                  </span>
+                ) : notifPermission === 'denied' ? (
+                  <span className={`text-[11px] ${textSecondary} text-right shrink-0`}>{t.pushBlocked}</span>
+                ) : (
+                  <button
+                    onClick={requestPushPermission}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 shrink-0 ${
+                      isLight ? 'bg-slate-800 text-white' : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black'
+                    }`}
+                  >
+                    {t.pushEnableBtn}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                onClick={() => { setShowSettingsModal(false); openUnifiedProfile(profile); }}
+                className={`w-full flex items-center justify-center gap-2 py-2.5 border rounded-xl text-sm transition ${
+                  isLight
+                    ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
+                    : 'bg-[#20242e] hover:bg-[#2a2f3c] border-[#323745] text-gray-200'
+                }`}
+              >
+                <UserCog size={16} /> {t.editProfileShortcut}
+              </button>
+              <button
+                onClick={() => { setShowSettingsModal(false); supabase.auth.signOut(); }}
+                className={`w-full flex items-center justify-center gap-2 py-2.5 border rounded-xl text-sm transition ${
+                  isLight
+                    ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
+                    : 'bg-[#24191c] hover:bg-[#311f24] border-[#42282f] text-red-300'
+                }`}
+              >
+                <LogOut size={16} /> {t.logout}
+              </button>
             </div>
           </div>
         </div>
@@ -5841,7 +6054,7 @@ export default function App() {
                 <input
                   type="text"
                   required
-                  placeholder="QVEX News"
+                  placeholder="Например: Техно-новости"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
                   className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
@@ -5849,12 +6062,12 @@ export default function App() {
               </div>
               <div>
                 <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelDescLabel}</label>
-                <textarea
-                  rows={3}
+                <input
+                  type="text"
                   placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none resize-none`}
+                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
 
@@ -5889,10 +6102,8 @@ export default function App() {
 
               <button
                 type="submit"
-                className={`w-full font-semibold py-2.5 rounded-xl transition ${
-                  isLight
-                    ? 'bg-slate-800 text-white hover:bg-slate-700'
-                    : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                className={`w-full font-semibold py-2.5 rounded-xl hover:opacity-90 transition ${
+                  isLight ? 'bg-slate-800 text-white' : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black'
                 }`}
               >
                 {t.createChannel}
@@ -5906,22 +6117,25 @@ export default function App() {
       {showCreateStoryModal && (
         <div
           onClick={() => setShowCreateStoryModal(false)}
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className={`${bgModal} border ${borderStrong} rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4`}
           >
             <div className="flex items-center justify-between">
-              <h3 className={`font-bold text-base ${textPrimary}`}>
-                {storyTargetRoom
-                  ? lang === 'ru'
-                    ? `История в «${storyTargetRoom.name}»`
-                    : `Story in "${storyTargetRoom.name}"`
-                  : lang === 'ru'
-                  ? 'Новая история (24 ч)'
-                  : 'New Story (24h)'}
-              </h3>
+              <div>
+                <h3 className={`font-bold text-base ${textPrimary}`}>
+                  {lang === 'ru' ? 'Новая история' : 'New story'}
+                </h3>
+                <p className={`text-[11px] ${textSecondary}`}>
+                  {storyTargetRoom
+                    ? `${lang === 'ru' ? 'Канал:' : 'Channel:'} ${storyTargetRoom.name}`
+                    : lang === 'ru'
+                    ? 'В ваш профиль • на 24 часа'
+                    : 'To your profile • 24 hours'}
+                </p>
+              </div>
               <button
                 onClick={() => setShowCreateStoryModal(false)}
                 className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
@@ -5940,7 +6154,7 @@ export default function App() {
               />
 
               {storyPreview ? (
-                <div className="relative rounded-2xl overflow-hidden bg-black aspect-[9/14] max-h-72 mx-auto flex items-center justify-center border border-white/10">
+                <div className="relative rounded-2xl overflow-hidden bg-black aspect-[9/14] max-h-80 mx-auto border border-white/10">
                   {storyMediaType === 'video' ? (
                     <video src={storyPreview} controls playsInline className="w-full h-full object-contain" />
                   ) : (
@@ -5949,7 +6163,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => storyFileInputRef.current?.click()}
-                    className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/65 text-white text-xs border border-white/20"
+                    className="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-black/65 text-white text-xs font-medium backdrop-blur-xs"
                   >
                     {lang === 'ru' ? 'Заменить' : 'Change'}
                   </button>
@@ -5958,24 +6172,24 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => storyFileInputRef.current?.click()}
-                  className={`w-full h-44 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
+                  className={`w-full h-52 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
                     isLight
-                      ? 'border-slate-300 hover:border-slate-500 bg-white text-slate-600'
-                      : 'border-[#343948] hover:border-gray-400 bg-[#1a1d26] text-gray-300'
+                      ? 'border-slate-300 bg-slate-100 hover:bg-slate-200/70 text-slate-600'
+                      : 'border-[#343a49] bg-[#191c25] hover:bg-[#202532] text-gray-300'
                   }`}
                 >
                   <ImageIcon size={28} />
                   <span className="text-xs font-medium">
-                    {lang === 'ru' ? 'Выбери фото или видео' : 'Choose photo or video'}
+                    {lang === 'ru' ? 'Выбрать фото или видео' : 'Choose photo or video'}
                   </span>
                 </button>
               )}
 
               <input
                 type="text"
+                placeholder={lang === 'ru' ? 'Подпись (необязательно)...' : 'Caption (optional)...'}
                 value={storyCaption}
                 onChange={(e) => setStoryCaption(e.target.value)}
-                placeholder={lang === 'ru' ? 'Подпись к истории...' : 'Story caption...'}
                 className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
               />
 
@@ -5989,15 +6203,7 @@ export default function App() {
                 }`}
               >
                 {isUploadingStory && <Loader2 size={16} className="animate-spin" />}
-                <span>
-                  {isUploadingStory
-                    ? lang === 'ru'
-                      ? 'Публикация...'
-                      : 'Publishing...'
-                    : lang === 'ru'
-                    ? 'Опубликовать историю'
-                    : 'Publish Story'}
-                </span>
+                <span>{lang === 'ru' ? 'Опубликовать историю' : 'Publish story'}</span>
               </button>
             </form>
           </div>
@@ -6008,19 +6214,19 @@ export default function App() {
       {activeStoryList && activeStoryList[activeStoryIndex] && (
         <div
           onClick={() => setActiveStoryList(null)}
-          className="fixed inset-0 bg-black/95 flex items-center justify-center p-3 z-50"
+          className="fixed inset-0 bg-black/95 flex items-center justify-center p-2 sm:p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm h-[86vh] bg-[#0f1116] rounded-3xl overflow-hidden flex flex-col border border-white/10 shadow-2xl"
+            className="relative w-full max-w-sm h-[86vh] max-h-[760px] rounded-3xl overflow-hidden bg-black border border-white/15 flex flex-col justify-between shadow-2xl"
           >
-            {/* Полоски прогресса и шапка */}
-            <div className="absolute top-0 left-0 right-0 z-20 p-3 bg-gradient-to-b from-black/80 to-transparent">
+            {/* Полоски прогресса + шапка */}
+            <div className="relative z-20 p-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
               <div className="flex gap-1 mb-2.5">
                 {activeStoryList.map((st, idx) => (
-                  <div key={st.id} className="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
+                  <div key={st.id} className="flex-1 h-0.5 rounded-full bg-white/30 overflow-hidden">
                     <div
-                      className="h-full bg-white transition-all duration-75 ease-linear"
+                      className="h-full bg-white transition-[width] duration-75 ease-linear"
                       style={{
                         width:
                           idx < activeStoryIndex
@@ -6033,26 +6239,80 @@ export default function App() {
                   </div>
                 ))}
               </div>
+
               <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-white font-semibold text-sm truncate">{activeStoryTitle}</div>
-                  <div className="text-white/70 text-[11px]">
-                    {new Date(activeStoryList[activeStoryIndex].created_at).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar
+                    profile={
+                      activeStoryList[activeStoryIndex].room_id
+                        ? activeStoryList[activeStoryIndex].room
+                        : activeStoryList[activeStoryIndex].author
+                    }
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-white text-xs font-semibold truncate">{activeStoryTitle}</div>
+                    <div className="text-white/70 text-[10px]">
+                      {new Date(activeStoryList[activeStoryIndex].created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </div>
                   </div>
                 </div>
+
                 <div className="flex items-center gap-1.5">
                   {activeStoryList[activeStoryIndex].user_id === session?.user?.id && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteStory(activeStoryList[activeStoryIndex].id)}
-                      className="w-8 h-8 rounded-full bg-black/50 hover:bg-red-600/80 text-white flex items-center justify-center transition"
-                      title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePinStory(activeStoryList[activeStoryIndex])}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
+                          activeStoryList[activeStoryIndex].is_pinned
+                            ? 'bg-sky-500 text-white'
+                            : 'bg-black/50 hover:bg-white/20 text-white'
+                        }`}
+                        title={
+                          activeStoryList[activeStoryIndex].is_pinned
+                            ? lang === 'ru'
+                              ? 'Открепить'
+                              : 'Unpin'
+                            : lang === 'ru'
+                            ? 'Закрепить'
+                            : 'Pin'
+                        }
+                      >
+                        <Pin size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleArchiveStory(activeStoryList[activeStoryIndex])}
+                        className="w-8 h-8 rounded-full bg-black/50 hover:bg-amber-600/80 text-white flex items-center justify-center transition"
+                        title={
+                          activeStoryList[activeStoryIndex].is_archived
+                            ? lang === 'ru'
+                              ? 'Восстановить'
+                              : 'Restore'
+                            : lang === 'ru'
+                            ? 'В архив'
+                            : 'Archive'
+                        }
+                      >
+                        {activeStoryList[activeStoryIndex].is_archived ? (
+                          <ArchiveRestore size={15} />
+                        ) : (
+                          <Archive size={15} />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStory(activeStoryList[activeStoryIndex].id)}
+                        className="w-8 h-8 rounded-full bg-black/50 hover:bg-red-600/80 text-white flex items-center justify-center transition"
+                        title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
@@ -6066,18 +6326,18 @@ export default function App() {
             </div>
 
             {/* Контент истории */}
-            <div className="flex-1 flex items-center justify-center bg-black relative">
+            <div className="absolute inset-0 flex items-center justify-center bg-black">
               {activeStoryList[activeStoryIndex].media_type === 'video' ? (
                 <video
                   key={activeStoryList[activeStoryIndex].id}
                   src={activeStoryList[activeStoryIndex].media_url}
                   autoPlay
-                  playsInline
                   controls
+                  playsInline
                   onTimeUpdate={(e) => {
                     const v = e.currentTarget;
                     if (v.duration > 0) {
-                      setStoryProgress((v.currentTime / v.duration) * 100);
+                      setStoryProgress(Math.min(100, (v.currentTime / v.duration) * 100));
                     }
                   }}
                   onEnded={() => {
@@ -6091,40 +6351,221 @@ export default function App() {
                 />
               ) : (
                 <img
+                  key={activeStoryList[activeStoryIndex].id}
                   src={activeStoryList[activeStoryIndex].media_url}
                   alt="story"
                   className="w-full h-full object-contain"
                 />
               )}
 
-              {activeStoryList.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setActiveStoryIndex((i) => Math.max(0, i - 1))}
-                    className="absolute left-0 top-16 bottom-16 w-1/4"
-                    aria-label="Prev"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      activeStoryIndex < activeStoryList.length - 1
-                        ? setActiveStoryIndex(activeStoryIndex + 1)
-                        : setActiveStoryList(null)
-                    }
-                    className="absolute right-0 top-16 bottom-16 w-1/4"
-                    aria-label="Next"
-                  />
-                </>
-              )}
+              {/* Зоны переключения влево / вправо */}
+              <button
+                type="button"
+                onClick={() => setActiveStoryIndex((idx) => Math.max(0, idx - 1))}
+                className="absolute left-0 top-16 bottom-16 w-1/3 z-10 cursor-pointer"
+                aria-label="prev"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeStoryIndex < activeStoryList.length - 1) {
+                    setActiveStoryIndex((idx) => idx + 1);
+                  } else {
+                    setActiveStoryList(null);
+                  }
+                }}
+                className="absolute right-0 top-16 bottom-16 w-1/3 z-10 cursor-pointer"
+                aria-label="next"
+              />
             </div>
 
-            {/* Подпись снизу */}
+            {/* Подпись внизу */}
             {activeStoryList[activeStoryIndex].caption && (
-              <div className="absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/85 to-transparent text-white text-sm text-center">
+              <div className="relative z-20 p-4 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white text-sm text-center">
                 {activeStoryList[activeStoryIndex].caption}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* МОДАЛЬНОЕ ОКНО: ВСТРОЕННЫЙ РЕДАКТОР ФОТО И ВИДЕО */}
+      {showMediaEditor && selectedMediaPreview && (
+        <div
+          onClick={() => setShowMediaEditor(false)}
+          className="fixed inset-0 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`${bgModal} border ${borderStrong} rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[92vh]`}
+          >
+            <div className={`px-5 py-3.5 border-b ${borderBase} flex items-center justify-between`}>
+              <h3 className={`font-bold text-sm ${textPrimary}`}>
+                {selectedMediaType === 'video'
+                  ? lang === 'ru' ? 'Редактор видео' : 'Video Editor'
+                  : lang === 'ru' ? 'Редактор фото' : 'Photo Editor'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMediaEditor(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="bg-black flex items-center justify-center p-3 min-h-[260px] max-h-[45vh] overflow-hidden">
+              {selectedMediaType === 'video' ? (
+                <video
+                  src={selectedMediaPreview}
+                  controls
+                  playsInline
+                  style={{
+                    transform: `rotate(${editorRotation}deg) scaleX(${editorFlipX ? -1 : 1})`,
+                    filter: getEditorFilterCss(),
+                  }}
+                  className="max-h-[42vh] rounded-xl transition-transform"
+                />
+              ) : (
+                <img
+                  src={selectedMediaPreview}
+                  alt="edit preview"
+                  style={{
+                    transform: `rotate(${editorRotation}deg) scaleX(${editorFlipX ? -1 : 1})`,
+                    filter: getEditorFilterCss(),
+                    aspectRatio: editorCropSquare ? '1 / 1' : undefined,
+                    objectFit: editorCropSquare ? 'cover' : 'contain',
+                  }}
+                  className="max-h-[42vh] rounded-xl transition-all"
+                />
+              )}
+            </div>
+
+            <div className="p-4 space-y-4 overflow-y-auto">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditorRotation((r) => (r + 90) % 360)}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${bgSubCard} ${borderStrong} ${textPrimary}`}
+                >
+                  <RotateCw size={14} /> {lang === 'ru' ? 'Повернуть' : 'Rotate'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorFlipX((f) => !f)}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${bgSubCard} ${borderStrong} ${textPrimary}`}
+                >
+                  <FlipHorizontal size={14} /> {lang === 'ru' ? 'Отразить' : 'Flip'}
+                </button>
+                {selectedMediaType === 'image' && (
+                  <button
+                    type="button"
+                    onClick={() => setEditorCropSquare((c) => !c)}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-medium ${
+                      editorCropSquare
+                        ? isLight
+                          ? 'bg-slate-800 text-white border-slate-800'
+                          : 'bg-gray-200 text-black border-gray-200'
+                        : `${bgSubCard} ${borderStrong} ${textPrimary}`
+                    }`}
+                  >
+                    1:1 {lang === 'ru' ? 'Квадрат' : 'Square'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={resetMediaEditor}
+                  className={`px-3 py-1.5 rounded-xl border text-xs ${textSecondary} ${borderStrong}`}
+                >
+                  {lang === 'ru' ? 'Сброс' : 'Reset'}
+                </button>
+              </div>
+
+              <div>
+                <div className={`text-[11px] font-medium mb-1.5 ${textSecondary} flex items-center gap-1.5`}>
+                  <Sparkles size={13} /> {lang === 'ru' ? 'Фильтры' : 'Filters'}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'none', label: lang === 'ru' ? 'Оригинал' : 'Original' },
+                      { id: 'bw', label: lang === 'ru' ? 'Ч/Б' : 'B&W' },
+                      { id: 'sepia', label: lang === 'ru' ? 'Сепия' : 'Sepia' },
+                      { id: 'warm', label: lang === 'ru' ? 'Тёплый' : 'Warm' },
+                      { id: 'vivid', label: lang === 'ru' ? 'Яркий' : 'Vivid' },
+                      { id: 'cool', label: lang === 'ru' ? 'Холодный' : 'Cool' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setEditorFilter(f.id)}
+                      className={`py-1.5 px-2 rounded-lg text-xs border transition ${
+                        editorFilter === f.id
+                          ? isLight
+                            ? 'bg-slate-800 text-white border-slate-800'
+                            : 'bg-gray-200 text-black border-gray-200 font-semibold'
+                          : `${bgSubCard} ${borderStrong} ${textSecondary}`
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div>
+                  <div className={`flex justify-between text-[11px] ${textSecondary} mb-1`}>
+                    <span>{lang === 'ru' ? 'Яркость' : 'Brightness'}</span>
+                    <span>{editorBrightness}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={50}
+                    max={150}
+                    value={editorBrightness}
+                    onChange={(e) => setEditorBrightness(Number(e.target.value))}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+                <div>
+                  <div className={`flex justify-between text-[11px] ${textSecondary} mb-1`}>
+                    <span>{lang === 'ru' ? 'Контраст' : 'Contrast'}</span>
+                    <span>{editorContrast}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={50}
+                    max={160}
+                    value={editorContrast}
+                    onChange={(e) => setEditorContrast(Number(e.target.value))}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowMediaEditor(false)}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-medium border ${borderStrong} ${textSecondary}`}
+                >
+                  {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={applyMediaEditorChanges}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition ${
+                    isLight
+                      ? 'bg-slate-800 text-white hover:bg-slate-700'
+                      : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                  }`}
+                >
+                  {lang === 'ru' ? 'Готово' : 'Done'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
