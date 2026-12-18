@@ -132,7 +132,7 @@ const TRANSLATIONS = {
     loginBtn: 'Войти в QVEX',
     hasAccount: 'Уже есть аккаунт? Войти',
     noAccount: 'Нет аккаунта? Зарегистрироваться',
-    chats: 'Личные',
+    chats: 'Чаты',
     channels: 'Каналы',
     profileNav: 'Профиль',
     settingsNav: 'Настройки',
@@ -142,7 +142,7 @@ const TRANSLATIONS = {
     searchChannelsPlaceholder: 'Найти канал по названию или ссылке...',
     unifiedSearchPlaceholder: 'Поиск людей, @ников и каналов...',
     createChannel: 'Создать канал',
-    noChats: 'Векс ждёт твоих первых сообщений! Введи @никнейм друга в поиске выше.',
+    noChats: 'Векс ждёт твоих первых сообщений! Введи @никнейм друга или название канала в поиске выше.',
     noChannels: 'Ты пока не подписан ни на один канал. Создай свой или найди публичный канал в поиске выше!',
     noChannelsFound: 'Публичные каналы не найдены. Приватный канал можно открыть только по пригласительной ссылке.',
     openChannelBtn: 'Открыть',
@@ -160,7 +160,7 @@ const TRANSLATIONS = {
     editChannelBtn: 'Редактировать канал',
     joinChannelBtn: 'Подписаться на канал',
     leaveChannelBtn: 'Выйти из канала',
-    channelAccessHint: 'Нажми «Подписаться на канал», чтобы получать новые посты в свой список каналов.',
+    channelAccessHint: 'Нажми «Подписаться на канал», чтобы получать новые посты в свой список чатов.',
     privateChannelToggle: 'Приватный канал (только по ссылке)',
     privateChannelHint: 'Не отображается в поиске по названию — вход только по уникальной ссылке или QR-коду.',
     publicChannelHint: 'Виден в поиске по названию и доступен по пригласительной ссылке.',
@@ -285,7 +285,7 @@ const TRANSLATIONS = {
     loginBtn: 'Sign in to QVEX',
     hasAccount: 'Already have an account? Sign in',
     noAccount: 'No account yet? Register',
-    chats: 'Direct',
+    chats: 'Chats',
     channels: 'Channels',
     profileNav: 'Profile',
     settingsNav: 'Settings',
@@ -295,7 +295,7 @@ const TRANSLATIONS = {
     searchChannelsPlaceholder: 'Search public channels by name or link...',
     unifiedSearchPlaceholder: 'Search people, @users & channels...',
     createChannel: 'Create channel',
-    noChats: 'Vex is waiting for your first chats! Search for a friend by @username above.',
+    noChats: 'Vex is waiting for your first chats! Search for a friend by @username or a channel above.',
     noChannels: 'You have not joined any channels yet. Create your own or search for a public channel above!',
     noChannelsFound: 'No public channels found. Private channels can only be opened via an invite link.',
     openChannelBtn: 'Open',
@@ -313,7 +313,7 @@ const TRANSLATIONS = {
     editChannelBtn: 'Edit Channel',
     joinChannelBtn: 'Subscribe to Channel',
     leaveChannelBtn: 'Leave Channel',
-    channelAccessHint: 'Tap "Subscribe to Channel" to keep it in your channel list.',
+    channelAccessHint: 'Tap "Subscribe to Channel" to keep it in your chat list.',
     privateChannelToggle: 'Private channel (invite link only)',
     privateChannelHint: 'Hidden from name search — accessible only via unique invite link or QR code.',
     publicChannelHint: 'Discoverable by name in search and via invite link.',
@@ -1326,8 +1326,7 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Чаты, каналы, непрочитанные и метки очистки ("удалить у себя")
-  const [tab, setTab] = useState<'chats' | 'channels'>('chats');
+  // Единый список чатов и каналов, непрочитанные и метки очистки ("удалить у себя")
   const [rooms, setRooms] = useState<any[]>([]);
   const [activeRoom, setActiveRoom] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -2283,7 +2282,6 @@ export default function App() {
         });
       }
 
-      setTab('channels');
       await openRoom({ ...ch, lastMessage: null, unreadCount: 0 });
       loadRooms();
     };
@@ -2655,6 +2653,7 @@ export default function App() {
     return { lastMessage, unreadCount };
   };
 
+  // Единая загрузка всех личных чатов и каналов в общий список
   const loadRooms = async (overrideReadMap?: Record<string, string>) => {
     if (!session?.user?.id) return;
     const latestStoredMap = readLastReadMapFromStorage(session.user.id);
@@ -2671,130 +2670,118 @@ export default function App() {
     };
     clearedAtMapRef.current = latestClearedMap;
 
-    if (tab === 'channels') {
-      const [{ data: memberChannels }, { data: ownedChannels }] = await Promise.all([
-        supabase
-          .from('room_members')
-          .select('room_id, rooms(*)')
-          .eq('user_id', session.user.id),
-        supabase
-          .from('rooms')
-          .select('*')
-          .eq('is_channel', true)
-          .eq('owner_id', session.user.id),
-      ]);
-
-      const channelMap = new Map<string, any>();
-      (memberChannels || []).forEach((item: any) => {
-        if (item.rooms && item.rooms.is_channel) {
-          channelMap.set(item.rooms.id, item.rooms);
-        }
-      });
-      (ownedChannels || []).forEach((ch: any) => {
-        channelMap.set(ch.id, ch);
-      });
-
-      const userChannels = Array.from(channelMap.values()).sort(
-        (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
-      );
-
-      const nextUnread: Record<string, number> = {};
-      const enriched = await Promise.all(
-        userChannels.map(async (ch) => {
-          const { lastMessage, unreadCount } = await loadRoomStats(ch.id, effectiveReadMap);
-          const isOpenNow = activeRoomRef.current?.id === ch.id && !document.hidden;
-          if (isOpenNow && lastMessage?.created_at) {
-            markRoomAsRead(ch.id, lastMessage.created_at);
-          }
-          const count = isOpenNow ? 0 : unreadCount;
-          nextUnread[ch.id] = count;
-          return { ...ch, lastMessage, unreadCount: count };
-        })
-      );
-      setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
-      setRooms(enriched);
-    } else {
-      const { data: memberRooms } = await supabase
+    const [{ data: memberRooms }, { data: ownedChannels }] = await Promise.all([
+      supabase
         .from('room_members')
         .select('room_id, rooms(*)')
-        .eq('user_id', session.user.id);
+        .eq('user_id', session.user.id),
+      supabase
+        .from('rooms')
+        .select('*')
+        .eq('is_channel', true)
+        .eq('owner_id', session.user.id),
+    ]);
 
-      const list: any[] = [];
-      const nextUnread: Record<string, number> = {};
-      if (memberRooms) {
-        for (const item of memberRooms) {
-          const r: any = item.rooms;
-          if (r && !r.is_channel) {
-            const { data: others } = await supabase
-              .from('room_members')
-              .select('profiles(*)')
-              .eq('room_id', r.id)
-              .neq('user_id', session.user.id);
-            const peer = others?.[0]?.profiles;
-            const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
+    const roomMap = new Map<string, any>();
+    (memberRooms || []).forEach((item: any) => {
+      if (item.rooms) {
+        roomMap.set(item.rooms.id, item.rooms);
+      }
+    });
+    (ownedChannels || []).forEach((ch: any) => {
+      roomMap.set(ch.id, ch);
+    });
 
-            const clearedAtIso = latestClearedMap[r.id];
-            if (clearedAtIso) {
-              const clearedMs = new Date(clearedAtIso).getTime();
-              const lastMsgMs = lastMessage?.created_at ? new Date(lastMessage.created_at).getTime() : 0;
-              if (lastMsgMs <= clearedMs) {
-                nextUnread[r.id] = 0;
-                continue;
-              }
-            }
+    const uniqueRooms = Array.from(roomMap.values());
+    const nextUnread: Record<string, number> = {};
+    const list: any[] = [];
 
-            const isOpenNow = activeRoomRef.current?.id === r.id && !document.hidden;
-            if (isOpenNow && lastMessage?.created_at) {
-              markRoomAsRead(r.id, lastMessage.created_at);
-            }
-            const count = isOpenNow ? 0 : unreadCount;
-            nextUnread[r.id] = count;
-            list.push({ ...r, peer, lastMessage, unreadCount: count });
+    for (const r of uniqueRooms) {
+      if (r.is_channel) {
+        const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
+        const isOpenNow = activeRoomRef.current?.id === r.id && !document.hidden;
+        if (isOpenNow && lastMessage?.created_at) {
+          markRoomAsRead(r.id, lastMessage.created_at);
+        }
+        const count = isOpenNow ? 0 : unreadCount;
+        nextUnread[r.id] = count;
+        list.push({ ...r, lastMessage, unreadCount: count });
+      } else {
+        const { data: others } = await supabase
+          .from('room_members')
+          .select('profiles(*)')
+          .eq('room_id', r.id)
+          .neq('user_id', session.user.id);
+        const peer = others?.[0]?.profiles;
+        const { lastMessage, unreadCount } = await loadRoomStats(r.id, effectiveReadMap);
+
+        const clearedAtIso = latestClearedMap[r.id];
+        if (clearedAtIso) {
+          const clearedMs = new Date(clearedAtIso).getTime();
+          const lastMsgMs = lastMessage?.created_at ? new Date(lastMessage.created_at).getTime() : 0;
+          if (lastMsgMs <= clearedMs) {
+            nextUnread[r.id] = 0;
+            continue;
           }
         }
-      }
-      setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
-      setRooms(list);
 
-      const pendingRoomId = localStorage.getItem('qvex_open_room_id');
-      if (pendingRoomId) {
-        localStorage.removeItem('qvex_open_room_id');
-        const foundRoom = list.find((r) => r.id === pendingRoomId);
-        if (foundRoom) {
-          openRoom(foundRoom);
+        const isOpenNow = activeRoomRef.current?.id === r.id && !document.hidden;
+        if (isOpenNow && lastMessage?.created_at) {
+          markRoomAsRead(r.id, lastMessage.created_at);
         }
+        const count = isOpenNow ? 0 : unreadCount;
+        nextUnread[r.id] = count;
+        list.push({ ...r, peer, lastMessage, unreadCount: count });
       }
+    }
 
-      const pendingInvite = localStorage.getItem('qvex_invite_add');
-      if (pendingInvite) {
-        localStorage.removeItem('qvex_invite_add');
-        const alreadyInList = list.find((r) => r.peer?.username === pendingInvite);
-        if (alreadyInList) {
-          openRoom(alreadyInList);
-        } else {
-          const { data: targetUser } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('username', pendingInvite)
-            .neq('id', session.user.id)
-            .maybeSingle();
+    list.sort((a, b) => {
+      const aTime = new Date(a.lastMessage?.created_at || a.created_at || 0).getTime();
+      const bTime = new Date(b.lastMessage?.created_at || b.created_at || 0).getTime();
+      return bTime - aTime;
+    });
 
-          if (targetUser) {
-            const { data: newRoom } = await supabase
-              .from('rooms')
-              .insert({ is_channel: false, owner_id: session.user.id })
-              .select()
-              .single();
+    setUnreadByRoom((prev) => ({ ...prev, ...nextUnread }));
+    setRooms(list);
 
-            if (newRoom) {
-              await supabase.from('room_members').insert([
-                { room_id: newRoom.id, user_id: session.user.id, role: 'admin' },
-                { room_id: newRoom.id, user_id: targetUser.id, role: 'member' },
-              ]);
-              const roomObj = { ...newRoom, peer: targetUser, lastMessage: null, unreadCount: 0 };
-              setRooms((prev) => [roomObj, ...prev]);
-              openRoom(roomObj);
-            }
+    const pendingRoomId = localStorage.getItem('qvex_open_room_id');
+    if (pendingRoomId) {
+      localStorage.removeItem('qvex_open_room_id');
+      const foundRoom = list.find((r) => r.id === pendingRoomId);
+      if (foundRoom) {
+        openRoom(foundRoom);
+      }
+    }
+
+    const pendingInvite = localStorage.getItem('qvex_invite_add');
+    if (pendingInvite) {
+      localStorage.removeItem('qvex_invite_add');
+      const alreadyInList = list.find((r) => !r.is_channel && r.peer?.username === pendingInvite);
+      if (alreadyInList) {
+        openRoom(alreadyInList);
+      } else {
+        const { data: targetUser } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('username', pendingInvite)
+          .neq('id', session.user.id)
+          .maybeSingle();
+
+        if (targetUser) {
+          const { data: newRoom } = await supabase
+            .from('rooms')
+            .insert({ is_channel: false, owner_id: session.user.id })
+            .select()
+            .single();
+
+          if (newRoom) {
+            await supabase.from('room_members').insert([
+              { room_id: newRoom.id, user_id: session.user.id, role: 'admin' },
+              { room_id: newRoom.id, user_id: targetUser.id, role: 'member' },
+            ]);
+            const roomObj = { ...newRoom, peer: targetUser, lastMessage: null, unreadCount: 0 };
+            setRooms((prev) => [roomObj, ...prev]);
+            openRoom(roomObj);
           }
         }
       }
@@ -2805,7 +2792,7 @@ export default function App() {
     if (!session?.user?.id) return;
     const savedMap = readLastReadMapFromStorage(session.user.id);
     loadRooms(savedMap);
-  }, [session?.user?.id, tab]);
+  }, [session?.user?.id]);
 
   // Глобальный слушатель входящих сообщений и обновлений статуса прочтения
   useEffect(() => {
@@ -3016,7 +3003,7 @@ export default function App() {
     setSearchResults([]);
     setChannelSearchResults([]);
 
-    const existing = rooms.find((r) => r.peer?.id === peer.id);
+    const existing = rooms.find((r) => !r.is_channel && r.peer?.id === peer.id);
     if (existing) {
       openRoom(existing);
       return;
@@ -3080,7 +3067,6 @@ export default function App() {
       setChannelDesc('');
       setChannelIsPrivate(false);
       setShowCreateChannel(false);
-      setTab('channels');
       await loadRooms();
       await openRoom({ ...newRoom, lastMessage: null, unreadCount: 0 });
     }
@@ -3210,7 +3196,13 @@ export default function App() {
     if (inserted) {
       markRoomAsRead(activeRoom.id, inserted.created_at || new Date().toISOString());
       setRooms((prev) =>
-        prev.map((r) => (r.id === activeRoom.id ? { ...r, lastMessage: inserted, unreadCount: 0 } : r))
+        prev
+          .map((r) => (r.id === activeRoom.id ? { ...r, lastMessage: inserted, unreadCount: 0 } : r))
+          .sort((a, b) => {
+            const aTime = new Date(a.lastMessage?.created_at || a.created_at || 0).getTime();
+            const bTime = new Date(b.lastMessage?.created_at || b.created_at || 0).getTime();
+            return bTime - aTime;
+          })
       );
     }
 
@@ -3610,8 +3602,9 @@ export default function App() {
                               <Avatar profile={ch} size="sm" />
                               <div className="min-w-0">
                                 <div className="font-medium truncate flex items-center gap-1.5">
-                                  <span>{ch.name}</span>
-                                  {ch.is_private && <Lock size={12} className={textSecondary} />}
+                                  <Radio size={13} className={`${textSecondary} shrink-0`} />
+                                  <span className="truncate">{ch.name}</span>
+                                  {ch.is_private && <Lock size={12} className={`${textSecondary} shrink-0`} />}
                                 </div>
                                 <div className={`text-xs ${textSecondary} truncate`}>
                                   {ch.description || (ch.is_private ? t.privateChannel : t.publicChannel)}
@@ -3692,12 +3685,12 @@ export default function App() {
           ))}
         </div>
 
-        {/* Список диалогов / каналов */}
+        {/* Единый список диалогов и каналов */}
         <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
           {rooms.length === 0 && (
             <div className={`flex flex-col items-center text-center text-xs ${textMuted} mt-8 px-4 gap-3`}>
               <QvexMascot size={64} />
-              <p>{tab === 'chats' ? t.noChats : t.noChannels}</p>
+              <p>{t.noChats}</p>
             </div>
           )}
           {rooms.map((r) => {
@@ -3765,6 +3758,9 @@ export default function App() {
                           : 'font-medium'
                       }`}
                     >
+                      {r.is_channel && (
+                        <Radio size={13} className={`${textSecondary} shrink-0`} />
+                      )}
                       <span className="truncate">{title}</span>
                       {r.is_channel && r.is_private && (
                         <Lock size={12} className={`${textSecondary} shrink-0`} />
@@ -3853,16 +3849,15 @@ export default function App() {
           </div>
         )}
 
-        {/* Нижняя панель навигации */}
-        <div className={`px-2 py-2 border-t ${borderBase} ${bgSidebar} grid grid-cols-5 gap-1 shrink-0`}>
+        {/* Нижняя панель навигации (4 кнопки без отдельной вкладки каналов) */}
+        <div className={`px-2 py-2 border-t ${borderBase} ${bgSidebar} grid grid-cols-4 gap-1 shrink-0`}>
           <button
             onClick={() => {
-              setTab('chats');
               setActiveRoom(null);
               activeRoomRef.current = null;
             }}
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
-              tab === 'chats'
+              !activeRoom
                 ? isLight
                   ? 'bg-black/[0.06] text-slate-900'
                   : 'bg-white/[0.08] text-white'
@@ -3871,24 +3866,6 @@ export default function App() {
           >
             <MessageSquare size={18} strokeWidth={1.75} />
             <span className="truncate max-w-full">{t.chats}</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setTab('channels');
-              setActiveRoom(null);
-              activeRoomRef.current = null;
-            }}
-            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
-              tab === 'channels'
-                ? isLight
-                  ? 'bg-black/[0.06] text-slate-900'
-                  : 'bg-white/[0.08] text-white'
-                : `${textSecondary} ${hoverSurface}`
-            }`}
-          >
-            <Radio size={18} strokeWidth={1.75} />
-            <span className="truncate max-w-full">{t.channels}</span>
           </button>
 
           <button
@@ -4013,17 +3990,15 @@ export default function App() {
                     />
                   )}
                   <div className="min-w-0">
-                    <div className="font-semibold text-sm flex items-center gap-2">
+                    <div className="font-semibold text-sm flex items-center gap-1.5">
+                      {activeRoom.is_channel && (
+                        <Radio size={14} className={`${textSecondary} shrink-0`} />
+                      )}
                       <span className="truncate">
                         {activeRoom.is_channel ? activeRoom.name : activeRoom.peer?.display_name || `@${activeRoom.peer?.username}`}
                       </span>
-                      {activeRoom.is_channel && (
-                        <span
-                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md flex items-center gap-1 shrink-0 ${bgSubCard} ${textSecondary}`}
-                        >
-                          {activeRoom.is_private && <Lock size={10} />}
-                          {t.channelBadge}
-                        </span>
+                      {activeRoom.is_channel && activeRoom.is_private && (
+                        <Lock size={12} className={`${textSecondary} shrink-0`} />
                       )}
                     </div>
                     <div className="text-xs flex items-center gap-1.5">
@@ -4748,10 +4723,13 @@ export default function App() {
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div className={`font-semibold text-sm truncate ${textPrimary}`}>
-                    {roomActionTarget.is_channel
-                      ? roomActionTarget.name
-                      : roomActionTarget.peer?.display_name || `@${roomActionTarget.peer?.username}`}
+                  <div className={`font-semibold text-sm truncate ${textPrimary} flex items-center gap-1.5`}>
+                    {roomActionTarget.is_channel && <Radio size={13} className={`${textSecondary} shrink-0`} />}
+                    <span className="truncate">
+                      {roomActionTarget.is_channel
+                        ? roomActionTarget.name
+                        : roomActionTarget.peer?.display_name || `@${roomActionTarget.peer?.username}`}
+                    </span>
                   </div>
                   <div className={`text-[11px] ${textSecondary}`}>
                     {isRoomMuted(roomActionTarget.id)
@@ -5137,8 +5115,9 @@ export default function App() {
                 borderClass={isLight ? 'border-white' : 'border-[#161920]'}
               />
 
-              <h3 className={`font-bold text-xl ${textPrimary} mt-3 leading-tight`}>
-                {viewedChannel.name}
+              <h3 className={`font-bold text-xl ${textPrimary} mt-3 leading-tight flex items-center gap-1.5`}>
+                <Radio size={17} className={`${textSecondary} shrink-0`} />
+                <span>{viewedChannel.name}</span>
               </h3>
 
               <div className={`text-xs ${textSecondary} mt-1 flex items-center gap-1.5`}>
@@ -5931,9 +5910,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => storyFileInputRef.current?.click()}
-                className={`w-full h-44 rounded-2xl border-2 border-dashed ${borderStrong} ${bgSubCard} flex flex-col items-center justify-center gap-2 ${textSecondary} hover:opacity-85 transition`}
+                className={`w-full h-44 rounded-2xl border border-dashed ${borderStrong} ${bgSubCard} flex flex-col items-center justify-center gap-2 ${textSecondary} hover:opacity-80 transition`}
               >
-                <ImageIcon size={28} />
+                <Camera size={28} />
                 <span className="text-xs font-medium">
                   {lang === 'ru' ? 'Выбрать фото или видео' : 'Choose photo or video'}
                 </span>
@@ -5942,10 +5921,10 @@ export default function App() {
 
             <input
               type="text"
-              placeholder={lang === 'ru' ? 'Подпись к истории (необязательно)...' : 'Caption (optional)...'}
+              placeholder={lang === 'ru' ? 'Подпись к истории (необязательно)...' : 'Add a caption (optional)...'}
               value={storyCaption}
               onChange={(e) => setStoryCaption(e.target.value)}
-              className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+              className={`w-full ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
             />
 
             <button
@@ -5955,40 +5934,30 @@ export default function App() {
                 isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
               }`}
             >
-              {isUploadingStory ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  <span>{lang === 'ru' ? 'Публикация...' : 'Publishing...'}</span>
-                </>
-              ) : (
-                <span>{lang === 'ru' ? 'Опубликовать историю' : 'Publish Story'}</span>
-              )}
+              {isUploadingStory && <Loader2 size={16} className="animate-spin" />}
+              <span>{lang === 'ru' ? 'Опубликовать историю' : 'Share Story'}</span>
             </button>
           </form>
         </div>
       )}
 
-      {/* ПРОСМОТРЩИК ИСТОРИЙ (С АВТОПРОКРУТКОЙ, ЗАКРЕПЛЕНИЕМ И АРХИВОМ) */}
-      {activeStoryList && activeStoryList[activeStoryIndex] && (() => {
-        const currentStory = activeStoryList[activeStoryIndex];
-        const canDeleteStory =
-          currentStory.user_id === session.user.id ||
-          currentStory.room?.owner_id === session.user.id;
-        return (
+      {/* ПРОСМОТРЩИК ИСТОРИЙ (С ЗАКРЕПЛЕНИЕМ, АРХИВОМ, УДАЛЕНИЕМ И ТАЙМЕРОМ) */}
+      {activeStoryList && activeStoryList[activeStoryIndex] && (
+        <div
+          onClick={() => setActiveStoryList(null)}
+          className="fixed inset-0 bg-black/95 flex items-center justify-center p-2 sm:p-4 z-50"
+        >
           <div
-            onClick={() => setActiveStoryList(null)}
-            className="fixed inset-0 bg-black/95 flex items-center justify-center p-2 sm:p-4 z-50"
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-sm h-[85vh] max-h-[760px] rounded-3xl overflow-hidden bg-black flex flex-col justify-between shadow-2xl"
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md h-[88vh] max-h-[780px] rounded-3xl overflow-hidden bg-[#0c0e13] flex flex-col justify-between shadow-2xl"
-            >
-              {/* Индикаторы прогресса */}
-              <div className="absolute top-3 left-3 right-3 z-20 flex gap-1">
+            {/* Полоски прогресса и заголовок */}
+            <div className="absolute top-0 left-0 right-0 z-20 p-3 bg-gradient-to-b from-black/80 to-transparent space-y-2.5">
+              <div className="flex gap-1">
                 {activeStoryList.map((st, idx) => (
-                  <div key={st.id} className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden">
+                  <div key={st.id} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">
                     <div
-                      className="h-full bg-white transition-all duration-75"
+                      className="h-full bg-white transition-[width] duration-75 ease-linear"
                       style={{
                         width:
                           idx < activeStoryIndex
@@ -6002,46 +5971,36 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Шапка истории */}
-              <div className="relative z-20 pt-7 px-4 pb-3 bg-gradient-to-b from-black/75 to-transparent flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
-                    <span>{activeStoryTitle}</span>
-                    {currentStory.is_pinned && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/80 text-white font-medium flex items-center gap-0.5">
-                        <Pin size={10} /> {lang === 'ru' ? 'Закреплена' : 'Pinned'}
-                      </span>
-                    )}
-                    {currentStory.is_archived && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-medium">
-                        {lang === 'ru' ? 'Архив' : 'Archive'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-gray-300">
-                    {new Date(currentStory.created_at).toLocaleString([], {
-                      day: 'numeric',
-                      month: 'short',
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex items-center gap-2">
+                  <div className="text-white text-sm font-semibold truncate">{activeStoryTitle}</div>
+                  {activeStoryList[activeStoryIndex].is_pinned && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/80 text-white font-medium shrink-0">
+                      {lang === 'ru' ? 'Закреплено' : 'Pinned'}
+                    </span>
+                  )}
+                  <span className="text-white/70 text-[11px] shrink-0">
+                    {new Date(activeStoryList[activeStoryIndex].created_at).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
-                  </div>
+                  </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  {canDeleteStory && (
+                  {activeStoryList[activeStoryIndex].user_id === session?.user?.id && (
                     <>
                       <button
                         type="button"
-                        onClick={() => handleTogglePinStory(currentStory)}
+                        onClick={() => handleTogglePinStory(activeStoryList[activeStoryIndex])}
                         title={
-                          currentStory.is_pinned
-                            ? lang === 'ru' ? 'Открепить историю' : 'Unpin story'
-                            : lang === 'ru' ? 'Закрепить в профиле (не исчезнет)' : 'Pin to profile'
+                          activeStoryList[activeStoryIndex].is_pinned
+                            ? lang === 'ru' ? 'Открепить из профиля' : 'Unpin from profile'
+                            : lang === 'ru' ? 'Закрепить в профиле' : 'Pin to profile'
                         }
-                        className={`p-2 rounded-full transition ${
-                          currentStory.is_pinned
-                            ? 'bg-sky-500 text-white'
-                            : 'text-white/80 hover:text-white hover:bg-white/15'
+                        className={`p-1.5 rounded-full transition ${
+                          activeStoryList[activeStoryIndex].is_pinned
+                            ? 'text-sky-400 bg-white/15'
+                            : 'text-white/80 hover:text-white'
                         }`}
                       >
                         <Pin size={16} />
@@ -6049,15 +6008,15 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={() => handleToggleArchiveStory(currentStory)}
+                        onClick={() => handleToggleArchiveStory(activeStoryList[activeStoryIndex])}
                         title={
-                          currentStory.is_archived
-                            ? lang === 'ru' ? 'Восстановить из архива' : 'Restore from archive'
-                            : lang === 'ru' ? 'В архив' : 'Archive'
+                          activeStoryList[activeStoryIndex].is_archived
+                            ? lang === 'ru' ? 'Вернуть из архива' : 'Restore from archive'
+                            : lang === 'ru' ? 'В архив' : 'Move to archive'
                         }
-                        className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition"
+                        className="p-1.5 rounded-full text-white/80 hover:text-white transition"
                       >
-                        {currentStory.is_archived ? (
+                        {activeStoryList[activeStoryIndex].is_archived ? (
                           <ArchiveRestore size={16} />
                         ) : (
                           <Archive size={16} />
@@ -6066,9 +6025,9 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={() => handleDeleteStory(currentStory.id)}
+                        onClick={() => handleDeleteStory(activeStoryList[activeStoryIndex].id)}
                         title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
-                        className="p-2 rounded-full text-white/80 hover:text-red-400 hover:bg-white/10 transition"
+                        className="p-1.5 rounded-full text-white/80 hover:text-red-400 transition"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -6077,57 +6036,59 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveStoryList(null)}
-                    className="p-2 rounded-full text-white/85 hover:text-white hover:bg-white/10 transition"
+                    className="p-1.5 rounded-full text-white/80 hover:text-white transition"
                   >
                     <X size={20} />
                   </button>
                 </div>
               </div>
+            </div>
 
-              {/* Медиа контент */}
-              <div className="absolute inset-0 flex items-center justify-center bg-black">
-                {currentStory.media_type === 'video' ? (
-                  <video
-                    key={currentStory.id}
-                    src={currentStory.media_url}
-                    autoPlay
-                    playsInline
-                    controls
-                    onTimeUpdate={(e) => {
-                      const v = e.currentTarget;
-                      if (v.duration > 0) {
-                        setStoryProgress(Math.min(100, (v.currentTime / v.duration) * 100));
-                      }
-                    }}
-                    onEnded={() => {
-                      if (activeStoryIndex < activeStoryList.length - 1) {
-                        setActiveStoryIndex((idx) => idx + 1);
-                      } else {
-                        setActiveStoryList(null);
-                      }
-                    }}
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <img
-                    src={currentStory.media_url}
-                    alt="story"
-                    className="w-full h-full object-contain"
-                  />
-                )}
-              </div>
+            {/* Медиа */}
+            <div className="flex-1 flex items-center justify-center bg-black relative">
+              {activeStoryList[activeStoryIndex].media_type === 'video' ? (
+                <video
+                  key={activeStoryList[activeStoryIndex].id}
+                  src={activeStoryList[activeStoryIndex].media_url}
+                  autoPlay
+                  playsInline
+                  controls
+                  onTimeUpdate={(e) => {
+                    const v = e.currentTarget;
+                    if (v.duration > 0) {
+                      setStoryProgress(Math.min(100, (v.currentTime / v.duration) * 100));
+                    }
+                  }}
+                  onEnded={() => {
+                    if (activeStoryIndex < activeStoryList.length - 1) {
+                      setActiveStoryIndex((idx) => idx + 1);
+                    } else {
+                      setActiveStoryList(null);
+                    }
+                  }}
+                  className="max-h-full max-w-full object-contain"
+                />
+              ) : (
+                <img
+                  key={activeStoryList[activeStoryIndex].id}
+                  src={activeStoryList[activeStoryIndex].media_url}
+                  alt="story"
+                  className="max-h-full max-w-full object-contain"
+                />
+              )}
 
               {/* Невидимые зоны переключения влево/вправо */}
-              {currentStory.media_type !== 'video' && (
-                <div className="absolute inset-y-20 inset-x-0 z-10 flex">
+              {activeStoryList[activeStoryIndex].media_type !== 'video' && (
+                <>
                   <button
                     type="button"
-                    onClick={() => setActiveStoryIndex((idx) => Math.max(0, idx - 1))}
-                    className="w-1/2 h-full cursor-pointer"
                     aria-label="Prev story"
+                    onClick={() => setActiveStoryIndex((idx) => Math.max(0, idx - 1))}
+                    className="absolute inset-y-16 left-0 w-1/3"
                   />
                   <button
                     type="button"
+                    aria-label="Next story"
                     onClick={() => {
                       if (activeStoryIndex < activeStoryList.length - 1) {
                         setActiveStoryIndex((idx) => idx + 1);
@@ -6135,30 +6096,27 @@ export default function App() {
                         setActiveStoryList(null);
                       }
                     }}
-                    className="w-1/2 h-full cursor-pointer"
-                    aria-label="Next story"
+                    className="absolute inset-y-16 right-0 w-1/3"
                   />
-                </div>
-              )}
-
-              {/* Подпись снизу */}
-              {currentStory.caption && (
-                <div className="relative z-20 p-5 pt-10 bg-gradient-to-t from-black/85 to-transparent text-center">
-                  <p className="text-sm text-white leading-relaxed drop-shadow">
-                    {currentStory.caption}
-                  </p>
-                </div>
+                </>
               )}
             </div>
-          </div>
-        );
-      })()}
 
-      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО (ЛАЙТБОКС) */}
+            {/* Подпись снизу */}
+            {activeStoryList[activeStoryIndex].caption && (
+              <div className="absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/85 to-transparent text-white text-sm text-center">
+                {activeStoryList[activeStoryIndex].caption}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ПРОСМОТР ФОТО НА ВЕСЬ ЭКРАН (LIGHTBOX) */}
       {lightboxImageUrl && (
         <div
           onClick={() => setLightboxImageUrl(null)}
-          className="fixed inset-0 bg-black/92 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <button
             onClick={() => setLightboxImageUrl(null)}
@@ -6170,19 +6128,76 @@ export default function App() {
             src={lightboxImageUrl}
             alt="fullscreen"
             onClick={(e) => e.stopPropagation()}
-            className="max-w-full max-h-[90vh] rounded-2xl object-contain shadow-2xl"
+            className="max-h-[90vh] max-w-[95vw] rounded-xl object-contain"
           />
+        </div>
+      )}
+
+      {/* МОДАЛКА УСТАНОВКИ НА ПК И ТЕЛЕФОН */}
+      {showInstallModal && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md space-y-5 relative shadow-2xl`}>
+            <button
+              onClick={() => setShowInstallModal(false)}
+              className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+            >
+              <X size={18} />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <QvexLogo size={42} />
+              <div>
+                <h3 className={`font-bold text-lg ${textPrimary}`}>{t.installModalTitle}</h3>
+                <p className={`text-xs ${textSecondary}`}>{t.installModalDesc}</p>
+              </div>
+            </div>
+
+            {deferredPrompt && (
+              <button
+                onClick={handleInstallClick}
+                className={`w-full font-semibold py-3 rounded-2xl flex items-center justify-center gap-2 transition ${
+                  isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
+                }`}
+              >
+                <Download size={16} /> {t.installNowBtn}
+              </button>
+            )}
+
+            <div className="space-y-3">
+              <div className={`${bgSubCard} rounded-2xl p-4`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1.5`}>
+                  <Monitor size={16} className={textSecondary} /> {t.installPcTitle}
+                </div>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>
+                  {t.installPcSteps}
+                </p>
+              </div>
+
+              <div className={`${bgSubCard} rounded-2xl p-4`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1.5`}>
+                  <Smartphone size={16} className={textSecondary} /> {t.installPhoneTitle}
+                </div>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>
+                  {t.installPhoneSteps}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ОКНО НАСТРОЕК */}
       {showSettingsModal && (
-        <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md space-y-5 relative shadow-2xl max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowSettingsModal(false)} className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md space-y-5 relative max-h-[90vh] overflow-y-auto shadow-2xl`}>
+            <button
+              onClick={() => setShowSettingsModal(false)}
+              className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+            >
               <X size={18} />
             </button>
-            <h3 className={`font-bold text-lg flex items-center gap-2 ${textPrimary}`}>
+
+            <h3 className={`font-bold text-lg ${textPrimary} flex items-center gap-2`}>
               <Settings size={18} className={textSecondary} /> {t.settingsTitle}
             </h3>
 
@@ -6222,7 +6237,7 @@ export default function App() {
                   <button
                     key={item.id}
                     onClick={() => setTheme(item.id)}
-                    className={`py-2.5 px-2 rounded-xl text-[11px] font-medium transition ${
+                    className={`py-2.5 px-2 rounded-xl text-xs font-medium transition ${
                       theme === item.id
                         ? isLight
                           ? 'bg-slate-900 text-white'
@@ -6263,10 +6278,10 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between`}>
+            <div className={`flex items-center justify-between p-3.5 ${bgSubCard} rounded-2xl`}>
               <div>
-                <div className={`flex items-center gap-2 text-xs font-medium ${textPrimary}`}>
-                  <Volume2 size={14} /> {t.soundLabel}
+                <div className={`flex items-center gap-2 text-sm font-medium ${textPrimary}`}>
+                  <Volume2 size={15} className={textSecondary} /> {t.soundLabel}
                 </div>
                 <div className={`text-[11px] ${textSecondary} mt-0.5`}>{t.soundDesc}</div>
               </div>
@@ -6292,10 +6307,10 @@ export default function App() {
               </button>
             </div>
 
-            <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between`}>
+            <div className={`flex items-center justify-between p-3.5 ${bgSubCard} rounded-2xl`}>
               <div>
-                <div className={`flex items-center gap-2 text-xs font-medium ${textPrimary}`}>
-                  <SmartphoneNfc size={14} /> {t.vibrateLabel}
+                <div className={`flex items-center gap-2 text-sm font-medium ${textPrimary}`}>
+                  <SmartphoneNfc size={15} className={textSecondary} /> {t.vibrateLabel}
                 </div>
                 <div className={`text-[11px] ${textSecondary} mt-0.5`}>{t.vibrateDesc}</div>
               </div>
@@ -6321,27 +6336,29 @@ export default function App() {
               </button>
             </div>
 
-            <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between gap-3`}>
+            <div className={`flex items-center justify-between gap-3 p-3.5 ${bgSubCard} rounded-2xl`}>
               <div>
-                <div className={`flex items-center gap-2 text-xs font-medium ${textPrimary}`}>
-                  <BellRing size={14} /> {t.pushLabel}
+                <div className={`flex items-center gap-2 text-sm font-medium ${textPrimary}`}>
+                  <BellRing size={15} className={textSecondary} /> {t.pushLabel}
                 </div>
                 <div className={`text-[11px] ${textSecondary} mt-0.5`}>{t.pushDesc}</div>
               </div>
               {notifPermission === 'granted' ? (
-                <span className={`text-[11px] font-medium px-2.5 py-1 rounded-lg shrink-0 ${
-                  isLight ? 'bg-emerald-500/15 text-emerald-700' : 'bg-emerald-500/15 text-emerald-400'
-                }`}>
+                <span
+                  className={`text-[11px] px-2.5 py-1 rounded-lg font-medium shrink-0 ${
+                    isLight ? 'bg-emerald-500/15 text-emerald-700' : 'bg-emerald-500/15 text-emerald-400'
+                  }`}
+                >
                   {t.pushEnabled}
                 </span>
               ) : notifPermission === 'denied' ? (
-                <span className="text-[11px] text-red-400 shrink-0 text-right max-w-[110px]">
+                <span className="text-[11px] px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 shrink-0 text-right">
                   {t.pushBlocked}
                 </span>
               ) : (
                 <button
                   onClick={requestPushPermission}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0 ${
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 transition ${
                     isLight ? 'bg-slate-900 text-white hover:bg-slate-700' : 'bg-gray-100 text-black hover:bg-white'
                   }`}
                 >
@@ -6350,100 +6367,34 @@ export default function App() {
               )}
             </div>
 
-            <button
-              onClick={() => {
-                setShowSettingsModal(false);
-                openUnifiedProfile(profile);
-              }}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-between transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
-            >
-              <span className="flex items-center gap-2"><UserCog size={15} /> {t.editProfileShortcut}</span>
-              <span className={textSecondary}>→</span>
-            </button>
-
             {!isAppInstalled && (
               <button
-                onClick={() => {
-                  setShowSettingsModal(false);
-                  handleInstallClick();
-                }}
-                className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-between transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
+                onClick={() => { setShowSettingsModal(false); handleInstallClick(); }}
+                className={`w-full py-3 rounded-2xl ${bgSubCard} ${hoverSurface} text-sm ${textPrimary} flex items-center justify-center gap-2 transition`}
               >
-                <span className="flex items-center gap-2"><Download size={15} /> {t.downloadApp}</span>
-                <span className={textSecondary}>→</span>
+                <Download size={16} /> {t.downloadApp}
               </button>
             )}
 
             <button
-              onClick={() => {
-                setShowSettingsModal(false);
-                supabase.auth.signOut();
-              }}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition ${
-                isLight
-                  ? 'bg-red-50 hover:bg-red-100 text-red-600'
-                  : 'bg-red-500/10 hover:bg-red-500/20 text-red-300'
-              }`}
+              onClick={() => { setShowSettingsModal(false); openUnifiedProfile(profile); }}
+              className={`w-full py-3 rounded-2xl ${bgSubCard} ${hoverSurface} text-sm ${textPrimary} flex items-center justify-center gap-2 transition`}
             >
-              <LogOut size={15} /> {t.logout}
+              <UserCog size={16} /> {t.editProfileShortcut}
             </button>
           </div>
         </div>
       )}
 
-      {/* МОДАЛКА УСТАНОВКИ ПРИЛОЖЕНИЯ */}
-      {showInstallModal && (
-        <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md space-y-4 relative shadow-2xl`}>
-            <button onClick={() => setShowInstallModal(false)} className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>
-              <X size={18} />
-            </button>
-
-            <div className="flex items-center gap-3">
-              <QvexLogo size={42} />
-              <div>
-                <h3 className={`font-bold text-base ${textPrimary}`}>{t.installModalTitle}</h3>
-                <p className={`text-xs ${textSecondary}`}>{t.subtitle}</p>
-              </div>
-            </div>
-
-            <p className={`text-xs ${textSecondary} leading-relaxed`}>{t.installModalDesc}</p>
-
-            {deferredPrompt && (
-              <button
-                onClick={handleInstallClick}
-                className={`w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
-                  isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
-                }`}
-              >
-                <Download size={16} /> {t.installNowBtn}
-              </button>
-            )}
-
-            <div className="space-y-3">
-              <div className={`p-3.5 ${bgSubCard} rounded-2xl`}>
-                <div className={`flex items-center gap-2 text-xs font-semibold ${textPrimary}`}>
-                  <Monitor size={15} /> {t.installPcTitle}
-                </div>
-                <p className={`text-xs ${textSecondary} mt-1 leading-relaxed`}>{t.installPcSteps}</p>
-              </div>
-
-              <div className={`p-3.5 ${bgSubCard} rounded-2xl`}>
-                <div className={`flex items-center gap-2 text-xs font-semibold ${textPrimary}`}>
-                  <Smartphone size={15} /> {t.installPhoneTitle}
-                </div>
-                <p className={`text-xs ${textSecondary} mt-1 leading-relaxed`}>{t.installPhoneSteps}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ КАНАЛА */}
+      {/* МОДАЛКА СОЗДАНИЯ КАНАЛА */}
       {showCreateChannel && (
-        <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <form onSubmit={handleCreateChannel} className={`${bgModal} rounded-3xl p-6 w-full max-w-sm space-y-4 relative shadow-2xl`}>
-            <button type="button" onClick={() => setShowCreateChannel(false)} className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>
+            <button
+              type="button"
+              onClick={() => setShowCreateChannel(false)}
+              className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+            >
               <X size={18} />
             </button>
             <h3 className={`font-bold text-lg ${textPrimary}`}>{t.newChannelTitle}</h3>
@@ -6452,10 +6403,10 @@ export default function App() {
               <input
                 type="text"
                 required
-                placeholder="QVEX News"
+                placeholder="Например: QVEX News"
                 value={channelName}
                 onChange={(e) => setChannelName(e.target.value)}
-                className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                className={`w-full ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
               />
             </div>
             <div>
@@ -6464,11 +6415,11 @@ export default function App() {
                 placeholder={t.channelDescPlaceholder}
                 value={channelDesc}
                 onChange={(e) => setChannelDesc(e.target.value)}
-                className={`w-full ${bgInput} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none`}
+                className={`w-full ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
               />
             </div>
 
-            <div className={`p-3 ${bgSubCard} rounded-2xl flex items-center justify-between gap-3`}>
+            <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between gap-3`}>
               <div className="min-w-0">
                 <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
                   <Lock size={13} />
