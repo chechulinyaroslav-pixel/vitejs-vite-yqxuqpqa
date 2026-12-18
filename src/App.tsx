@@ -604,7 +604,7 @@ const QvexLogo = ({ size = 36 }: { size?: number }) => (
         <stop offset="100%" stopColor="#4b5563" />
       </linearGradient>
     </defs>
-    <rect width="100" height="100" rx="24" fill="#1c1e24" stroke="#2e323b" strokeWidth="2" />
+    <rect width="100" height="100" rx="24" fill="#1c1e24" />
     <path
       d="M50 22C34.536 22 22 34.536 22 50C22 65.464 34.536 78 50 78C55.4 78 60.45 76.47 64.73 73.81L58.5 67.58C55.93 69.12 53.06 70 50 70C38.954 70 30 61.046 30 50C30 38.954 38.954 30 50 30C61.046 30 70 38.954 70 50C70 53.06 69.12 55.93 67.58 58.5L73.81 64.73C76.47 60.45 78 55.4 78 50C78 34.536 65.464 22 50 22Z"
       fill="url(#metalGrad)"
@@ -769,7 +769,7 @@ const Avatar = ({
   profile,
   size = 'md',
   isOnline,
-  borderClass = 'border-[#13151a]',
+  borderClass = 'border-[#12141a]',
 }: {
   profile: any;
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -785,7 +785,7 @@ const Avatar = ({
       ? 'w-24 h-24 text-3xl'
       : 'w-10 h-10 text-sm';
   const dotSize = size === 'xl' || size === 'lg' ? 'w-4 h-4 border-2' : 'w-3 h-3 border-2';
-  const ringClass = size === 'xl' ? 'border-[3px] border-[#cbd5e1] shadow-xl' : 'border border-gray-500/70';
+  const ringClass = size === 'xl' ? 'border-[3px] border-white/20 shadow-xl' : '';
   const letter = (profile?.display_name || profile?.name || profile?.username || 'Q')[0]?.toUpperCase();
 
   return (
@@ -3324,20 +3324,20 @@ export default function App() {
 
   const pinnedMessage = [...visibleMessages].reverse().find((m) => m.is_pinned);
 
-  // Адаптивная палитра под 3 темы: Графит, OLED и Светлая сталь
-  const bgMain = isLight ? 'bg-[#e8ecf2]' : theme === 'oled' ? 'bg-black' : 'bg-[#0e0f12]';
-  const bgSidebar = isLight ? 'bg-[#f4f6f9]' : theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#13151a]';
-  const bgCard = isLight ? 'bg-white' : theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#14171e]';
-  const bgModal = isLight ? 'bg-[#f8fafc]' : 'bg-[#161920]';
-  const bgSubCard = isLight ? 'bg-[#edf1f6]' : 'bg-[#1e212b]';
-  const bgInput = isLight ? 'bg-white' : 'bg-[#1b1e25]';
-  const borderBase = isLight ? 'border-[#d2d8e2]' : 'border-[#23262f]';
-  const borderStrong = isLight ? 'border-[#c3cbd8]' : 'border-[#2c303c]';
+  // Мягкая минималистичная палитра под 3 темы: Графит, OLED и Светлая сталь
+  const bgMain = isLight ? 'bg-[#f1f3f6]' : theme === 'oled' ? 'bg-black' : 'bg-[#0e0f12]';
+  const bgSidebar = isLight ? 'bg-[#ffffff]' : theme === 'oled' ? 'bg-[#07080a]' : 'bg-[#12141a]';
+  const bgCard = isLight ? 'bg-white' : theme === 'oled' ? 'bg-[#0d0f12]' : 'bg-[#171a22]';
+  const bgModal = isLight ? 'bg-white' : 'bg-[#161920]';
+  const bgSubCard = isLight ? 'bg-black/[0.03]' : 'bg-white/[0.04]';
+  const bgInput = isLight ? 'bg-black/[0.04]' : 'bg-white/[0.05]';
+  const borderBase = isLight ? 'border-black/[0.06]' : 'border-white/[0.06]';
+  const borderStrong = isLight ? 'border-black/[0.08]' : 'border-white/[0.08]';
   const textPrimary = isLight ? 'text-slate-900' : 'text-gray-100';
-  const textSecondary = isLight ? 'text-slate-600' : 'text-gray-400';
-  const textMuted = isLight ? 'text-slate-500' : 'text-gray-500';
-  const hoverSurface = isLight ? 'hover:bg-[#e5eaf1]' : 'hover:bg-[#1e2129]';
-  const avatarRingBorder = isLight ? 'border-[#f4f6f9]' : theme === 'oled' ? 'border-[#07080a]' : 'border-[#13151a]';
+  const textSecondary = isLight ? 'text-slate-500' : 'text-gray-400';
+  const textMuted = isLight ? 'text-slate-400' : 'text-gray-500';
+  const hoverSurface = isLight ? 'hover:bg-black/[0.04]' : 'hover:bg-white/[0.06]';
+  const avatarRingBorder = isLight ? 'border-white' : theme === 'oled' ? 'border-[#07080a]' : 'border-[#12141a]';
   const msgFontClass = fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm';
 
   const isPeerOnline = (peerId?: string) => Boolean(peerId && onlineUserIds.includes(peerId));
@@ -3358,10 +3358,10 @@ export default function App() {
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0c0e] p-4">
-        <div className="w-full max-w-md bg-[#14161b] border border-[#262932] rounded-2xl p-8 shadow-2xl relative">
+        <div className="w-full max-w-md bg-[#14161b] rounded-3xl p-8 shadow-2xl relative">
           <button
             onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
-            className="absolute right-5 top-5 text-xs bg-[#1e2129] hover:bg-[#2a2e39] border border-[#323744] px-2.5 py-1 rounded-lg text-gray-300 flex items-center gap-1.5"
+            className="absolute right-5 top-5 text-xs bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1.5 rounded-xl text-gray-300 flex items-center gap-1.5 transition"
           >
             <Globe size={13} /> {lang.toUpperCase()}
           </button>
@@ -3375,37 +3375,37 @@ export default function App() {
           <form onSubmit={handleAuth} className="space-y-4">
             {isRegister && (
               <div>
-                <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">{t.nickname}</label>
+                <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1.5">{t.nickname}</label>
                 <input
                   type="text"
                   required
                   placeholder={t.nickPlaceholder}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-[#1c1f26] border border-[#2e323d] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-gray-400"
+                  className="w-full bg-white/[0.05] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:bg-white/[0.08] transition"
                 />
               </div>
             )}
             <div>
-              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">Email</label>
+              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1.5">Email</label>
               <input
                 type="email"
                 required
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#1c1f26] border border-[#2e323d] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-gray-400"
+                className="w-full bg-white/[0.05] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:bg-white/[0.08] transition"
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1">{t.password}</label>
+              <label className="block text-xs uppercase tracking-wider text-gray-400 mb-1.5">{t.password}</label>
               <input
                 type="password"
                 required
                 placeholder={t.passwordPlaceholder}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#1c1f26] border border-[#2e323d] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-gray-400"
+                className="w-full bg-white/[0.05] rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:bg-white/[0.08] transition"
               />
             </div>
 
@@ -3414,7 +3414,7 @@ export default function App() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-gray-200 to-gray-400 text-black font-semibold py-3 rounded-xl hover:opacity-90 transition"
+              className="w-full bg-gray-100 text-black font-semibold py-3 rounded-xl hover:bg-white transition"
             >
               {loading ? t.loading : isRegister ? t.createAccount : t.loginBtn}
             </button>
@@ -3422,7 +3422,7 @@ export default function App() {
 
           <button
             onClick={() => setIsRegister(!isRegister)}
-            className="w-full text-center text-sm text-gray-400 hover:text-gray-200 mt-5"
+            className="w-full text-center text-sm text-gray-400 hover:text-gray-200 mt-5 transition"
           >
             {isRegister ? t.hasAccount : t.noAccount}
           </button>
@@ -3430,7 +3430,7 @@ export default function App() {
           {!isAppInstalled && (
             <button
               onClick={handleInstallClick}
-              className="w-full mt-4 pt-4 border-t border-[#23262f] flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition"
+              className="w-full mt-4 pt-4 border-t border-white/[0.06] flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition"
             >
               <Download size={14} /> {t.downloadApp}
             </button>
@@ -3459,7 +3459,7 @@ export default function App() {
         {/* Единый поиск сверху + кнопка создания канала */}
         <div className={`p-3 border-b ${borderBase} relative`}>
           <div className="flex items-center gap-2">
-            <div className={`flex-1 flex items-center ${bgInput} border ${borderStrong} rounded-xl px-3 py-2`}>
+            <div className={`flex-1 flex items-center ${bgInput} rounded-xl px-3 py-2 transition`}>
               <Search size={16} className={`${textSecondary} mr-2 shrink-0`} />
               <input
                 type="text"
@@ -3486,11 +3486,11 @@ export default function App() {
             <button
               onClick={() => setShowCreateChannel(true)}
               title={t.createChannel}
-              className={`p-2.5 ${
+              className={`p-2.5 rounded-xl transition shrink-0 ${
                 isLight
-                  ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
-                  : 'bg-[#1e222b] hover:bg-[#282c37] border-[#323744] text-gray-100'
-              } border rounded-xl transition shrink-0`}
+                  ? 'bg-black/[0.04] hover:bg-black/[0.08] text-slate-700'
+                  : 'bg-white/[0.05] hover:bg-white/[0.1] text-gray-200'
+              }`}
             >
               <Plus size={16} />
             </button>
@@ -3499,8 +3499,8 @@ export default function App() {
           {searchQuery.trim() && (
             <div
               className={`absolute left-3 right-3 mt-1.5 ${
-                isLight ? 'bg-white border-[#c3cbd8]' : 'bg-[#1e2129] border-[#323744]'
-              } border rounded-xl shadow-2xl z-30 max-h-80 overflow-y-auto`}
+                isLight ? 'bg-white shadow-xl' : 'bg-[#1a1d26] shadow-2xl'
+              } rounded-2xl z-30 max-h-80 overflow-y-auto`}
             >
               {searchResults.length === 0 && channelSearchResults.length === 0 ? (
                 <div className={`px-3.5 py-3 text-xs ${textSecondary} text-center`}>
@@ -3520,16 +3520,14 @@ export default function App() {
                             setChannelSearchResults([]);
                             startDirectChat(u);
                           }}
-                          className={`w-full px-3 py-2 text-left text-sm ${
-                            isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
-                          } flex items-center justify-between gap-2.5 transition`}
+                          className={`w-full px-3 py-2 text-left text-sm ${hoverSurface} flex items-center justify-between gap-2.5 transition`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Avatar
                               profile={u}
                               size="sm"
                               isOnline={isPeerOnline(u.id)}
-                              borderClass={isLight ? 'border-white' : 'border-[#1e2129]'}
+                              borderClass={isLight ? 'border-white' : 'border-[#1a1d26]'}
                             />
                             <div className="min-w-0">
                               <div className="font-medium truncate">
@@ -3541,9 +3539,7 @@ export default function App() {
                             </div>
                           </div>
                           <span
-                            className={`text-[11px] px-2 py-0.5 rounded-md ${
-                              isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
-                            } shrink-0`}
+                            className={`text-[11px] px-2 py-0.5 rounded-lg ${bgSubCard} ${textSecondary} shrink-0`}
                           >
                             {lang === 'ru' ? 'Чат' : 'Chat'}
                           </span>
@@ -3563,9 +3559,7 @@ export default function App() {
                           <button
                             key={ch.id}
                             onClick={() => handleOpenSearchedChannel(ch)}
-                            className={`w-full px-3 py-2 text-left text-sm ${
-                              isLight ? 'hover:bg-slate-100' : 'hover:bg-[#2a2e39]'
-                            } flex items-center justify-between gap-2.5 transition`}
+                            className={`w-full px-3 py-2 text-left text-sm ${hoverSurface} flex items-center justify-between gap-2.5 transition`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <Avatar profile={ch} size="sm" />
@@ -3580,9 +3574,7 @@ export default function App() {
                               </div>
                             </div>
                             <span
-                              className={`text-[11px] px-2 py-0.5 rounded-md ${
-                                isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#282d3a] text-gray-300'
-                              } shrink-0`}
+                              className={`text-[11px] px-2 py-0.5 rounded-lg ${bgSubCard} ${textSecondary} shrink-0`}
                             >
                               {alreadyJoined ? t.subscribedBadge : t.openChannelBtn}
                             </span>
@@ -3656,7 +3648,7 @@ export default function App() {
         </div>
 
         {/* Список диалогов / каналов */}
-        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
           {rooms.length === 0 && (
             <div className={`flex flex-col items-center text-center text-xs ${textMuted} mt-8 px-4 gap-3`}>
               <QvexMascot size={64} />
@@ -3697,14 +3689,14 @@ export default function App() {
                 }}
                 onMouseUp={handleRoomPressEnd}
                 onMouseLeave={handleRoomPressEnd}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition select-none ${
+                className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition select-none ${
                   isSelected
                     ? isLight
-                      ? 'bg-white border border-[#c5cedb] shadow-xs'
-                      : 'bg-[#232731] border border-[#343946]'
+                      ? 'bg-black/[0.06]'
+                      : 'bg-white/[0.08]'
                     : isLight
-                    ? 'hover:bg-[#e7ecf3]'
-                    : 'hover:bg-[#1a1d24]'
+                    ? 'hover:bg-black/[0.03]'
+                    : 'hover:bg-white/[0.04]'
                 }`}
               >
                 {r.is_channel ? (
@@ -3714,7 +3706,7 @@ export default function App() {
                     profile={r.peer}
                     size="md"
                     isOnline={peerOnline}
-                    borderClass={isSelected && isLight ? 'border-white' : avatarRingBorder}
+                    borderClass={avatarRingBorder}
                   />
                 )}
                 <div className="overflow-hidden flex-1 min-w-0">
@@ -3786,7 +3778,7 @@ export default function App() {
                     {unread > 0 && (
                       <span
                         className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
-                          isLight ? 'bg-slate-800 text-white' : 'bg-gray-200 text-black'
+                          isLight ? 'bg-slate-900 text-white' : 'bg-gray-100 text-black'
                         }`}
                       >
                         {unread > 99 ? '99+' : unread}
@@ -3804,11 +3796,11 @@ export default function App() {
           <div className={`p-3 border-t ${borderBase}`}>
             <button
               onClick={handleInstallClick}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-medium transition ${
                 isLight
-                  ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
-                  : 'bg-[#1b1f28] hover:bg-[#252a36] border-[#303543] text-gray-200'
-              } border rounded-xl text-xs font-medium transition`}
+                  ? 'bg-black/[0.04] hover:bg-black/[0.08] text-slate-700'
+                  : 'bg-white/[0.05] hover:bg-white/[0.1] text-gray-200'
+              }`}
             >
               <Download size={15} className={textSecondary} />
               <span>{t.downloadApp}</span>
@@ -3827,12 +3819,12 @@ export default function App() {
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
               tab === 'chats'
                 ? isLight
-                  ? 'bg-white text-slate-900 shadow-2xs border border-[#d2d8e2]'
-                  : 'bg-[#232731] text-white'
+                  ? 'bg-black/[0.06] text-slate-900'
+                  : 'bg-white/[0.08] text-white'
                 : `${textSecondary} ${hoverSurface}`
             }`}
           >
-            <MessageSquare size={18} />
+            <MessageSquare size={18} strokeWidth={1.75} />
             <span className="truncate max-w-full">{t.chats}</span>
           </button>
 
@@ -3845,12 +3837,12 @@ export default function App() {
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${
               tab === 'channels'
                 ? isLight
-                  ? 'bg-white text-slate-900 shadow-2xs border border-[#d2d8e2]'
-                  : 'bg-[#232731] text-white'
+                  ? 'bg-black/[0.06] text-slate-900'
+                  : 'bg-white/[0.08] text-white'
                 : `${textSecondary} ${hoverSurface}`
             }`}
           >
-            <Radio size={18} />
+            <Radio size={18} strokeWidth={1.75} />
             <span className="truncate max-w-full">{t.channels}</span>
           </button>
 
@@ -3868,7 +3860,7 @@ export default function App() {
             onClick={() => setShowSettingsModal(true)}
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${textSecondary} ${hoverSurface}`}
           >
-            <Settings size={18} />
+            <Settings size={18} strokeWidth={1.75} />
             <span className="truncate max-w-full">{t.settingsNav}</span>
           </button>
 
@@ -3876,7 +3868,7 @@ export default function App() {
             onClick={() => supabase.auth.signOut()}
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition ${textSecondary} hover:text-red-500 ${hoverSurface}`}
           >
-            <LogOut size={18} />
+            <LogOut size={18} strokeWidth={1.75} />
             <span className="truncate max-w-full">{t.logout}</span>
           </button>
         </div>
@@ -3898,7 +3890,7 @@ export default function App() {
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 text-left">
-                <div className={`${bgCard} border ${borderBase} rounded-2xl p-4 shadow-xs`}>
+                <div className={`${bgCard} rounded-2xl p-4`}>
                   <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
                     <MessageSquare size={16} className={textSecondary} />
                     {t.featChatsTitle}
@@ -3908,7 +3900,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className={`${bgCard} border ${borderBase} rounded-2xl p-4 shadow-xs`}>
+                <div className={`${bgCard} rounded-2xl p-4`}>
                   <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
                     <Radio size={16} className={textSecondary} />
                     {t.featChannelsTitle}
@@ -3918,7 +3910,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className={`${bgCard} border ${borderBase} rounded-2xl p-4 shadow-xs`}>
+                <div className={`${bgCard} rounded-2xl p-4`}>
                   <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
                     <Flame size={16} className={textSecondary} />
                     {t.featBurnTitle}
@@ -3928,7 +3920,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className={`${bgCard} border ${borderBase} rounded-2xl p-4 shadow-xs`}>
+                <div className={`${bgCard} rounded-2xl p-4`}>
                   <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
                     <ImageIcon size={16} className={textSecondary} />
                     {t.featReactTitle}
@@ -3982,9 +3974,7 @@ export default function App() {
                       </span>
                       {activeRoom.is_channel && (
                         <span
-                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 shrink-0 ${
-                            isLight ? 'bg-slate-200 text-slate-700' : 'bg-[#262a34] text-gray-300'
-                          }`}
+                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md flex items-center gap-1 shrink-0 ${bgSubCard} ${textSecondary}`}
                         >
                           {activeRoom.is_private && <Lock size={10} />}
                           {t.channelBadge}
@@ -4025,9 +4015,9 @@ export default function App() {
                 <button
                   onClick={() => openUnifiedChannelProfile(activeRoom)}
                   title={t.channelProfileTitle}
-                  className={`p-2 rounded-xl ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ${hoverSurface} shrink-0`}
+                  className={`p-2 rounded-xl ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} ${hoverSurface} shrink-0 transition`}
                 >
-                  <QrCode size={18} />
+                  <QrCode size={18} strokeWidth={1.75} />
                 </button>
               )}
             </div>
@@ -4035,8 +4025,8 @@ export default function App() {
             {/* Плашка закреплённого сообщения */}
             {pinnedMessage && (
               <div
-                className={`px-4 py-2 border-b flex items-center justify-between gap-3 text-xs ${
-                  isLight ? 'bg-[#eef2f7] border-[#d2d8e2]' : 'bg-[#171a22] border-[#262a35]'
+                className={`px-4 py-2 border-b ${borderBase} flex items-center justify-between gap-3 text-xs ${
+                  isLight ? 'bg-black/[0.02]' : 'bg-white/[0.02]'
                 }`}
               >
                 <div
@@ -4095,25 +4085,25 @@ export default function App() {
 
                 const bubbleClass = activeRoom.is_channel
                   ? isLight
-                    ? 'w-full max-w-2xl bg-white border-[#cfd6e2] text-slate-900 shadow-xs'
-                    : 'w-full max-w-2xl bg-[#161920] border-[#282c37]'
+                    ? 'w-full max-w-2xl bg-white text-slate-900 shadow-sm'
+                    : 'w-full max-w-2xl bg-[#161920]'
                   : isMine
                   ? isLight
-                    ? 'bg-gradient-to-br from-[#dce3ee] to-[#cfd8e6] border-[#b7c3d6] text-slate-900 shadow-xs'
-                    : 'bg-[#252934] border-[#383e4d] text-gray-100'
+                    ? 'bg-[#e3e8f0] text-slate-900'
+                    : 'bg-[#252934] text-gray-100'
                   : isLight
-                  ? 'bg-white border-[#d3d9e4] text-slate-900 shadow-xs'
-                  : 'bg-[#16181f] border-[#242832] text-gray-200';
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'bg-[#171a22] text-gray-200';
 
                 return (
                   <React.Fragment key={m.id}>
                     {showDateSeparator && (
                       <div className="flex justify-center my-2 select-none">
                         <span
-                          className={`px-3 py-1 rounded-full text-[11px] font-medium border ${
+                          className={`px-3 py-1 rounded-full text-[11px] font-medium ${
                             isLight
-                              ? 'bg-white/85 border-[#d2d8e2] text-slate-600 shadow-2xs'
-                              : 'bg-[#1a1d26]/90 border-[#2b303e] text-gray-300'
+                              ? 'bg-black/[0.04] text-slate-500'
+                              : 'bg-white/[0.06] text-gray-400'
                           }`}
                         >
                           {formatDaySeparator(m.created_at, lang, t.today, t.yesterday)}
@@ -4130,17 +4120,17 @@ export default function App() {
                           setDeleteMenuMsgId(null);
                           setOpenReactionPickerId(openReactionPickerId === m.id ? null : m.id);
                         }}
-                        className={`relative cursor-pointer max-w-[85%] md:max-w-[65%] rounded-2xl px-4 py-2.5 border transition ${
-                          m.is_pinned ? 'ring-1 ring-slate-400/70' : ''
+                        className={`relative cursor-pointer max-w-[85%] md:max-w-[65%] rounded-2xl px-4 py-2.5 transition ${
+                          m.is_pinned ? 'ring-1 ring-white/15' : ''
                         } ${bubbleClass}`}
                       >
                         {parentMsg && (
                           <div
                             className={`mb-1.5 pl-2.5 border-l-2 ${
                               isLight
-                                ? 'border-slate-500 text-slate-600 bg-slate-900/5'
-                                : 'border-gray-400 text-gray-400 bg-black/20'
-                            } text-xs py-1 pr-2 rounded-r`}
+                                ? 'border-slate-400 text-slate-600 bg-black/[0.03]'
+                                : 'border-gray-500 text-gray-400 bg-black/20'
+                            } text-xs py-1 pr-2 rounded-r-lg`}
                           >
                             <span className="font-semibold">@{parentMsg.sender?.username}: </span>
                             {getPreviewSummary(parentMsg.content).slice(0, 60)}
@@ -4167,7 +4157,7 @@ export default function App() {
                                 e.stopPropagation();
                                 setLightboxImageUrl(parsed.media!.url);
                               }}
-                              className="rounded-xl max-h-80 w-auto object-contain border border-black/10 cursor-zoom-in"
+                              className="rounded-xl max-h-80 w-auto object-contain cursor-zoom-in"
                             />
                           </div>
                         )}
@@ -4179,7 +4169,7 @@ export default function App() {
                               controls
                               playsInline
                               preload="metadata"
-                              className="rounded-xl max-h-80 w-full bg-black border border-black/10"
+                              className="rounded-xl max-h-80 w-full bg-black"
                             />
                           </div>
                         )}
@@ -4202,15 +4192,15 @@ export default function App() {
                             rel="noopener noreferrer"
                             download={parsed.media.name || 'file'}
                             onClick={(e) => e.stopPropagation()}
-                            className={`mb-1.5 flex items-center gap-3 p-2.5 rounded-xl border transition min-w-[200px] max-w-full ${
+                            className={`mb-1.5 flex items-center gap-3 p-2.5 rounded-xl transition min-w-[200px] max-w-full ${
                               isLight
-                                ? 'bg-slate-100/90 hover:bg-slate-200/80 border-slate-300 text-slate-900'
-                                : 'bg-black/25 hover:bg-black/40 border-white/10 text-gray-100'
+                                ? 'bg-black/[0.04] hover:bg-black/[0.07] text-slate-900'
+                                : 'bg-black/25 hover:bg-black/40 text-gray-100'
                             }`}
                           >
                             <div
                               className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                                isLight ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/20 text-sky-400'
+                                isLight ? 'bg-sky-500/15 text-sky-700' : 'bg-sky-500/20 text-sky-400'
                               }`}
                             >
                               <FileText size={20} />
@@ -4241,14 +4231,14 @@ export default function App() {
                                 <button
                                   key={rId}
                                   onClick={(e) => { e.stopPropagation(); toggleReaction(m, rId); }}
-                                  className={`flex items-center rounded-full border transition ${reactionBadgeClass} ${
+                                  className={`flex items-center rounded-full transition ${reactionBadgeClass} ${
                                     iReacted
                                       ? isLight
-                                        ? 'bg-slate-200 border-slate-500 text-slate-900 shadow-2xs'
-                                        : 'bg-gradient-to-r from-[#2e3340] to-[#232731] border-gray-400 text-gray-100 shadow-sm'
+                                        ? 'bg-black/[0.09] text-slate-900'
+                                        : 'bg-white/[0.14] text-white'
                                       : isLight
-                                      ? 'bg-slate-100/90 border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-900'
-                                      : 'bg-[#12141a]/80 border-[#2b303d] text-gray-400 hover:border-gray-500 hover:text-gray-200'
+                                      ? 'bg-black/[0.04] text-slate-600 hover:bg-black/[0.07]'
+                                      : 'bg-white/[0.05] text-gray-400 hover:bg-white/[0.1]'
                                   }`}
                                 >
                                   <MetallicReactionIcon id={rId} active={iReacted} size={reactionSvgSize} isLight={isLight} />
@@ -4340,13 +4330,13 @@ export default function App() {
                           <div
                             onClick={(e) => e.stopPropagation()}
                             className={`absolute bottom-8 right-2 ${
-                              isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
-                            } border rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 z-30 min-w-[160px]`}
+                              isLight ? 'bg-white shadow-xl' : 'bg-[#1e222d] shadow-2xl'
+                            } rounded-2xl p-1.5 flex flex-col gap-0.5 z-30 min-w-[160px]`}
                           >
                             <button
                               onClick={() => handleDeleteForMe(m.id)}
-                              className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} ${
-                                isLight ? 'text-slate-800 hover:bg-slate-100' : 'text-gray-200 hover:bg-[#262a37]'
+                              className={`w-full text-left px-3 py-1.5 rounded-xl ${msgFontClass} ${
+                                isLight ? 'text-slate-800 hover:bg-black/[0.04]' : 'text-gray-200 hover:bg-white/[0.06]'
                               } transition`}
                             >
                               {t.deleteForMe}
@@ -4354,8 +4344,8 @@ export default function App() {
                             {isMine && (
                               <button
                                 onClick={() => handleDeleteForEveryone(m.id)}
-                                className={`w-full text-left px-3 py-1.5 rounded-lg ${msgFontClass} text-red-500 ${
-                                  isLight ? 'hover:bg-red-50' : 'hover:bg-[#2a1d22]'
+                                className={`w-full text-left px-3 py-1.5 rounded-xl ${msgFontClass} text-red-500 ${
+                                  isLight ? 'hover:bg-red-50' : 'hover:bg-red-500/10'
                                 } transition`}
                               >
                                 {t.deleteForAll}
@@ -4368,8 +4358,8 @@ export default function App() {
                           <div
                             onClick={(e) => e.stopPropagation()}
                             className={`absolute -top-12 right-2 ${
-                              isLight ? 'bg-white border-slate-300' : 'bg-[#1a1d26] border-[#363c4b]'
-                            } border rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 z-20`}
+                              isLight ? 'bg-white shadow-xl' : 'bg-[#1e222d] shadow-2xl'
+                            } rounded-full px-3 py-1.5 flex items-center gap-2 z-20`}
                           >
                             {QVEX_REACTIONS.map((item) => {
                               const isSelected = (reactionsObj[item.id] || []).includes(session.user.id);
@@ -4381,11 +4371,11 @@ export default function App() {
                                   className={`p-1 rounded-full transition hover:scale-115 ${
                                     isSelected
                                       ? isLight
-                                        ? 'bg-slate-200 ring-1 ring-slate-500'
-                                        : 'bg-[#2f3543] ring-1 ring-gray-400'
+                                        ? 'bg-black/[0.08]'
+                                        : 'bg-white/[0.15]'
                                       : isLight
-                                      ? 'hover:bg-slate-100'
-                                      : 'hover:bg-[#252935]'
+                                      ? 'hover:bg-black/[0.04]'
+                                      : 'hover:bg-white/[0.06]'
                                   }`}
                                 >
                                   <MetallicReactionIcon
@@ -4426,14 +4416,14 @@ export default function App() {
                     type="text"
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
-                    className={`flex-1 ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                    className={`flex-1 ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                   />
                   <button
                     type="submit"
                     className={`px-4 py-2.5 font-semibold rounded-xl transition text-sm ${
                       isLight
-                        ? 'bg-slate-800 text-white hover:bg-slate-700'
-                        : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                        ? 'bg-slate-900 text-white hover:bg-slate-700'
+                        : 'bg-gray-100 text-black hover:bg-white'
                     }`}
                   >
                     {t.saveEdit}
@@ -4441,13 +4431,11 @@ export default function App() {
                 </form>
               </div>
             ) : canPost ? (
-              /* Ввод сообщения + галерея + скрепка документов + голосовые */
-              <div className={`p-3 ${bgSidebar} border-t ${borderBase}`}>
+              /* Ввод сообщения: плоские иконки без рамок + галерея + скрепка документов + голосовые */
+              <div className={`p-2.5 sm:p-3 ${bgSidebar} border-t ${borderBase}`}>
                 {(replyTo || burnSeconds > 0 || scheduleMinutes > 0) && (
                   <div
-                    className={`flex items-center justify-between ${
-                      isLight ? 'bg-slate-200/80 text-slate-700' : 'bg-[#1b1e26] text-gray-300'
-                    } px-3 py-1.5 rounded-lg mb-2 text-xs`}
+                    className={`flex items-center justify-between ${bgSubCard} ${textSecondary} px-3 py-1.5 rounded-xl mb-2 text-xs`}
                   >
                     <div className="flex items-center gap-3 flex-wrap">
                       {replyTo && (
@@ -4479,23 +4467,21 @@ export default function App() {
 
                 {selectedMediaPreview && selectedMediaFile && (
                   <div
-                    className={`flex items-center justify-between gap-3 ${
-                      isLight ? 'bg-slate-200/70 border-slate-300' : 'bg-[#1b1e26] border-[#2f3545]'
-                    } border p-2 rounded-xl mb-2`}
+                    className={`flex items-center justify-between gap-3 ${bgSubCard} p-2 rounded-xl mb-2`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {selectedMediaType === 'image' ? (
                         <img
                           src={selectedMediaPreview}
                           alt="preview"
-                          className="w-14 h-14 rounded-lg object-cover border border-black/10 shrink-0"
+                          className="w-14 h-14 rounded-lg object-cover shrink-0"
                         />
                       ) : selectedMediaType === 'video' ? (
-                        <div className="w-14 h-14 rounded-lg bg-slate-800/80 border border-black/10 flex items-center justify-center shrink-0">
+                        <div className="w-14 h-14 rounded-lg bg-slate-800/80 flex items-center justify-center shrink-0">
                           <Film size={22} className="text-gray-200" />
                         </div>
                       ) : (
-                        <div className="w-14 h-14 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+                        <div className="w-14 h-14 rounded-lg bg-sky-500/15 flex items-center justify-center shrink-0">
                           <FileText size={24} className={isLight ? 'text-sky-600' : 'text-sky-400'} />
                         </div>
                       )}
@@ -4518,8 +4504,8 @@ export default function App() {
                           }}
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition ${
                             isLight
-                              ? 'bg-slate-800 text-white hover:bg-slate-700'
-                              : 'bg-[#2a3040] text-gray-100 hover:bg-[#363e52]'
+                              ? 'bg-slate-900 text-white hover:bg-slate-700'
+                              : 'bg-white/[0.1] text-gray-100 hover:bg-white/[0.16]'
                           }`}
                         >
                           <SlidersHorizontal size={13} />
@@ -4556,7 +4542,7 @@ export default function App() {
                 />
 
                 {isRecordingVoice ? (
-                  <div className={`flex items-center justify-between gap-3 ${bgInput} border border-red-500/40 rounded-xl px-4 py-2.5`}>
+                  <div className={`flex items-center justify-between gap-3 ${bgInput} rounded-xl px-4 py-2.5`}>
                     <div className={`flex items-center gap-2.5 text-sm ${textPrimary}`}>
                       <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
                       <span>{t.recordingVoice}</span>
@@ -4567,9 +4553,7 @@ export default function App() {
                         type="button"
                         onClick={() => stopVoiceRecording(true)}
                         title={t.cancelVoice}
-                        className={`p-2 rounded-lg ${
-                          isLight ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-[#262a35] hover:bg-[#323746] text-gray-300'
-                        } transition`}
+                        className={`p-2 rounded-lg ${bgSubCard} ${textSecondary} hover:opacity-80 transition`}
                       >
                         <X size={16} />
                       </button>
@@ -4579,8 +4563,8 @@ export default function App() {
                         title={t.stopAndSendVoice}
                         className={`px-3.5 py-2 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition ${
                           isLight
-                            ? 'bg-slate-800 text-white hover:bg-slate-700'
-                            : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                            ? 'bg-slate-900 text-white hover:bg-slate-700'
+                            : 'bg-gray-100 text-black hover:bg-white'
                         }`}
                       >
                         <Square size={13} fill="currentColor" /> {t.stopAndSendVoice}
@@ -4588,24 +4572,22 @@ export default function App() {
                     </div>
                   </div>
                 ) : (
-                  <form onSubmit={sendMessage} className="flex items-center gap-1.5 sm:gap-2">
-                    {/* Значок галереи: фото и видео */}
+                  <form onSubmit={sendMessage} className="flex items-center gap-1">
+                    {/* Галерея: фото и видео */}
                     <button
                       type="button"
                       disabled={isUploadingMedia}
                       onClick={() => fileInputRef.current?.click()}
                       title={t.attachMedia}
-                      className={`p-2.5 rounded-xl border transition shrink-0 ${
+                      className={`p-2.5 rounded-xl transition shrink-0 ${
                         selectedMediaType === 'image' || selectedMediaType === 'video'
                           ? isLight
-                            ? 'bg-slate-200 border-slate-500 text-slate-900'
-                            : 'bg-[#2d323e] border-gray-400 text-white'
-                          : isLight
-                          ? 'bg-white border-[#c3cbd8] text-slate-600 hover:text-slate-900'
-                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                            ? 'bg-black/[0.08] text-slate-900'
+                            : 'bg-white/[0.12] text-white'
+                          : `${textSecondary} ${hoverSurface}`
                       }`}
                     >
-                      <ImageIcon size={18} />
+                      <ImageIcon size={19} strokeWidth={1.75} />
                     </button>
 
                     {/* Скрепка: документы (Word, PDF, архивы и т.д.) */}
@@ -4614,17 +4596,15 @@ export default function App() {
                       disabled={isUploadingMedia}
                       onClick={() => docInputRef.current?.click()}
                       title={t.attachDoc}
-                      className={`p-2.5 rounded-xl border transition shrink-0 ${
+                      className={`p-2.5 rounded-xl transition shrink-0 ${
                         selectedMediaType === 'file'
                           ? isLight
-                            ? 'bg-slate-200 border-slate-500 text-slate-900'
-                            : 'bg-[#2d323e] border-gray-400 text-white'
-                          : isLight
-                          ? 'bg-white border-[#c3cbd8] text-slate-600 hover:text-slate-900'
-                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                            ? 'bg-black/[0.08] text-slate-900'
+                            : 'bg-white/[0.12] text-white'
+                          : `${textSecondary} ${hoverSurface}`
                       }`}
                     >
-                      <Paperclip size={18} />
+                      <Paperclip size={19} strokeWidth={1.75} />
                     </button>
 
                     <button
@@ -4634,17 +4614,15 @@ export default function App() {
                         setBurnSeconds(burnSeconds === 0 ? 15 : burnSeconds === 15 ? 60 : burnSeconds === 60 ? 3600 : 0);
                       }}
                       title={t.featBurnTitle}
-                      className={`hidden sm:inline-flex p-2.5 rounded-xl border transition shrink-0 ${
+                      className={`hidden sm:inline-flex p-2.5 rounded-xl transition shrink-0 ${
                         burnSeconds > 0
                           ? isLight
-                            ? 'bg-slate-200 border-slate-500 text-slate-900'
-                            : 'bg-[#2d323e] border-gray-400 text-white'
-                          : isLight
-                          ? 'bg-white border-[#c3cbd8] text-slate-600 hover:text-slate-900'
-                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                            ? 'bg-amber-500/15 text-amber-600'
+                            : 'bg-amber-400/15 text-amber-300'
+                          : `${textSecondary} ${hoverSurface}`
                       }`}
                     >
-                      <Flame size={18} />
+                      <Flame size={19} strokeWidth={1.75} />
                     </button>
 
                     <button
@@ -4654,17 +4632,15 @@ export default function App() {
                         setScheduleMinutes(scheduleMinutes === 0 ? 10 : scheduleMinutes === 10 ? 60 : 0);
                       }}
                       title={t.scheduleTimer}
-                      className={`hidden sm:inline-flex p-2.5 rounded-xl border transition shrink-0 ${
+                      className={`hidden sm:inline-flex p-2.5 rounded-xl transition shrink-0 ${
                         scheduleMinutes > 0
                           ? isLight
-                            ? 'bg-slate-200 border-slate-500 text-slate-900'
-                            : 'bg-[#2d323e] border-gray-400 text-white'
-                          : isLight
-                          ? 'bg-white border-[#c3cbd8] text-slate-600 hover:text-slate-900'
-                          : 'bg-[#1b1e25] border-[#2a2e39] text-gray-400 hover:text-white'
+                            ? 'bg-sky-500/15 text-sky-600'
+                            : 'bg-sky-400/15 text-sky-300'
+                          : `${textSecondary} ${hoverSurface}`
                       }`}
                     >
-                      <Clock size={18} />
+                      <Clock size={19} strokeWidth={1.75} />
                     </button>
 
                     <input
@@ -4681,9 +4657,7 @@ export default function App() {
                       }
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
-                      className={`flex-1 min-w-0 ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none ${
-                        isLight ? 'focus:border-slate-500' : 'focus:border-gray-500'
-                      }`}
+                      className={`flex-1 min-w-0 mx-1 ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none transition`}
                     />
 
                     {newMessage.trim() || selectedMediaFile ? (
@@ -4692,11 +4666,11 @@ export default function App() {
                         disabled={isUploadingMedia}
                         className={`p-2.5 rounded-xl transition shrink-0 disabled:opacity-50 ${
                           isLight
-                            ? 'bg-slate-800 text-white hover:bg-slate-700'
-                            : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                            ? 'bg-slate-900 text-white hover:bg-slate-700'
+                            : 'bg-gray-100 text-black hover:bg-white'
                         }`}
                       >
-                        {isUploadingMedia ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                        {isUploadingMedia ? <Loader2 size={19} className="animate-spin" /> : <Send size={19} strokeWidth={1.75} />}
                       </button>
                     ) : (
                       <button
@@ -4704,13 +4678,9 @@ export default function App() {
                         disabled={isUploadingMedia}
                         onClick={startVoiceRecording}
                         title={t.recordVoice}
-                        className={`p-2.5 border rounded-xl transition shrink-0 ${
-                          isLight
-                            ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-700'
-                            : 'bg-[#1b1e25] hover:bg-[#252a35] border-[#2a2e39] text-gray-300 hover:text-white'
-                        }`}
+                        className={`p-2.5 rounded-xl transition shrink-0 ${textSecondary} ${hoverSurface}`}
                       >
-                        <Mic size={18} />
+                        <Mic size={19} strokeWidth={1.75} />
                       </button>
                     )}
                   </form>
@@ -4725,8 +4695,8 @@ export default function App() {
                   onClick={() => handleJoinChannel(activeRoom)}
                   className={`px-4 py-2 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition shrink-0 ${
                     isLight
-                      ? 'bg-slate-800 text-white hover:bg-slate-700'
-                      : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                      ? 'bg-slate-900 text-white hover:bg-slate-700'
+                      : 'bg-gray-100 text-black hover:bg-white'
                   }`}
                 >
                   <UserPlus size={14} /> {t.joinChannelBtn}
@@ -4745,11 +4715,11 @@ export default function App() {
       {roomActionTarget && (
         <div
           onClick={() => setRoomActionTarget(null)}
-          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`${bgModal} border ${borderStrong} rounded-3xl p-5 w-full max-w-xs shadow-2xl space-y-3`}
+            className={`${bgModal} rounded-3xl p-5 w-full max-w-xs shadow-2xl space-y-3`}
           >
             <div className={`flex items-center justify-between gap-2 pb-2 border-b ${borderBase}`}>
               <div className="flex items-center gap-2.5 min-w-0">
@@ -4781,9 +4751,7 @@ export default function App() {
             {isRoomMuted(roomActionTarget.id) ? (
               <button
                 onClick={() => setRoomMute(roomActionTarget.id, 'unmute')}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                  isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-900' : 'bg-[#222632] hover:bg-[#2d3342] text-gray-100'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
               >
                 <BellRing size={16} />
                 <span>{lang === 'ru' ? 'Включить уведомления' : 'Unmute notifications'}</span>
@@ -4795,38 +4763,20 @@ export default function App() {
                   <span>{lang === 'ru' ? 'Отключить уведомления:' : 'Mute notifications:'}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    onClick={() => setRoomMute(roomActionTarget.id, '1h')}
-                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
-                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
-                    }`}
-                  >
-                    {lang === 'ru' ? 'На 1 час' : '1 hour'}
-                  </button>
-                  <button
-                    onClick={() => setRoomMute(roomActionTarget.id, '8h')}
-                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
-                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
-                    }`}
-                  >
-                    {lang === 'ru' ? 'На 8 часов' : '8 hours'}
-                  </button>
-                  <button
-                    onClick={() => setRoomMute(roomActionTarget.id, '24h')}
-                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
-                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
-                    }`}
-                  >
-                    {lang === 'ru' ? 'На 24 часа' : '24 hours'}
-                  </button>
-                  <button
-                    onClick={() => setRoomMute(roomActionTarget.id, 'forever')}
-                    className={`py-2 px-3 rounded-xl text-xs font-medium border transition ${
-                      isLight ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800' : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
-                    }`}
-                  >
-                    {lang === 'ru' ? 'Навсегда' : 'Forever'}
-                  </button>
+                  {([
+                    { id: '1h', label: lang === 'ru' ? 'На 1 час' : '1 hour' },
+                    { id: '8h', label: lang === 'ru' ? 'На 8 часов' : '8 hours' },
+                    { id: '24h', label: lang === 'ru' ? 'На 24 часа' : '24 hours' },
+                    { id: 'forever', label: lang === 'ru' ? 'Навсегда' : 'Forever' },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setRoomMute(roomActionTarget.id, item.id)}
+                      className={`py-2 px-3 rounded-xl text-xs font-medium transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -4834,10 +4784,10 @@ export default function App() {
             {roomActionTarget.is_channel ? (
               <button
                 onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, roomActionTarget.owner_id === session.user.id)}
-                className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
+                className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                   isLight
-                    ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
-                    : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                    ? 'bg-red-50 hover:bg-red-100 text-red-600'
+                    : 'bg-red-500/10 hover:bg-red-500/20 text-red-300'
                 }`}
               >
                 {roomActionTarget.owner_id !== session.user.id ? (
@@ -4856,21 +4806,17 @@ export default function App() {
               <div className="space-y-1.5">
                 <button
                   onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, false)}
-                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition border ${
-                    isLight
-                      ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-800'
-                      : 'bg-[#1d212b] hover:bg-[#272c39] border-[#303545] text-gray-200'
-                  }`}
+                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
                 >
                   <Trash2 size={15} />
                   <span>{lang === 'ru' ? 'Удалить у себя' : 'Delete for me'}</span>
                 </button>
                 <button
                   onClick={() => handleDeleteOrLeaveRoom(roomActionTarget, true)}
-                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border ${
+                  className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                     isLight
-                      ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
-                      : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                      ? 'bg-red-50 hover:bg-red-100 text-red-600'
+                      : 'bg-red-500/10 hover:bg-red-500/20 text-red-300'
                   }`}
                 >
                   <Trash2 size={15} />
@@ -4886,13 +4832,11 @@ export default function App() {
       {viewedProfile && (
         <div
           onClick={() => setViewedProfile(null)}
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`${
-              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
-            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
+            className={`${bgModal} rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
           >
             <div className="relative h-36 w-full" style={getBannerStyle(viewedProfile.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
@@ -4914,7 +4858,7 @@ export default function App() {
                 profile={viewedProfile}
                 size="xl"
                 isOnline={viewedOnline}
-                borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#12141a]'}
+                borderClass={isLight ? 'border-white' : 'border-[#161920]'}
               />
 
               <h3 className={`font-bold text-xl ${textPrimary} mt-3 leading-tight`}>
@@ -4939,9 +4883,7 @@ export default function App() {
               </button>
 
               <div
-                className={`w-full mt-5 ${
-                  isLight ? 'bg-white border-[#d2d8e2] divide-[#e5eaf1]' : 'bg-[#181b23] border-[#262b38] divide-[#242834]'
-                } border rounded-2xl divide-y text-left overflow-hidden shadow-2xs`}
+                className={`w-full mt-5 ${bgSubCard} rounded-2xl divide-y ${borderBase} text-left overflow-hidden`}
               >
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} shrink-0`}>{t.statusRowLabel}</span>
@@ -4998,11 +4940,7 @@ export default function App() {
                         });
                       }}
                       title="QR-код"
-                      className={`p-1.5 rounded-lg transition shrink-0 ${
-                        isLight
-                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                          : 'bg-[#222632] hover:bg-[#2d3342] text-gray-300 hover:text-white'
-                      }`}
+                      className={`p-1.5 rounded-lg transition shrink-0 ${hoverSurface} ${textSecondary}`}
                     >
                       <QrCode size={14} />
                     </button>
@@ -5022,8 +4960,8 @@ export default function App() {
                           className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold transition ${
                             profileStoryTab === 'active'
                               ? isLight
-                                ? 'bg-slate-800 text-white'
-                                : 'bg-gray-200 text-black'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-gray-100 text-black'
                               : `${textSecondary} ${hoverSurface}`
                           }`}
                         >
@@ -5035,8 +4973,8 @@ export default function App() {
                           className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold transition flex items-center gap-1 ${
                             profileStoryTab === 'archive'
                               ? isLight
-                                ? 'bg-slate-800 text-white'
-                                : 'bg-gray-200 text-black'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-gray-100 text-black'
                               : `${textSecondary} ${hoverSurface}`
                           }`}
                         >
@@ -5054,9 +4992,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => openStoryCreator(null)}
-                        className={`text-xs flex items-center gap-1 font-medium shrink-0 ${
-                          isLight ? 'text-slate-800 hover:text-black' : 'text-gray-200 hover:text-white'
-                        }`}
+                        className={`text-xs flex items-center gap-1 font-medium shrink-0 ${textPrimary} hover:opacity-75 transition`}
                       >
                         <Plus size={13} />
                         <span>{lang === 'ru' ? 'Добавить' : 'Add'}</span>
@@ -5077,7 +5013,7 @@ export default function App() {
                               idx
                             )
                           }
-                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 border border-white/15 hover:opacity-90 transition bg-black"
+                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 hover:opacity-90 transition bg-black"
                         >
                           {st.media_type === 'video' ? (
                             <video src={st.media_url} className="w-full h-full object-cover" muted playsInline />
@@ -5114,10 +5050,10 @@ export default function App() {
                       setViewedProfile(null);
                       openEditProfile();
                     }}
-                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
                       isLight
-                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                        ? 'bg-slate-900 hover:bg-slate-700 text-white'
+                        : 'bg-gray-100 hover:bg-white text-black'
                     }`}
                   >
                     <Pencil size={15} />
@@ -5133,10 +5069,10 @@ export default function App() {
                         startDirectChat(target);
                       }
                     }}
-                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
                       isLight
-                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                        ? 'bg-slate-900 hover:bg-slate-700 text-white'
+                        : 'bg-gray-100 hover:bg-white text-black'
                     }`}
                   >
                     <MessageSquare size={15} />
@@ -5153,13 +5089,11 @@ export default function App() {
       {viewedChannel && (
         <div
           onClick={() => setViewedChannel(null)}
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`${
-              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#12141a] border-[#2a2f3d]'
-            } border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
+            className={`${bgModal} rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative max-h-[92vh] overflow-y-auto`}
           >
             <div className="relative h-36 w-full" style={getBannerStyle(viewedChannel.banner_url)}>
               <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
@@ -5180,7 +5114,7 @@ export default function App() {
               <Avatar
                 profile={viewedChannel}
                 size="xl"
-                borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#12141a]'}
+                borderClass={isLight ? 'border-white' : 'border-[#161920]'}
               />
 
               <h3 className={`font-bold text-xl ${textPrimary} mt-3 leading-tight`}>
@@ -5202,9 +5136,7 @@ export default function App() {
               </div>
 
               <div
-                className={`w-full mt-5 ${
-                  isLight ? 'bg-white border-[#d2d8e2] divide-[#e5eaf1]' : 'bg-[#181b23] border-[#262b38] divide-[#242834]'
-                } border rounded-2xl divide-y text-left overflow-hidden shadow-2xs`}
+                className={`w-full mt-5 ${bgSubCard} rounded-2xl divide-y ${borderBase} text-left overflow-hidden`}
               >
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className={`text-xs ${textSecondary} flex items-center gap-1.5`}>
@@ -5234,11 +5166,7 @@ export default function App() {
                         setCopiedInvite(true);
                         setTimeout(() => setCopiedInvite(false), 1800);
                       }}
-                      className={`text-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition truncate ${
-                        isLight
-                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-800'
-                          : 'bg-[#222632] hover:bg-[#2d3342] text-gray-200'
-                      }`}
+                      className={`text-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition truncate ${hoverSurface} ${textPrimary}`}
                     >
                       {copiedInvite ? <Check size={13} className="text-emerald-500 shrink-0" /> : <Copy size={13} className="shrink-0" />}
                       <span className="truncate">{copiedInvite ? t.copied : t.copyLink}</span>
@@ -5254,11 +5182,7 @@ export default function App() {
                         });
                       }}
                       title="QR-код"
-                      className={`p-1.5 rounded-lg transition shrink-0 ${
-                        isLight
-                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                          : 'bg-[#222632] hover:bg-[#2d3342] text-gray-300 hover:text-white'
-                      }`}
+                      className={`p-1.5 rounded-lg transition shrink-0 ${hoverSurface} ${textSecondary}`}
                     >
                       <QrCode size={14} />
                     </button>
@@ -5277,9 +5201,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => openStoryCreator(viewedChannel)}
-                        className={`text-xs flex items-center gap-1 font-medium ${
-                          isLight ? 'text-slate-800 hover:text-black' : 'text-gray-200 hover:text-white'
-                        }`}
+                        className={`text-xs flex items-center gap-1 font-medium ${textPrimary} hover:opacity-75 transition`}
                       >
                         <Plus size={13} />
                         <span>{lang === 'ru' ? 'Добавить' : 'Add'}</span>
@@ -5293,7 +5215,7 @@ export default function App() {
                           key={st.id}
                           type="button"
                           onClick={() => openStoryViewer(viewedChannelStories, viewedChannel.name, idx)}
-                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 border border-white/15 hover:opacity-90 transition bg-black"
+                          className="relative w-16 h-24 rounded-xl overflow-hidden shrink-0 hover:opacity-90 transition bg-black"
                         >
                           {st.media_type === 'video' ? (
                             <video src={st.media_url} className="w-full h-full object-cover" muted playsInline />
@@ -5321,10 +5243,10 @@ export default function App() {
                       setViewedChannel(null);
                       openEditChannel(target);
                     }}
-                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
                       isLight
-                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                        ? 'bg-slate-900 hover:bg-slate-700 text-white'
+                        : 'bg-gray-100 hover:bg-white text-black'
                     }`}
                   >
                     <Pencil size={15} />
@@ -5334,10 +5256,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleLeaveChannel(viewedChannel)}
-                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition border ${
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
                       isLight
-                        ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
-                        : 'bg-[#2a1d22] hover:bg-[#36232a] border-[#492c36] text-red-300'
+                        ? 'bg-red-50 hover:bg-red-100 text-red-600'
+                        : 'bg-red-500/10 hover:bg-red-500/20 text-red-300'
                     }`}
                   >
                     <LeaveIcon size={15} />
@@ -5347,10 +5269,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleJoinChannel(viewedChannel)}
-                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
+                    className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition ${
                       isLight
-                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                        : 'bg-gradient-to-r from-gray-200 to-gray-300 hover:from-white hover:to-gray-200 text-black'
+                        ? 'bg-slate-900 hover:bg-slate-700 text-white'
+                        : 'bg-gray-100 hover:bg-white text-black'
                     }`}
                   >
                     <UserPlus size={15} />
@@ -5365,26 +5287,16 @@ export default function App() {
 
       {/* ОКНО РЕДАКТИРОВАНИЯ КАНАЛА (ДЛЯ ВЛАДЕЛЬЦА) */}
       {showEditChannelModal && viewedChannel && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div
-            className={`${
-              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#14171e] border-[#2c303c]'
-            } border rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}
-          >
-            <div
-              className={`sticky top-0 z-20 ${
-                isLight ? 'bg-[#f8fafc]/95 border-[#d2d8e2]' : 'bg-[#14171e]/95 border-[#242834]'
-              } backdrop-blur-xs px-5 py-4 border-b flex items-center justify-between`}
-            >
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className={`${bgModal} rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}>
+            <div className={`sticky top-0 z-20 ${bgModal} px-5 py-4 border-b ${borderBase} flex items-center justify-between`}>
               <button
                 type="button"
                 onClick={() => {
                   setShowEditChannelModal(false);
                   openUnifiedChannelProfile(viewedChannel);
                 }}
-                className={`flex items-center gap-1.5 text-xs ${textSecondary} ${
-                  isLight ? 'hover:text-slate-900' : 'hover:text-white'
-                } transition`}
+                className={`flex items-center gap-1.5 text-xs ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} transition`}
               >
                 <ArrowLeft size={16} />
                 <span>{t.cancelEdit}</span>
@@ -5401,7 +5313,7 @@ export default function App() {
 
             <form onSubmit={handleSaveChannel} className="pb-6">
               <div className="relative h-32 w-full" style={getBannerStyle(cBanner)}>
-                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
+                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
                   <Camera size={13} />
                   <span>{t.uploadBannerBtn}</span>
                   <input type="file" accept="image/*" onChange={handleChannelBannerUpload} className="hidden" />
@@ -5413,7 +5325,7 @@ export default function App() {
                   <Avatar
                     profile={{ ...viewedChannel, avatar_url: cAvatar, name: cName || viewedChannel.name }}
                     size="lg"
-                    borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#14171e]'}
+                    borderClass={isLight ? 'border-white' : 'border-[#161920]'}
                   />
                   <label className="absolute inset-0 bg-black/55 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
                     <Camera size={20} className="text-white" />
@@ -5422,11 +5334,7 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-3 mt-2">
-                  <label
-                    className={`text-xs ${
-                      isLight ? 'text-slate-700 hover:text-slate-950' : 'text-gray-300 hover:text-white'
-                    } cursor-pointer underline`}
-                  >
+                  <label className={`text-xs ${textSecondary} hover:opacity-80 cursor-pointer underline`}>
                     {t.choosePhoto}
                     <input type="file" accept="image/*" onChange={handleChannelAvatarUpload} className="hidden" />
                   </label>
@@ -5455,12 +5363,8 @@ export default function App() {
                           onClick={() => setCBanner(b.id)}
                           title={lang === 'ru' ? b.labelRu : b.labelEn}
                           style={{ background: b.style }}
-                          className={`h-10 rounded-xl border transition relative flex items-center justify-center ${
-                            isSelected
-                              ? isLight
-                                ? 'border-slate-900 ring-2 ring-slate-500/40 scale-105'
-                                : 'border-white ring-2 ring-white/40 scale-105'
-                              : 'border-black/20 hover:opacity-90'
+                          className={`h-10 rounded-xl transition relative flex items-center justify-center ${
+                            isSelected ? 'ring-2 ring-white/70 scale-105' : 'hover:opacity-90'
                           }`}
                         >
                           {isSelected && <Check size={14} className="text-white drop-shadow" />}
@@ -5470,15 +5374,7 @@ export default function App() {
 
                     <label
                       title={t.uploadBannerBtn}
-                      className={`h-10 rounded-xl border border-dashed flex items-center justify-center cursor-pointer transition ${
-                        cBanner && !cBanner.startsWith('preset:')
-                          ? isLight
-                            ? 'border-slate-900 bg-slate-200 text-slate-900'
-                            : 'border-white bg-white/10 text-white'
-                          : isLight
-                          ? 'border-slate-400 hover:border-slate-700 text-slate-600 bg-white'
-                          : 'border-gray-600 hover:border-gray-400 text-gray-400 hover:text-white bg-[#1b1f29]'
-                      }`}
+                      className={`h-10 rounded-xl border border-dashed ${borderStrong} flex items-center justify-center cursor-pointer transition ${bgSubCard} ${textSecondary}`}
                     >
                       <ImageIcon size={15} />
                       <input type="file" accept="image/*" onChange={handleChannelBannerUpload} className="hidden" />
@@ -5493,7 +5389,7 @@ export default function App() {
                     required
                     value={cName}
                     onChange={(e) => setCName(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                   />
                 </div>
 
@@ -5504,11 +5400,11 @@ export default function App() {
                     placeholder={t.channelDescPlaceholder}
                     value={cDesc}
                     onChange={(e) => setCDesc(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none resize-none`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none resize-none`}
                   />
                 </div>
 
-                <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
+                <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between gap-3`}>
                   <div className="min-w-0">
                     <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
                       <Lock size={13} />
@@ -5522,7 +5418,7 @@ export default function App() {
                     type="button"
                     onClick={() => setCIsPrivate(!cIsPrivate)}
                     className={`w-11 h-6 rounded-full transition relative shrink-0 ${
-                      cIsPrivate ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                      cIsPrivate ? (isLight ? 'bg-slate-900' : 'bg-gray-200') : isLight ? 'bg-black/15' : 'bg-white/15'
                     }`}
                   >
                     <span
@@ -5540,10 +5436,8 @@ export default function App() {
                 <button
                   type="submit"
                   disabled={savingChannel}
-                  className={`w-full font-semibold py-3 rounded-2xl transition shadow-md ${
-                    isLight
-                      ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                      : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                  className={`w-full font-semibold py-3 rounded-2xl transition ${
+                    isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
                   }`}
                 >
                   {savingChannel ? t.saving : t.saveProfile}
@@ -5556,26 +5450,16 @@ export default function App() {
 
       {/* ОТДЕЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ */}
       {showEditProfileModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div
-            className={`${
-              isLight ? 'bg-[#f8fafc] border-[#c3cbd8]' : 'bg-[#14171e] border-[#2c303c]'
-            } border rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}
-          >
-            <div
-              className={`sticky top-0 z-20 ${
-                isLight ? 'bg-[#f8fafc]/95 border-[#d2d8e2]' : 'bg-[#14171e]/95 border-[#242834]'
-              } backdrop-blur-xs px-5 py-4 border-b flex items-center justify-between`}
-            >
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className={`${bgModal} rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl`}>
+            <div className={`sticky top-0 z-20 ${bgModal} px-5 py-4 border-b ${borderBase} flex items-center justify-between`}>
               <button
                 type="button"
                 onClick={() => {
                   setShowEditProfileModal(false);
                   openUnifiedProfile(profile);
                 }}
-                className={`flex items-center gap-1.5 text-xs ${textSecondary} ${
-                  isLight ? 'hover:text-slate-900' : 'hover:text-white'
-                } transition`}
+                className={`flex items-center gap-1.5 text-xs ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'} transition`}
               >
                 <ArrowLeft size={16} />
                 <span>{t.cancelEdit}</span>
@@ -5592,7 +5476,7 @@ export default function App() {
 
             <form onSubmit={handleSaveProfile} className="pb-6">
               <div className="relative h-32 w-full" style={getBannerStyle(pBanner)}>
-                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
+                <label className="absolute right-3 bottom-3 px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/80 text-xs text-gray-100 flex items-center gap-1.5 cursor-pointer transition backdrop-blur-xs">
                   <Camera size={13} />
                   <span>{t.uploadBannerBtn}</span>
                   <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
@@ -5604,7 +5488,7 @@ export default function App() {
                   <Avatar
                     profile={{ ...profile, avatar_url: pAvatar, display_name: pDisplayName || pUsername }}
                     size="lg"
-                    borderClass={isLight ? 'border-[#f8fafc]' : 'border-[#14171e]'}
+                    borderClass={isLight ? 'border-white' : 'border-[#161920]'}
                   />
                   <label className="absolute inset-0 bg-black/55 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
                     <Camera size={20} className="text-white" />
@@ -5613,11 +5497,7 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-3 mt-2">
-                  <label
-                    className={`text-xs ${
-                      isLight ? 'text-slate-700 hover:text-slate-950' : 'text-gray-300 hover:text-white'
-                    } cursor-pointer underline`}
-                  >
+                  <label className={`text-xs ${textSecondary} hover:opacity-80 cursor-pointer underline`}>
                     {t.choosePhoto}
                     <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                   </label>
@@ -5646,12 +5526,8 @@ export default function App() {
                           onClick={() => setPBanner(b.id)}
                           title={lang === 'ru' ? b.labelRu : b.labelEn}
                           style={{ background: b.style }}
-                          className={`h-10 rounded-xl border transition relative flex items-center justify-center ${
-                            isSelected
-                              ? isLight
-                                ? 'border-slate-900 ring-2 ring-slate-500/40 scale-105'
-                                : 'border-white ring-2 ring-white/40 scale-105'
-                              : 'border-black/20 hover:opacity-90'
+                          className={`h-10 rounded-xl transition relative flex items-center justify-center ${
+                            isSelected ? 'ring-2 ring-white/70 scale-105' : 'hover:opacity-90'
                           }`}
                         >
                           {isSelected && <Check size={14} className="text-white drop-shadow" />}
@@ -5661,15 +5537,7 @@ export default function App() {
 
                     <label
                       title={t.uploadBannerBtn}
-                      className={`h-10 rounded-xl border border-dashed flex items-center justify-center cursor-pointer transition ${
-                        pBanner && !pBanner.startsWith('preset:')
-                          ? isLight
-                            ? 'border-slate-900 bg-slate-200 text-slate-900'
-                            : 'border-white bg-white/10 text-white'
-                          : isLight
-                          ? 'border-slate-400 hover:border-slate-700 text-slate-600 bg-white'
-                          : 'border-gray-600 hover:border-gray-400 text-gray-400 hover:text-white bg-[#1b1f29]'
-                      }`}
+                      className={`h-10 rounded-xl border border-dashed ${borderStrong} flex items-center justify-center cursor-pointer transition ${bgSubCard} ${textSecondary}`}
                     >
                       <ImageIcon size={15} />
                       <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
@@ -5684,7 +5552,7 @@ export default function App() {
                     placeholder={t.displayNamePlaceholder}
                     value={pDisplayName}
                     onChange={(e) => setPDisplayName(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                   />
                 </div>
 
@@ -5696,7 +5564,7 @@ export default function App() {
                     placeholder="chech_ya"
                     value={pUsername}
                     onChange={(e) => setPUsername(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                   />
                 </div>
 
@@ -5707,7 +5575,7 @@ export default function App() {
                     placeholder={t.statusPlaceholder}
                     value={pStatus}
                     onChange={(e) => setPStatus(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none mb-2`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none mb-2`}
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {STATUS_PRESETS.map((st) => (
@@ -5715,11 +5583,7 @@ export default function App() {
                         key={st}
                         type="button"
                         onClick={() => setPStatus(st)}
-                        className={`text-xs border px-2.5 py-1 rounded-lg transition ${
-                          isLight
-                            ? 'bg-white hover:bg-slate-100 border-[#c3cbd8] text-slate-700'
-                            : 'bg-[#202531] hover:bg-[#2a3040] border-[#32384a] text-gray-300'
-                        }`}
+                        className={`text-xs px-2.5 py-1 rounded-lg transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
                       >
                         {st}
                       </button>
@@ -5728,10 +5592,8 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setPStatus('')}
-                        className={`text-xs border px-2.5 py-1 rounded-lg transition ${
-                          isLight
-                            ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600'
-                            : 'bg-[#2a1d21] hover:bg-[#38242a] border-[#4a2e36] text-red-300'
+                        className={`text-xs px-2.5 py-1 rounded-lg transition ${
+                          isLight ? 'bg-red-50 text-red-600' : 'bg-red-500/10 text-red-300'
                         }`}
                       >
                         {t.removeStatus}
@@ -5747,17 +5609,15 @@ export default function App() {
                     placeholder={t.bioPlaceholder}
                     value={pBio}
                     onChange={(e) => setPBio(e.target.value)}
-                    className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none resize-none`}
+                    className={`w-full ${bgInput} rounded-xl px-3.5 py-2 text-sm ${textPrimary} focus:outline-none resize-none`}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className={`w-full font-semibold py-3 rounded-2xl transition shadow-md ${
-                    isLight
-                      ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                      : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                  className={`w-full font-semibold py-3 rounded-2xl transition ${
+                    isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
                   }`}
                 >
                   {savingProfile ? t.saving : t.saveProfile}
@@ -5772,11 +5632,11 @@ export default function App() {
       {qrModalData && (
         <div
           onClick={() => setQrModalData(null)}
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`${bgModal} border ${borderStrong} rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl relative`}
+            className={`${bgModal} rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl relative`}
           >
             <button
               onClick={() => setQrModalData(null)}
@@ -5789,7 +5649,7 @@ export default function App() {
             <h3 className={`font-bold text-base ${textPrimary} truncate`}>{qrModalData.title}</h3>
             <p className={`text-xs ${textSecondary} mb-4 truncate`}>{qrModalData.subtitle}</p>
 
-            <div className={`${isLight ? 'bg-white border-[#d2d8e2]' : 'bg-[#0f1116] border-[#262b38]'} border p-3.5 rounded-2xl inline-block mb-4`}>
+            <div className={`${isLight ? 'bg-white' : 'bg-[#0f1116]'} p-3.5 rounded-2xl inline-block mb-4`}>
               <img src={qrImageUrl} alt="QVEX QR" className="w-48 h-48 rounded-xl" />
             </div>
 
@@ -5801,12 +5661,10 @@ export default function App() {
               type="button"
               onClick={handleCopyQrInviteLink}
               className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                isLight
-                  ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                  : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
               }`}
             >
-              {copiedInvite ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              {copiedInvite ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
               <span>{copiedInvite ? t.copied : t.copyLink}</span>
             </button>
           </div>
@@ -5816,7 +5674,7 @@ export default function App() {
       {/* ВСТРОЕННЫЙ РЕДАКТОР ФОТО / ВИДЕО ПЕРЕД ОТПРАВКОЙ */}
       {showMediaEditor && selectedMediaPreview && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[92vh]`}>
+          <div className={`${bgModal} rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[92vh]`}>
             <div className={`px-5 py-3.5 border-b ${borderBase} flex items-center justify-between`}>
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className={textSecondary} />
@@ -5863,15 +5721,17 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setEditorRotation((r) => (r + 90) % 360)}
-                  className={`flex-1 py-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition ${bgSubCard} ${borderStrong} ${textPrimary}`}
+                  className={`flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition ${bgSubCard} ${hoverSurface} ${textPrimary}`}
                 >
                   <RotateCw size={14} /> {lang === 'ru' ? 'Повернуть' : 'Rotate'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditorFlipX((f) => !f)}
-                  className={`flex-1 py-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition ${
-                    editorFlipX ? (isLight ? 'bg-slate-800 text-white border-slate-800' : 'bg-gray-200 text-black border-gray-200') : `${bgSubCard} ${borderStrong} ${textPrimary}`
+                  className={`flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition ${
+                    editorFlipX
+                      ? isLight ? 'bg-slate-900 text-white' : 'bg-gray-100 text-black'
+                      : `${bgSubCard} ${hoverSurface} ${textPrimary}`
                   }`}
                 >
                   <FlipHorizontal size={14} /> {lang === 'ru' ? 'Отразить' : 'Flip'}
@@ -5880,8 +5740,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setEditorCropSquare((c) => !c)}
-                    className={`flex-1 py-2 rounded-xl border text-xs font-medium transition ${
-                      editorCropSquare ? (isLight ? 'bg-slate-800 text-white border-slate-800' : 'bg-gray-200 text-black border-gray-200') : `${bgSubCard} ${borderStrong} ${textPrimary}`
+                    className={`flex-1 py-2 rounded-xl text-xs font-medium transition ${
+                      editorCropSquare
+                        ? isLight ? 'bg-slate-900 text-white' : 'bg-gray-100 text-black'
+                        : `${bgSubCard} ${hoverSurface} ${textPrimary}`
                     }`}
                   >
                     1:1
@@ -5903,10 +5765,10 @@ export default function App() {
                     key={flt.id}
                     type="button"
                     onClick={() => setEditorFilter(flt.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 border transition ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition ${
                       editorFilter === flt.id
-                        ? isLight ? 'bg-slate-800 text-white border-slate-800' : 'bg-gray-200 text-black border-gray-200'
-                        : `${bgSubCard} ${borderStrong} ${textSecondary}`
+                        ? isLight ? 'bg-slate-900 text-white' : 'bg-gray-100 text-black'
+                        : `${bgSubCard} ${hoverSurface} ${textSecondary}`
                     }`}
                   >
                     {flt.label}
@@ -5946,7 +5808,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={resetMediaEditor}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${bgSubCard} ${borderStrong} ${textSecondary}`}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-medium ${bgSubCard} ${hoverSurface} ${textSecondary}`}
                 >
                   {lang === 'ru' ? 'Сброс' : 'Reset'}
                 </button>
@@ -5954,7 +5816,7 @@ export default function App() {
                   type="button"
                   onClick={applyMediaEditorChanges}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition ${
-                    isLight ? 'bg-slate-800 hover:bg-slate-700 text-white' : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                    isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
                   }`}
                 >
                   {lang === 'ru' ? 'Применить' : 'Apply'}
@@ -5969,12 +5831,12 @@ export default function App() {
       {showCreateStoryModal && (
         <div
           onClick={() => setShowCreateStoryModal(false)}
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50"
         >
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handlePublishStory}
-            className={`${bgModal} border ${borderStrong} rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4`}
+            className={`${bgModal} rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4`}
           >
             <div className="flex items-center justify-between">
               <h3 className={`font-bold text-base ${textPrimary}`}>
@@ -6004,7 +5866,7 @@ export default function App() {
             />
 
             {storyPreview ? (
-              <div className="relative rounded-2xl overflow-hidden bg-black aspect-[9/14] max-h-80 mx-auto flex items-center justify-center border border-white/10">
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-[9/14] max-h-80 mx-auto flex items-center justify-center">
                 {storyMediaType === 'video' ? (
                   <video src={storyPreview} controls playsInline className="w-full h-full object-contain" />
                 ) : (
@@ -6022,7 +5884,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => storyFileInputRef.current?.click()}
-                className={`w-full h-44 rounded-2xl border-2 border-dashed ${borderStrong} flex flex-col items-center justify-center gap-2 ${textSecondary} hover:opacity-85 transition`}
+                className={`w-full h-44 rounded-2xl border border-dashed ${borderStrong} ${bgSubCard} flex flex-col items-center justify-center gap-2 ${textSecondary} hover:opacity-85 transition`}
               >
                 <ImageIcon size={28} />
                 <span className="text-xs font-medium">
@@ -6036,137 +5898,143 @@ export default function App() {
               placeholder={lang === 'ru' ? 'Подпись к истории (необязательно)...' : 'Add a caption (optional)...'}
               value={storyCaption}
               onChange={(e) => setStoryCaption(e.target.value)}
-              className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+              className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
             />
 
             <button
               type="submit"
               disabled={!storyFile || isUploadingStory}
               className={`w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 ${
-                isLight
-                  ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                  : 'bg-gradient-to-r from-gray-200 to-gray-300 text-black hover:from-white hover:to-gray-200'
+                isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
               }`}
             >
               {isUploadingStory && <Loader2 size={16} className="animate-spin" />}
-              <span>
-                {isUploadingStory
-                  ? lang === 'ru'
-                    ? 'Публикация...'
-                    : 'Publishing...'
-                  : lang === 'ru'
-                  ? 'Опубликовать историю'
-                  : 'Publish Story'}
-              </span>
+              <span>{isUploadingStory ? t.uploadingMedia : lang === 'ru' ? 'Опубликовать историю' : 'Publish Story'}</span>
             </button>
           </form>
         </div>
       )}
 
-      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТРЩИК ИСТОРИЙ (с автопереключением, закрепом и архивом) */}
+      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТРЩИК ИСТОРИЙ (С АВТОПРОКРУТКОЙ, ЗАКРЕПОМ И АРХИВОМ) */}
       {activeStoryList && activeStoryList[activeStoryIndex] && (() => {
         const curStory = activeStoryList[activeStoryIndex];
         const canManageStory =
           curStory.user_id === session?.user?.id ||
-          (curStory.room && curStory.room.owner_id === session?.user?.id);
-
+          (curStory.room_id && curStory.room?.owner_id === session?.user?.id);
         return (
           <div
             onClick={() => setActiveStoryList(null)}
-            className="fixed inset-0 bg-black/95 flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-2 sm:p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-sm h-[85vh] max-h-[720px] bg-black rounded-3xl overflow-hidden flex flex-col border border-white/10 shadow-2xl"
+              className="relative w-full max-w-sm h-[88vh] max-h-[760px] rounded-3xl overflow-hidden bg-black flex flex-col justify-between shadow-2xl"
             >
-              {/* Полоски прогресса */}
-              <div className="absolute top-3 left-3 right-3 flex gap-1 z-20">
-                {activeStoryList.map((st, idx) => (
-                  <div key={st.id} className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
-                    <div
-                      className="h-full bg-white transition-all duration-75"
-                      style={{
-                        width:
-                          idx < activeStoryIndex
-                            ? '100%'
-                            : idx === activeStoryIndex
-                            ? `${storyProgress}%`
-                            : '0%',
-                      }}
-                    />
+              {/* Верхняя панель с полосками прогресса */}
+              <div className="relative z-20 p-3 bg-gradient-to-b from-black/80 to-transparent">
+                <div className="flex gap-1 mb-2.5">
+                  {activeStoryList.map((st, idx) => (
+                    <div key={st.id} className="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
+                      <div
+                        className="h-full bg-white"
+                        style={{
+                          width:
+                            idx < activeStoryIndex
+                              ? '100%'
+                              : idx === activeStoryIndex
+                              ? `${storyProgress}%`
+                              : '0%',
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-white text-sm font-semibold truncate flex items-center gap-1.5">
+                      <span>{activeStoryTitle}</span>
+                      {curStory.is_pinned && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/80 text-white font-medium">
+                          {lang === 'ru' ? 'Закреплено' : 'Pinned'}
+                        </span>
+                      )}
+                      {curStory.is_archived && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-white font-medium">
+                          {lang === 'ru' ? 'Архив' : 'Archive'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-white/70 text-[11px]">
+                      {new Date(curStory.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
                   </div>
-                ))}
-              </div>
-
-              {/* Шапка просмотрщика */}
-              <div className="absolute top-6 left-4 right-4 flex items-center justify-between z-20">
-                <div className="min-w-0">
-                  <div className="text-white text-sm font-semibold truncate drop-shadow flex items-center gap-1.5">
-                    <span>{activeStoryTitle}</span>
-                    {curStory.is_pinned && <Pin size={12} className="text-sky-400 shrink-0" />}
-                  </div>
-                  <div className="text-white/70 text-[11px]">
-                    {new Date(curStory.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    {curStory.is_archived && (lang === 'ru' ? ' • В архиве' : ' • Archived')}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {canManageStory && !curStory.is_archived && (
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePinStory(curStory)}
+                        className={`p-1.5 rounded-full transition ${
+                          curStory.is_pinned
+                            ? 'bg-sky-500 text-white'
+                            : 'bg-black/40 hover:bg-white/20 text-white'
+                        }`}
+                        title={
+                          curStory.is_pinned
+                            ? lang === 'ru' ? 'Открепить историю' : 'Unpin story'
+                            : lang === 'ru' ? 'Закрепить в профиле' : 'Pin to profile'
+                        }
+                      >
+                        <Pin size={15} />
+                      </button>
+                    )}
+                    {canManageStory && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleArchiveStory(curStory)}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-white/20 text-white transition"
+                        title={
+                          curStory.is_archived
+                            ? lang === 'ru' ? 'Вернуть из архива' : 'Restore from archive'
+                            : lang === 'ru' ? 'В архив' : 'Move to archive'
+                        }
+                      >
+                        {curStory.is_archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+                      </button>
+                    )}
+                    {canManageStory && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStory(curStory.id)}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-red-500/80 text-white transition"
+                        title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveStoryList(null)}
+                      className="p-1.5 rounded-full bg-black/40 hover:bg-white/20 text-white transition"
+                    >
+                      <X size={18} />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {canManageStory && !curStory.is_archived && (
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePinStory(curStory)}
-                      title={curStory.is_pinned ? (lang === 'ru' ? 'Открепить' : 'Unpin') : (lang === 'ru' ? 'Закрепить в профиле' : 'Pin to profile')}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
-                        curStory.is_pinned
-                          ? 'bg-sky-500 text-white'
-                          : 'bg-black/50 hover:bg-sky-500/80 text-white'
-                      }`}
-                    >
-                      <Pin size={14} />
-                    </button>
-                  )}
-                  {canManageStory && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleArchiveStory(curStory)}
-                      title={curStory.is_archived ? (lang === 'ru' ? 'Восстановить из архива' : 'Restore') : (lang === 'ru' ? 'В архив' : 'Archive')}
-                      className="w-8 h-8 rounded-full bg-black/50 hover:bg-amber-500/80 text-white flex items-center justify-center transition"
-                    >
-                      {curStory.is_archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
-                    </button>
-                  )}
-                  {canManageStory && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteStory(curStory.id)}
-                      title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
-                      className="w-8 h-8 rounded-full bg-black/50 hover:bg-red-500/80 text-white flex items-center justify-center transition"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveStoryList(null)}
-                    className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
               </div>
 
-              {/* Медиа */}
-              <div className="flex-1 flex items-center justify-center bg-black relative">
+              {/* Контент истории */}
+              <div className="absolute inset-0 flex items-center justify-center bg-black">
                 {curStory.media_type === 'video' ? (
                   <video
+                    key={curStory.id}
                     src={curStory.media_url}
-                    controls
                     autoPlay
                     playsInline
+                    controls
                     onTimeUpdate={(e) => {
                       const v = e.currentTarget;
                       if (v.duration > 0) {
-                        setStoryProgress((v.currentTime / v.duration) * 100);
+                        setStoryProgress(Math.min(100, (v.currentTime / v.duration) * 100));
                       }
                     }}
                     onEnded={() => {
@@ -6179,34 +6047,43 @@ export default function App() {
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <img src={curStory.media_url} alt="story" className="w-full h-full object-contain" />
-                )}
-
-                {activeStoryIndex > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveStoryIndex((idx) => idx - 1)}
-                    className="absolute left-0 top-16 bottom-16 w-1/4 z-10"
-                    aria-label="Prev story"
+                  <img
+                    key={curStory.id}
+                    src={curStory.media_url}
+                    alt="story"
+                    className="w-full h-full object-contain"
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeStoryIndex < activeStoryList.length - 1) {
-                      setActiveStoryIndex((idx) => idx + 1);
-                    } else {
-                      setActiveStoryList(null);
-                    }
-                  }}
-                  className="absolute right-0 top-16 bottom-16 w-1/4 z-10"
-                  aria-label="Next story"
-                />
               </div>
 
+              {/* Невидимые зоны переключения влево/вправо */}
+              {activeStoryList.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="prev"
+                    onClick={() => setActiveStoryIndex((i) => Math.max(0, i - 1))}
+                    className="absolute left-0 top-16 bottom-20 w-1/4 z-10 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    aria-label="next"
+                    onClick={() => {
+                      if (activeStoryIndex < activeStoryList.length - 1) {
+                        setActiveStoryIndex(activeStoryIndex + 1);
+                      } else {
+                        setActiveStoryList(null);
+                      }
+                    }}
+                    className="absolute right-0 top-16 bottom-20 w-1/4 z-10 cursor-pointer"
+                  />
+                </>
+              )}
+
+              {/* Подпись внизу */}
               {curStory.caption && (
-                <div className="p-4 bg-gradient-to-t from-black via-black/85 to-transparent text-center">
-                  <p className="text-white text-sm leading-relaxed break-words">{curStory.caption}</p>
+                <div className="relative z-20 p-4 bg-gradient-to-t from-black/85 to-transparent text-white text-sm text-center">
+                  {curStory.caption}
                 </div>
               )}
             </div>
@@ -6214,109 +6091,121 @@ export default function App() {
         );
       })()}
 
-      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО ИЗ ЧАТА */}
+      {/* ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО (Lightbox) */}
       {lightboxImageUrl && (
         <div
           onClick={() => setLightboxImageUrl(null)}
-          className="fixed inset-0 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50 cursor-zoom-out"
         >
           <button
             onClick={() => setLightboxImageUrl(null)}
-            className="absolute top-5 right-5 p-2 rounded-full bg-[#1a1d26]/90 text-gray-200 hover:text-white border border-[#343948]"
+            className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
           >
-            <X size={20} />
+            <X size={22} />
           </button>
           <img
             src={lightboxImageUrl}
             alt="fullscreen"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[95vw] rounded-2xl object-contain shadow-2xl"
+            className="max-w-full max-h-[90vh] rounded-2xl object-contain shadow-2xl"
           />
         </div>
       )}
 
-      {/* МОДАЛКА УСТАНОВКИ ПРИЛОЖЕНИЯ */}
+      {/* МОДАЛКА УСТАНОВКИ ПРИЛОЖЕНИЯ НА ПК И ТЕЛЕФОН */}
       {showInstallModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md relative shadow-2xl`}>
-            <button
-              onClick={() => setShowInstallModal(false)}
-              className={`absolute right-4 top-4 ${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
-            >
-              <X size={18} />
-            </button>
-
-            <div className="flex flex-col items-center text-center mb-5">
-              <QvexLogo size={54} />
-              <h3 className={`font-bold text-lg ${textPrimary} mt-3`}>{t.installModalTitle}</h3>
-              <p className={`text-xs ${textSecondary} mt-1 leading-relaxed`}>{t.installModalDesc}</p>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md shadow-2xl`}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5">
+                <QvexLogo size={32} />
+                <h3 className={`font-bold text-lg ${textPrimary}`}>{t.installModalTitle}</h3>
+              </div>
+              <button
+                onClick={() => setShowInstallModal(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
+                <X size={18} />
+              </button>
             </div>
+
+            <p className={`text-xs ${textSecondary} mb-4 leading-relaxed`}>
+              {t.installModalDesc}
+            </p>
 
             {deferredPrompt && (
               <button
                 onClick={handleInstallClick}
-                className={`w-full mb-4 font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 ${
-                  isLight ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black hover:opacity-90'
+                className={`w-full mb-4 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition ${
+                  isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
                 }`}
               >
                 <Download size={16} /> {t.installNowBtn}
               </button>
             )}
 
-            <div className="space-y-3 text-left">
-              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
-                  <Monitor size={16} className={textSecondary} /> {t.installPcTitle}
+            <div className="space-y-3">
+              <div className={`p-3.5 ${bgSubCard} rounded-2xl`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1`}>
+                  <Monitor size={16} className={textSecondary} />
+                  {t.installPcTitle}
                 </div>
-                <p className={`text-xs ${textSecondary} mt-1.5 leading-relaxed`}>{t.installPcSteps}</p>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>
+                  {t.installPcSteps}
+                </p>
               </div>
 
-              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className={`flex items-center gap-2 ${textPrimary} font-semibold text-sm`}>
-                  <Smartphone size={16} className={textSecondary} /> {t.installPhoneTitle}
+              <div className={`p-3.5 ${bgSubCard} rounded-2xl`}>
+                <div className={`flex items-center gap-2 text-sm font-semibold ${textPrimary} mb-1`}>
+                  <Smartphone size={16} className={textSecondary} />
+                  {t.installPhoneTitle}
                 </div>
-                <p className={`text-xs ${textSecondary} mt-1.5 leading-relaxed`}>{t.installPhoneSteps}</p>
+                <p className={`text-xs ${textSecondary} leading-relaxed`}>
+                  {t.installPhoneSteps}
+                </p>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ОКНО НАСТРОЕК */}
+      {/* МОДАЛКА НАСТРОЕК */}
       {showSettingsModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl`}>
+          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl`}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className={`font-bold text-lg flex items-center gap-2 ${textPrimary}`}>
-                <Settings size={18} className={textSecondary} /> {t.settingsTitle}
+              <h3 className={`font-bold text-lg ${textPrimary} flex items-center gap-2`}>
+                <Settings size={18} /> {t.settingsTitle}
               </h3>
-              <button onClick={() => setShowSettingsModal(false)} className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
                 <X size={18} />
               </button>
             </div>
 
             <div className="space-y-5">
               <div>
-                <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+                <div className={`flex items-center gap-2 text-xs uppercase tracking-wider ${textSecondary} mb-2`}>
                   <Globe size={14} /> {t.langLabel}
-                </label>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => setLang('ru')}
-                    className={`py-2.5 rounded-xl text-sm border transition ${
+                    className={`py-2.5 rounded-xl text-sm transition ${
                       lang === 'ru'
-                        ? isLight ? 'bg-slate-800 border-slate-800 text-white font-semibold' : 'bg-[#2a2f3d] border-gray-400 text-white font-semibold'
-                        : `${bgInput} ${borderStrong} ${textSecondary}`
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
                     }`}
                   >
                     Русский
                   </button>
                   <button
                     onClick={() => setLang('en')}
-                    className={`py-2.5 rounded-xl text-sm border transition ${
+                    className={`py-2.5 rounded-xl text-sm transition ${
                       lang === 'en'
-                        ? isLight ? 'bg-slate-800 border-slate-800 text-white font-semibold' : 'bg-[#2a2f3d] border-gray-400 text-white font-semibold'
-                        : `${bgInput} ${borderStrong} ${textSecondary}`
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
                     }`}
                   >
                     English
@@ -6325,36 +6214,36 @@ export default function App() {
               </div>
 
               <div>
-                <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+                <div className={`flex items-center gap-2 text-xs uppercase tracking-wider ${textSecondary} mb-2`}>
                   <Palette size={14} /> {t.themeLabel}
-                </label>
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={() => setTheme('graphite')}
-                    className={`py-2.5 px-2 rounded-xl text-xs border transition ${
+                    className={`py-2.5 px-2 rounded-xl text-xs transition ${
                       theme === 'graphite'
-                        ? isLight ? 'bg-slate-800 border-slate-800 text-white font-semibold' : 'bg-[#2a2f3d] border-gray-400 text-white font-semibold'
-                        : `${bgInput} ${borderStrong} ${textSecondary}`
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
                     }`}
                   >
                     {t.themeGraphite}
                   </button>
                   <button
                     onClick={() => setTheme('oled')}
-                    className={`py-2.5 px-2 rounded-xl text-xs border transition ${
+                    className={`py-2.5 px-2 rounded-xl text-xs transition ${
                       theme === 'oled'
-                        ? isLight ? 'bg-slate-800 border-slate-800 text-white font-semibold' : 'bg-[#2a2f3d] border-gray-400 text-white font-semibold'
-                        : `${bgInput} ${borderStrong} ${textSecondary}`
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
                     }`}
                   >
                     {t.themeOled}
                   </button>
                   <button
                     onClick={() => setTheme('light')}
-                    className={`py-2.5 px-2 rounded-xl text-xs border transition ${
+                    className={`py-2.5 px-2 rounded-xl text-xs transition ${
                       theme === 'light'
-                        ? 'bg-slate-800 border-slate-800 text-white font-semibold'
-                        : `${bgInput} ${borderStrong} ${textSecondary}`
+                        ? 'bg-slate-900 text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
                     }`}
                   >
                     {t.themeLight}
@@ -6363,99 +6252,122 @@ export default function App() {
               </div>
 
               <div>
-                <label className={`flex items-center gap-2 text-xs ${textSecondary} mb-2`}>
+                <div className={`flex items-center gap-2 text-xs uppercase tracking-wider ${textSecondary} mb-2`}>
                   <Type size={14} /> {t.fontSizeLabel}
-                </label>
+                </div>
                 <div className="grid grid-cols-3 gap-2">
-                  {(['sm', 'md', 'lg'] as const).map((sz) => (
-                    <button
-                      key={sz}
-                      onClick={() => setFontSize(sz)}
-                      className={`py-2 rounded-xl text-xs border transition ${
-                        fontSize === sz
-                          ? isLight ? 'bg-slate-800 border-slate-800 text-white font-semibold' : 'bg-[#2a2f3d] border-gray-400 text-white font-semibold'
-                          : `${bgInput} ${borderStrong} ${textSecondary}`
-                      }`}
-                    >
-                      {sz === 'sm' ? t.fontSm : sz === 'md' ? t.fontMd : t.fontLg}
-                    </button>
-                  ))}
+                  <button
+                    onClick={() => setFontSize('sm')}
+                    className={`py-2.5 rounded-xl text-xs transition ${
+                      fontSize === 'sm'
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
+                    }`}
+                  >
+                    {t.fontSm}
+                  </button>
+                  <button
+                    onClick={() => setFontSize('md')}
+                    className={`py-2.5 rounded-xl text-sm transition ${
+                      fontSize === 'md'
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
+                    }`}
+                  >
+                    {t.fontMd}
+                  </button>
+                  <button
+                    onClick={() => setFontSize('lg')}
+                    className={`py-2.5 rounded-xl text-base transition ${
+                      fontSize === 'lg'
+                        ? isLight ? 'bg-slate-900 text-white font-semibold' : 'bg-white/[0.12] text-white font-semibold'
+                        : `${bgSubCard} ${textSecondary} ${hoverSurface}`
+                    }`}
+                  >
+                    {t.fontLg}
+                  </button>
                 </div>
               </div>
 
-              <div className={`flex items-center justify-between p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className="flex items-center gap-2.5">
+              <div className={`flex items-center justify-between p-3.5 ${bgSubCard} rounded-2xl`}>
+                <div className="flex items-center gap-3">
                   <Volume2 size={18} className={textSecondary} />
                   <div>
                     <div className={`text-sm font-medium ${textPrimary}`}>{t.soundLabel}</div>
-                    <div className={`text-[11px] ${textMuted}`}>{t.soundDesc}</div>
+                    <div className={`text-xs ${textSecondary}`}>{t.soundDesc}</div>
                   </div>
                 </div>
                 <button
                   onClick={() => {
-                    const nextVal = !soundEnabled;
-                    setSoundEnabled(nextVal);
-                    if (nextVal) playNotifySound();
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    if (next) playNotifySound();
                   }}
-                  className={`w-11 h-6 rounded-full transition relative ${
-                    soundEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                  className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                    soundEnabled ? (isLight ? 'bg-slate-900' : 'bg-gray-200') : isLight ? 'bg-black/15' : 'bg-white/15'
                   }`}
                 >
                   <span
                     className={`absolute top-1 w-4 h-4 rounded-full transition ${
-                      soundEnabled ? (isLight ? 'left-6 bg-white' : 'left-6 bg-black') : 'left-1 bg-white'
+                      soundEnabled
+                        ? isLight ? 'left-6 bg-white' : 'left-6 bg-black'
+                        : 'left-1 bg-white'
                     }`}
                   />
                 </button>
               </div>
 
-              <div className={`flex items-center justify-between p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className="flex items-center gap-2.5">
+              <div className={`flex items-center justify-between p-3.5 ${bgSubCard} rounded-2xl`}>
+                <div className="flex items-center gap-3">
                   <SmartphoneNfc size={18} className={textSecondary} />
                   <div>
                     <div className={`text-sm font-medium ${textPrimary}`}>{t.vibrateLabel}</div>
-                    <div className={`text-[11px] ${textMuted}`}>{t.vibrateDesc}</div>
+                    <div className={`text-xs ${textSecondary}`}>{t.vibrateDesc}</div>
                   </div>
                 </div>
                 <button
                   onClick={() => {
-                    const nextVal = !vibrateEnabled;
-                    setVibrateEnabled(nextVal);
-                    if (nextVal) triggerVibration();
+                    const next = !vibrateEnabled;
+                    setVibrateEnabled(next);
+                    if (next) triggerVibration();
                   }}
-                  className={`w-11 h-6 rounded-full transition relative ${
-                    vibrateEnabled ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                  className={`w-11 h-6 rounded-full transition relative shrink-0 ${
+                    vibrateEnabled ? (isLight ? 'bg-slate-900' : 'bg-gray-200') : isLight ? 'bg-black/15' : 'bg-white/15'
                   }`}
                 >
                   <span
                     className={`absolute top-1 w-4 h-4 rounded-full transition ${
-                      vibrateEnabled ? (isLight ? 'left-6 bg-white' : 'left-6 bg-black') : 'left-1 bg-white'
+                      vibrateEnabled
+                        ? isLight ? 'left-6 bg-white' : 'left-6 bg-black'
+                        : 'left-1 bg-white'
                     }`}
                   />
                 </button>
               </div>
 
-              <div className={`flex items-center justify-between gap-3 p-3.5 ${bgSubCard} border ${borderStrong} rounded-xl`}>
-                <div className="flex items-center gap-2.5">
+              <div className={`flex items-center justify-between p-3.5 ${bgSubCard} rounded-2xl`}>
+                <div className="flex items-center gap-3 pr-2">
                   <Bell size={18} className={textSecondary} />
                   <div>
                     <div className={`text-sm font-medium ${textPrimary}`}>{t.pushLabel}</div>
-                    <div className={`text-[11px] ${textMuted}`}>{t.pushDesc}</div>
+                    <div className={`text-xs ${textSecondary}`}>{t.pushDesc}</div>
                   </div>
                 </div>
                 {notifPermission === 'granted' ? (
-                  <span className={`text-[11px] px-2.5 py-1 rounded-lg border shrink-0 ${
-                    isLight ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-emerald-400 bg-emerald-950/50 border-emerald-800/50'
-                  }`}>
+                  <span
+                    className={`text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 ${
+                      isLight ? 'bg-emerald-50 text-emerald-700' : 'bg-emerald-500/15 text-emerald-400'
+                    }`}
+                  >
                     {t.pushEnabled}
                   </span>
                 ) : notifPermission === 'denied' ? (
-                  <span className={`text-[11px] ${textMuted} shrink-0`}>{t.pushBlocked}</span>
+                  <span className={`text-[11px] ${textMuted} shrink-0 text-right`}>{t.pushBlocked}</span>
                 ) : (
                   <button
                     onClick={requestPushPermission}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 ${
-                      isLight ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black'
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 transition ${
+                      isLight ? 'bg-slate-900 text-white hover:bg-slate-700' : 'bg-gray-100 text-black hover:bg-white'
                     }`}
                   >
                     {t.pushEnableBtn}
@@ -6466,14 +6378,15 @@ export default function App() {
               <div className={`pt-2 border-t ${borderBase} space-y-2`}>
                 <button
                   onClick={() => { setShowSettingsModal(false); openUnifiedProfile(profile); }}
-                  className={`w-full flex items-center justify-center gap-2 py-2.5 ${bgSubCard} border ${borderStrong} rounded-xl text-sm ${textPrimary} transition`}
+                  className={`w-full flex items-center justify-between px-4 py-3 ${bgSubCard} ${hoverSurface} rounded-2xl text-sm ${textPrimary} transition`}
                 >
-                  <UserCog size={16} /> {t.editProfileShortcut}
+                  <span className="flex items-center gap-2.5"><UserCog size={16} /> {t.editProfileShortcut}</span>
+                  <span className={`text-xs ${textSecondary}`}>@{profile?.username}</span>
                 </button>
                 <button
-                  onClick={() => { setShowSettingsModal(false); supabase.auth.signOut(); }}
-                  className={`w-full flex items-center justify-center gap-2 py-2.5 border rounded-xl text-sm transition ${
-                    isLight ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600' : 'bg-[#261b1e] hover:bg-[#332226] border-[#422a30] text-red-300'
+                  onClick={() => supabase.auth.signOut()}
+                  className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm transition ${
+                    isLight ? 'bg-red-50 hover:bg-red-100 text-red-600' : 'bg-red-500/10 hover:bg-red-500/20 text-red-300'
                   }`}
                 >
                   <LogOut size={16} /> {t.logout}
@@ -6487,10 +6400,13 @@ export default function App() {
       {/* МОДАЛКА СОЗДАНИЯ КАНАЛА */}
       {showCreateChannel && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className={`${bgModal} border ${borderStrong} rounded-2xl p-6 w-full max-w-md shadow-2xl`}>
+          <div className={`${bgModal} rounded-3xl p-6 w-full max-w-sm shadow-2xl`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className={`font-bold text-lg ${textPrimary}`}>{t.newChannelTitle}</h3>
-              <button onClick={() => setShowCreateChannel(false)} className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>
+              <button
+                onClick={() => setShowCreateChannel(false)}
+                className={`${textSecondary} ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -6502,21 +6418,21 @@ export default function App() {
                   required
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
               <div>
                 <label className={`block text-xs ${textSecondary} mb-1`}>{t.channelDescLabel}</label>
-                <textarea
-                  rows={3}
+                <input
+                  type="text"
                   placeholder={t.channelDescPlaceholder}
                   value={channelDesc}
                   onChange={(e) => setChannelDesc(e.target.value)}
-                  className={`w-full ${bgInput} border ${borderStrong} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none`}
+                  className={`w-full ${bgInput} rounded-xl px-3.5 py-2.5 text-sm ${textPrimary} focus:outline-none`}
                 />
               </div>
 
-              <div className={`p-3.5 ${bgSubCard} border ${borderStrong} rounded-2xl flex items-center justify-between gap-3`}>
+              <div className={`p-3.5 ${bgSubCard} rounded-2xl flex items-center justify-between gap-3`}>
                 <div className="min-w-0">
                   <div className={`text-xs font-semibold ${textPrimary} flex items-center gap-1.5`}>
                     <Lock size={13} />
@@ -6530,7 +6446,7 @@ export default function App() {
                   type="button"
                   onClick={() => setChannelIsPrivate(!channelIsPrivate)}
                   className={`w-11 h-6 rounded-full transition relative shrink-0 ${
-                    channelIsPrivate ? (isLight ? 'bg-slate-800' : 'bg-gray-300') : isLight ? 'bg-slate-300' : 'bg-gray-700'
+                    channelIsPrivate ? (isLight ? 'bg-slate-900' : 'bg-gray-200') : isLight ? 'bg-black/15' : 'bg-white/15'
                   }`}
                 >
                   <span
@@ -6547,8 +6463,8 @@ export default function App() {
 
               <button
                 type="submit"
-                className={`w-full font-semibold py-2.5 rounded-xl transition ${
-                  isLight ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-gradient-to-r from-gray-200 to-gray-400 text-black'
+                className={`w-full font-semibold py-3 rounded-xl transition ${
+                  isLight ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-gray-100 hover:bg-white text-black'
                 }`}
               >
                 {t.createChannel}
