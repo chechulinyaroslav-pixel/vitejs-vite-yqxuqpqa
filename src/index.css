@@ -1,1 +1,8 @@
-@import "tailwindcss";
+@import "tailwindcss"; 
+button:focus,
+button:focus-visible,
+input:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: none;
+}
