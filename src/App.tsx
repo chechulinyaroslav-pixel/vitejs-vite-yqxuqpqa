@@ -4869,6 +4869,9 @@ export default function App() {
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     className={`flex-1 min-w-0 ${bgInput} rounded-xl px-4 py-2.5 text-sm ${textPrimary} focus:outline-none transition`}
+                    autoComplete="off"
+autoCorrect="off"
+spellCheck={false}
                   />
                   <button
                     type="submit"
