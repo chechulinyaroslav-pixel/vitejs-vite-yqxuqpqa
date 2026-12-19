@@ -4,6 +4,7 @@
   "webDir": "dist",
   "backgroundColor": "#0c0d10",
   "server": {
+    "url": "https://qvex-messenger.vercel.app",
     "androidScheme": "https"
   },
   "android": {
