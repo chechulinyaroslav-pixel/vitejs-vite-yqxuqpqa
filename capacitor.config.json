@@ -8,7 +8,12 @@
   },
   "android": {
     "backgroundColor": "#0c0d10",
-    "allowMixedContent": true,
-    "captureInput": true
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "body",
+      "style": "DARK"
+    }
   }
 }
