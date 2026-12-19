@@ -2017,10 +2017,18 @@ export default function App() {
     lightboxImageUrl,
   ]);
 
-  useEffect(() => {
+ useEffect(() => {
+    const hasActiveBurn = messages.some(
+      (m) => m.content?.startsWith('__BURN__') && m.unlock_at && new Date(m.unlock_at) > new Date()
+    );
+    const hasScheduled = messages.some(
+      (m) => m.content?.startsWith('__SCHED__') && m.unlock_at && new Date(m.unlock_at) > new Date()
+    );
+    if (!hasActiveBurn && !hasScheduled && !activeStoryList) return;
+
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [messages, activeStoryList]);
 
   const fetchProfile = async (userId: string, fallbackEmail?: string) => {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
@@ -3703,7 +3711,7 @@ export default function App() {
     isViewedSelf && profileStoryTab === 'archive' ? myArchivedStories : viewedUserStories;
 
   return (
-    <div className={`h-screen flex ${bgMain} ${textPrimary} overflow-hidden transition-colors duration-150`}>
+    <div className={`h-[100dvh] flex ${bgMain} ${textPrimary} overflow-hidden transition-colors duration-150`}>
       {/* ЛЕВАЯ ПАНЕЛЬ */}
       <div className={`${activeRoom ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col ${bgSidebar} border-r ${borderBase}`}>
         {/* Единый поиск сверху + кнопка создания канала + кнопка Векс ИИ */}
